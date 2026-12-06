@@ -1,0 +1,36 @@
+/* ---------- the bottleneck: a bar of the last 15 min instead of a graph, a grey per call (light cpu bound, mid gpu
+   bound, dark capped), a gap where no game ran ---------- */
+.strip { position: relative; display: block; height: 0.62rem; background: var(--g1f, #1f1f1f); border-radius: 0.15rem; overflow: hidden; min-width: 0; }
+.strip span { position: absolute; top: 0; bottom: 0; }
+.strip.past span { opacity: 0.55; }
+.b-gpu { background: var(--bn-gpu); } .b-cpu { background: var(--bn-cpu); } .b-cap { background: var(--bn-cap); }
+i.lg { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.tile .strip { flex: none; margin-top: auto; margin-bottom: 0.3rem; }
+.hero .strip { align-self: end; margin-bottom: 0.45rem; }
+.gt td.gstrip { padding-left: 0.77rem; padding-right: 0.3rem; }
+.gt td.gstrip canvas { display: block; width: 100%; height: 1.25rem; }
+.gt tr.bn td.gval .gu { width: auto; }
+.strip.big { height: 12px; border-radius: 4px; }
+/* the bottleneck's popup bar: blocks of calls (15 min) or a column per minute (10 minutes over 7 days), its read-out */
+.bnp .bnw { position: relative; margin-top: 4px; }
+.bnp .bnw.grab { cursor: grabbing; }   /* (a drag of its window, as the line graph's) */
+.bnp .bnc { display: block; width: 100%; height: 112px; transition: opacity 200ms; }
+.bnp .sticks, #hprev .pstrip .sticks { padding: 0 4px 0 50px; }   /* (under the graph, right of its names) */
+.bnp.loading .bnc { opacity: 0.35; }
+.bnc line { stroke: var(--g2c, #2c2c2c); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bnp .bgd { position: absolute; top: 6px; bottom: 4px; width: 1px; margin-left: -0.5px; background: rgba(232,232,232,0.35); opacity: 0; pointer-events: none; }
+.bnp .btip { position: absolute; bottom: calc(100% + 8px); display: grid; gap: 3px; padding: 6px 9px; background: var(--g1f, #1f1f1f); border: 1px solid var(--g33, #333333); border-radius: 8px; font-size: 12px; color: #8a8a8a;
+  white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity 120ms; box-shadow: 0 6px 16px rgba(0,0,0,0.45); z-index: 2; }
+.bnp .bnw.hv .bgd, .bnp .bnw.hv .btip { opacity: 1; }
+.bnp .btip b { color: #e8e8e8; font-weight: 600; } .bnp .btip em { font-style: normal; color: #e8e8e8; }
+.bnp .btip span { display: inline-flex; align-items: center; gap: 6px; } .bnp .btip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.sticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--g70, #707070); margin: 5px 0 6px; font-variant-numeric: tabular-nums; }
+.gt td.gname .rl { margin: 0 0 0 0.5rem; vertical-align: middle; }
+.gt tr.ghdr td { color: #6f6f6f; text-transform: uppercase; font-size: 0.81rem; letter-spacing: 0.08em; text-align: left; padding: 0.92rem 0.3rem 0.3rem; }
+.gt tr.ghdr .dchw { display: flex; align-items: center; gap: 0.4rem; }
+.gt tbody tr.dc { cursor: pointer; }
+.gt tbody.cont .dchw { color: #6a6a6a; } .gt .contd { margin-left: 0.6em; font-size: 0.85em; color: var(--g70, #707070); text-transform: none; letter-spacing: 0; font-style: italic; }
+.gt tbody tr.dc:hover td { background: rgba(255,255,255,0.026); }
+.gt tr.dc.sel { outline: 0; }
+.gt tr.dc.sel td { background: var(--edit-soft); }
+

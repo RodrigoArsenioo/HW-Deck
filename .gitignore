@@ -1,0 +1,16 @@
+# build output (scripts\build.ps1, scripts\pack.ps1; the page joined from page\ by scripts\build-page.ps1)
+/HWDeck.exe
+/web/deck.js
+/web/deck.css
+/app.ico
+/dist/
+
+# WebView2 SDK files (scripts\fetch-deps.ps1)
+/*.dll
+
+# test runs
+/test/out/
+/test/data*/
+
+# WiX extensions (scripts\pack.ps1 adds them)
+/.wix/

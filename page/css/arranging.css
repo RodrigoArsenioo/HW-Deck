@@ -1,0 +1,88 @@
+/* ---------- arranging: the selected category, the handles, the drop marks ---------- */
+.dcat.csel { outline: 1.5px solid var(--edit); outline-offset: 2px; border-radius: 0.9rem; }   /* close in: the view's 4 px top padding must hold it */
+.card.dcat.csel { outline-offset: 1px; }
+.gt tbody.csel tr.ghdr td { color: var(--edit-hi); } .gt tbody.csel td { background: color-mix(in srgb, var(--edit) 5%, transparent); }
+.ldiv { position: absolute; top: 0; bottom: 0; width: 12px; margin-left: -6px; cursor: col-resize; z-index: 6; display: flex; justify-content: center; touch-action: none; }
+.ldiv::after { content: ''; width: 2px; border-radius: 1px; background: transparent; transition: background 120ms; }
+.ldiv:hover::after, .ldiv.on::after { background: var(--edit); box-shadow: 0 0 0 3px var(--edit-soft); }
+.lrow.fold > .ldiv { display: none; }
+.lrow:last-child > .lrs { bottom: -8px; }   /* under the last row: inside the view's bottom padding, so it never makes it scroll */
+.lrs { position: absolute; left: 0; right: 0; bottom: calc(var(--rg) / -2 - 5px); height: 10px; cursor: row-resize; z-index: 6; display: flex; align-items: center; touch-action: none; }
+.lrs::after { content: ''; flex: 1; height: 2px; border-radius: 1px; transition: background 120ms; }
+.lrs:hover::after, .lrs.on::after { background: var(--edit); box-shadow: 0 0 0 3px var(--edit-soft); }
+.lpill { position: fixed; z-index: 125; pointer-events: none; background: var(--edit-bg); border: 1px solid var(--edit-line); color: var(--edit-hi); border-radius: 7px; padding: 3px 9px; font-size: 12px;
+         white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 8px 22px rgba(0,0,0,0.5); transform: translateX(-50%); display: none; }
+.lpill.on { display: block; }
+/* what a tile's size snapped to while its corner is dragged */
+.sguide { position: fixed; z-index: 124; pointer-events: none; background: var(--edit); opacity: 0; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--edit) 50%, transparent); }
+.sguide.on { opacity: 0.85; }
+/* a tile's size as numbers: width and height side by side, the unit inside the box */
+.szin { display: flex; gap: 6px; }
+.szin + .szin { margin-top: 2px; }
+.szin label { position: relative; flex: 1 1 0; min-width: 0; }
+.szin input { width: 100%; padding-right: 38px !important; }
+/* a typed size the rules changed: the field and the chip it became light up and fade; Minimal and Off: held */
+@keyframes szfl { from { border-color: var(--edit); box-shadow: 0 0 0 3px color-mix(in srgb, var(--edit) 35%, transparent); } }
+#insp .szfl { animation: szfl 600ms var(--e-move); }
+:root:is([data-motion="minimal"], [data-motion="off"]) #insp .szfl { animation: none !important; border-color: var(--edit); box-shadow: 0 0 0 3px color-mix(in srgb, var(--edit) 35%, transparent); }
+.szin i { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-style: normal; color: #6a6a6a; font-size: 11px; pointer-events: none; }
+.szin input::-webkit-inner-spin-button, .szin input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }   /* (Settings' own arrows instead, always there) */
+.szin label.spin input { padding-right: 52px !important; } .szin label.spin i { right: 30px; }
+.szin label.spin .ud { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+.szin label.spin:focus-within .ud { color: #c8c8c8; } .szin label.spin input:disabled ~ .ud { visibility: hidden; }
+.tile .corner { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; display: none; align-items: center; justify-content: center; cursor: nwse-resize; z-index: 3; touch-action: none; border-radius: 4px; }
+.app.editing .tile.sel .corner { display: flex; }
+.app.editing .tile:not(.sel):hover .corner { display: flex; opacity: 0.55; }   /* any tile can be sized from its corner */
+.tg.pk > .tile.pw .corner, .tg.pk > .tile.ph .corner { width: 11px; height: 11px; right: 1px; bottom: 1px; }   /* small tiles: a smaller corner */
+.tg.pk > .tile.pw .corner svg, .tg.pk > .tile.ph .corner svg { width: 9px; height: 9px; }
+.tile .corner { background: var(--tile-solid, #151515); box-shadow: 0 0 0 2px var(--tile-solid, #151515); }
+.tile .corner:hover { background: var(--edit-bg); }
+.tile .corner svg { width: 12px; height: 12px; stroke: var(--edit); fill: none; stroke-width: 2; stroke-linecap: round; }
+.dropmark.box { background: transparent; border: 2px solid var(--edit); border-radius: 0.9rem; }
+.dropmark.full { background: var(--g55, #555555); box-shadow: none; }
+.ghost.g2 { flex-direction: column; align-items: flex-start; gap: 2px; }
+.ghost .gs { color: var(--edit-hi); font-size: 12px; } .ghost .gs:empty { display: none; } .ghost .gs.no { color: #8a8a8a; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the right panel's layout bits */
+.insp-body > .hint { font-size: 12px; color: var(--dim); margin-top: -8px; }
+.insp .sub { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--edit); }
+.insp .row3 { font-size: 12.5px; color: var(--muted); }
+.seg button:disabled { color: #444; cursor: default; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.btnrow .btn { padding: 4px 9px; font-size: 12px; }
+.btnrow.lkall { margin-top: 10px; } .btnrow.lkall .btn { flex: 1; padding: 6px 10px; font-size: 12.5px; text-align: left; }   /* Apply this look to all: its own row under the look */
+.kb { font-family: var(--f-mono); font-size: 10.5px; color: var(--dim); margin-left: 2px; }
+.tpls, .looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tpl, .look { background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; padding: 6px 5px 5px; display: flex; flex-direction: column; gap: 5px; align-items: center;
+              cursor: pointer; color: var(--muted); font: inherit; font-size: 11px; text-align: center; line-height: 1.2; }
+.tpl:hover:not(:disabled) { border-color: var(--edit); color: var(--edit-hi); background: var(--edit-bg2); }
+.tpl:disabled { opacity: 0.4; cursor: default; }
+.tpl .pic { width: 100%; height: 30px; display: grid; gap: 2px; }
+.tpl .pic i { background: var(--g33, #333333); border-radius: 2px; display: block; }
+.tpl:hover:not(:disabled) .pic i { background: color-mix(in srgb, var(--edit) 50%, var(--g1c, #1c1c1c)); }
+.look:hover { border-color: var(--g4a, #4a4a4a); color: var(--fg); }
+.look.on { border-color: var(--edit); color: #fff; background: var(--edit-bg); }
+.look .pic { width: 100%; height: 28px; position: relative; display: block; }
+.look .pic i { position: absolute; background: var(--g3a, #3a3a3a); border-radius: 2px; }
+.look.on .pic i { background: color-mix(in srgb, var(--edit) 78%, var(--g1c, #1c1c1c)); }
+.outline { display: flex; flex-direction: column; gap: 4px; background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; padding: 6px; }
+.outline .orow { display: grid; gap: 4px; }
+.outline .ocol { display: grid; gap: 4px; align-content: start; } .outline .oline { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.outline .obox { background: var(--g1f, #1f1f1f); border: 1px solid var(--g2c, #2c2c2c); border-radius: 4px; font: inherit; font-size: 11px; color: #a8a8a8; padding: 3px 6px; white-space: nowrap; overflow: hidden;
+                 text-overflow: ellipsis; min-height: 22px; text-align: left; cursor: pointer; min-width: 0; }
+.outline .obox:hover { border-color: var(--g4a, #4a4a4a); color: var(--fg); }
+.outline .obox.on { border-color: var(--edit); color: var(--edit-hi); background: var(--edit-bg2); }
+
+/* empty states: a faint picture with a line under it */
+.empty { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--dim); text-align: center; padding: 40px 20px; font-size: 13.5px; }
+.empty svg { width: 64px; height: 64px; stroke: #2e2e2e; fill: none; stroke-width: 1.4; }
+.empty b { color: var(--muted); font-weight: 600; }
+.setup { max-width: 560px; margin: 60px auto; display: flex; flex-direction: column; gap: 12px; color: var(--muted); font-size: 14px; }
+.setup h2 { color: var(--hi); font-size: 19px; font-family: var(--f-num); font-weight: 600; }
+.setup ol { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: #c4c4c4; }
+.setup b { color: var(--fg); }
+.ghost { position: fixed; z-index: 120; pointer-events: none; background: var(--g1d, #1d1d1d); border: 1px solid var(--edit); color: var(--hi); border-radius: 8px; padding: 6px 10px;
+         font-size: 12.5px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); transform: translate(10px, 8px); white-space: nowrap; display: flex; gap: 8px; align-items: center; }
+.ghost .val { color: var(--muted); font-weight: 400; }
+

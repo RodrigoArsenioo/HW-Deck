@@ -1,0 +1,87 @@
+/* ---- the Look page: the preview on the left, every theme on the right as tall as it (by colour, Saved first, the dropdown jumps), Save beside the dropdown; the accent's box beside its control; the palette's rows; the colour editor floating over them ---- */
+.lk-th-h { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.lk-th-r { display: flex; align-items: center; gap: 10px; }
+.lk-dd { position: relative; display: flex; width: 300px; flex: none; }
+.lk-dd > .dsel > span { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; }
+.dsel-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-th-w { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; margin-top: 14px; align-items: stretch; }
+.lk-pv { position: relative; border-radius: 9px; overflow: hidden; border: 1px solid var(--g2e, #2e2e2e); background: var(--bgi, var(--bg)); }
+.lk-pvh { position: absolute; inset: 0; }
+.lk-th-rc { position: relative; min-height: 0; }
+.lk-th-l { position: absolute; inset: 0 -4px; padding: 0 4px 4px; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; --lk-gap: var(--box, #191919); }   /* (no bar: the tiles end where the dropdown ends; 4 px of room for the picked one's ring, the top flush with the preview) */
+:root[data-pops="view"] .lk-th-l { --lk-gap: var(--tile-solid); }
+.lk-th-l.lk-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }   /* (more below: a short fade, no slivers of a cut row's names) */
+.lk-th-l::-webkit-scrollbar { display: none; }
+.lk-fh { position: sticky; top: 0; z-index: 3; font-size: 12px; color: #8a8a8a; padding: 2px 0 3px; margin-bottom: 4px; background: var(--lk-gap); box-shadow: 0 -5px 0 var(--lk-gap), -7px 0 0 var(--lk-gap), 7px 0 0 var(--lk-gap), -7px -5px 0 var(--lk-gap), 7px -5px 0 var(--lk-gap); }   /* (a section's title above its tiles, its background a little past its edges so a picked tile's ring never shows over it) */
+.lk-th-l section + section { margin-top: 12px; }
+.lk-tg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+.lk-t { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: none; border: 0; padding: 0; font: inherit; color: #a8a8a8; text-align: left; cursor: pointer; }
+.lk-tb { display: block; width: 100%; background: none; border: 0; padding: 0; border-radius: 7px; cursor: pointer; }
+.lk-sw { position: relative; display: block; height: 44px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); transition: box-shadow 140ms ease-out; }
+.lk-t.on .lk-sw { box-shadow: 0 0 0 2px var(--lk-gap), 0 0 0 3.5px #e6e6e6; }   /* (the picked one: a ring with a gap, as a picked tone's) */
+.lk-ln { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; } .lk-ln i { display: block; width: 13px; height: 2px; border-radius: 1px; }
+.lk-tn { display: block; min-height: 1.4em; font-size: 12.5px; color: #a8a8a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 140ms ease-out; }
+.lk-sv .lk-tn { cursor: pointer; }
+.lk-t.lk-uh .lk-tn { visibility: hidden; }   /* (its picture under the pinned group title, its name goes with it) */
+.lk-t:hover .lk-tn, .lk-t.on .lk-tn { color: #fff; }
+.lk-t:focus-visible, .lk-tb:focus-visible { outline: none; } .lk-t:focus-visible .lk-sw, .lk-tb:focus-visible .lk-sw { box-shadow: 0 0 0 2px var(--edit); }
+.lk-x { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: var(--g22, #222222); color: #cfcfcf; cursor: pointer; opacity: 0; transition: opacity 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out; }
+.lk-x svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+.lk-sv:hover .lk-x, .lk-x:focus-visible { opacity: 1; } .lk-x:hover { background: var(--g33, #333333); color: #fff; } .lk-x:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--edit); }
+.lk-es { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--g3a, #3a3a3a); box-shadow: none; color: #8a8a8a; transition: color 140ms ease-out, border-color 140ms ease-out; }
+.lk-es svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+.lk-add:hover .lk-es { color: #fff; border-color: var(--g55, #555555); }
+.lk-rn { width: 100%; min-width: 0; height: 1.4em; font: inherit; font-size: 12.5px; color: #fff; background: var(--g15, #151515); border: 1px solid var(--edit); border-radius: 5px; padding: 0 4px; outline: none; }
+/* the colour row: the accent's box beside its control, the same box as the control's */
+.setrow.lk-colr { position: relative; }
+.lk-cw { display: inline-flex; align-items: stretch; gap: 10px; }
+.lk-acc { width: 30px; padding: 0; display: grid; place-items: center; overflow: hidden; background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; cursor: pointer;
+  transition: border-color 140ms ease-out, width var(--t-move) var(--e-move), margin-right var(--t-move) var(--e-move), opacity var(--t-move) var(--e-move), border-left-width var(--t-move) var(--e-move), border-right-width var(--t-move) var(--e-move), visibility 0s; }
+/* Mono shows the accent nowhere: its box folds away behind the control and slides back out with Accent or Spectrum. The gap beside it goes with it; hidden only once it has folded */
+.lk-acc.off { width: 0; margin-right: -10px; border-left-width: 0; border-right-width: 0; opacity: 0; visibility: hidden; pointer-events: none; transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, var(--t-move); }
+.lk-acc:hover, .lk-acc.on { border-color: var(--g55, #555555); } .lk-acc:focus-visible { outline: none; border-color: var(--edit); }
+.lk-acc i { width: 18px; height: 18px; border-radius: 5px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
+/* the colour editor, floating: over what is under it, nothing moves */
+.lk-fl { position: absolute; right: 0; z-index: 40; }
+.lk-colr > .lk-fl { top: calc(100% + 4px); }
+.lk-fl .lk-pop { margin: 0; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); }
+/* the palette and its categories */
+.setrow.lk-palh small.lk-ph { visibility: hidden; }
+.cz-l .setrow.lk-palh > .lk-dd { width: 260px; }   /* (in Customize's left column a long "Custom, from <palette>" wrapped beside the 300 px list and moved the rows under it) */
+.lk-rows { position: relative; display: flex; flex-direction: column; }
+.lk-cr { display: grid; grid-template-columns: 190px minmax(0, 1fr) 320px 112px; gap: 16px; align-items: center; height: 44px; border-bottom: 1px solid var(--g1e, #1e1e1e); }
+.lk-cn { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lk-cl { grid-column: 3; } .lk-cl svg { width: 100%; height: 18px; display: block; } .lk-cl path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.lk-hx { text-transform: lowercase; grid-column: 4; display: flex; align-items: center; gap: 9px; background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; color: #9a9a9a; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 140ms ease-out; }
+.cz-l .lk-cr { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 12px; } .cz-l .lk-cl { grid-column: 2; min-width: 0; } .cz-l .lk-hx { grid-column: 3; }   /* (Customize's column: the rows fit it, the colour in sight) */
+.lk-hx:hover, .lk-cr.on .lk-hx { color: #fff; } .lk-hx:focus-visible { outline: none; color: #fff; }
+.lk-hx i { width: 14px; height: 14px; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: box-shadow 140ms ease-out; }
+.lk-cr.on .lk-hx i, .lk-hx:focus-visible i { box-shadow: 0 0 0 2px var(--g8a, #8a8a8a); }
+/* the app's dropdown: a group's name; an option's colours as squares */
+.dsel-m .dsel-g { font-size: 11.5px; color: #7a7a7a; padding: 8px 10px 3px; }
+.lk-sq { display: inline-flex; gap: 3px; flex: none; } .lk-sq i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+.dsel-m button .lk-sq { align-self: center; }
+:root[data-motion="off"] :is(.lk-tn, .lk-x, .lk-es, .lk-acc, .lk-hx, .lk-hx i, .lk-sw) { transition: none; }
+.bg-ed { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; padding: 4px 0 6px; align-items: start; }
+.bg-fr { padding: 10px; }
+.bg-mini { position: relative; width: 300px; aspect-ratio: 1313 / 809; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--g2c, #2c2c2c); }
+.bg-gh { position: absolute; inset: 16% 7% 9%; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; pointer-events: none; }
+.bg-gh i { border-radius: 4px; background: var(--t); box-shadow: inset 0 0 0 1px var(--l); }
+.bg-tb { position: absolute; left: 7%; right: 7%; top: 5%; height: 5%; border-radius: 3px; background: rgba(255, 255, 255, 0.05); pointer-events: none; }
+.bg-h { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--g12, #121212); box-shadow: 0 0 0 1px var(--g3a, #3a3a3a); display: grid; place-items: center; cursor: pointer; padding: 0; border: 0; transition: box-shadow 120ms; }
+.bg-h svg { width: 8px; height: 8px; stroke: #777; stroke-width: 1.6; stroke-linecap: round; fill: none; }
+.bg-h:hover { box-shadow: 0 0 0 1px var(--g8a, #8a8a8a); } .bg-h:hover svg { stroke: #fff; }
+.bg-h.f { background: var(--c); box-shadow: 0 0 0 2px var(--box, #191919), 0 0 0 3px var(--g55, #555555); } .bg-h.f.on { box-shadow: 0 0 0 2px var(--box, #191919), 0 0 0 3.5px #e6e6e6; }
+.bg-side { min-width: 0; padding-top: 4px; } .bg-side .lk-row > .lk-rng { flex: 1 1 auto; width: auto; min-width: 50px; } .bg-side .lk-row:has(> .lk-rng) > .sp { display: none; } .bg-side .lk-row:has(> .lk-rng) > .lk-name { flex: none; width: 56px; }   /* (the name and its value in sight: the slider gives way, it took the whole row) */ .bg-side > .lk-row:first-child, .ce-in > .lk-row:first-child { border-top: 0; }
+.bg-fh { display: flex; align-items: center; gap: 10px; padding: 13px 0 5px; margin-top: 6px; border-top: 1px solid var(--g26, #262626); }
+.bg-fh .lk-name { color: #fff; } .bg-fh i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.bg-x { margin-left: auto; width: 26px; height: 26px; border-radius: 7px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.bg-x svg { width: 12px; height: 12px; stroke: #8a8a8a; stroke-width: 1.7; stroke-linecap: round; fill: none; } .bg-x:hover { background: var(--g24, #242424); } .bg-x:hover svg { stroke: #fff; }
+.lk-chip i { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.lk-row .seg.seg3 { width: auto; }
+.lk-rng { -webkit-appearance: none; appearance: none; width: 190px; height: 18px; margin: 0; background: transparent; cursor: pointer; flex: none; }
+.lk-rng::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--g8a, #8a8a8a), var(--g8a, #8a8a8a)) 0 / var(--v, 50%) 100% no-repeat, var(--g26, #262626); }
+.lk-rng::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #e6e6e6; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.lk-rng:focus { outline: none; }
+.lk-v { width: 36px; text-align: right; color: #8a8a8a; font-size: 11.5px; font-variant-numeric: tabular-nums; flex: none; }
+

@@ -1,0 +1,66 @@
+/* ---------- shared view bits (rem) ---------- */
+.v { font-variant-numeric: tabular-nums; }
+.od { position: relative; display: inline-block; overflow: clip; font-variant-numeric: tabular-nums; }
+.od .odr { position: absolute; left: 0; right: 0; top: 0; white-space: pre; text-align: center; visibility: hidden; }   /* rolled by the page's motion clock */
+.od.roll .odh { visibility: hidden; } .od.roll .odr { visibility: visible; }
+.od.odin .odh { display: inline-block; }
+.odf > .od > .odr { line-height: 0.86; top: var(--odY, 0); }   /* (the reel's digits 0.86 apart, on the number's line: odFitTo) */
+.odf > .od.roll, .odf > .od.odin { clip-path: inset(var(--odT, 0) 0 var(--odB, 0) 0); }   /* (its window: the digits' own height) */
+.odf > .od.odin > .odh { line-height: 0.86; }   /* (a digit rolling in or out on its own: the same step) */
+.v > span:not(.od), .v + .u, .v + small { display: inline-block; }   /* (the unit, a point, a comma: slid by odoFlip as the digits change; a transform needs a box) */   /* (a digit rolling in or out on its own, a number gaining or losing a digit) */
+.spw, .lbl i.spw { display: inline-flex; flex: none; font-style: normal; }   /* (not .lbl i's block: its line box sat the fan 1px off the turn's centre) */
+.yellow { color: var(--yellow); } .red { color: var(--red); } .grey { color: var(--g70, #707070); }
+.val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; transition: color var(--t-state); }
+.val small { color: #666; font-weight: 400; font-size: 0.88rem; margin-left: 0.15rem; }
+.lbl { color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; line-height: 1.25; }
+.lbl i { display: block; font-style: normal; color: #767676; font-size: 0.81rem; overflow: hidden; text-overflow: ellipsis; transition: color 300ms; }
+i.y, .hc.y, .tc.y, td.ginfo.y { color: #c9ad3f; } i.r, .hc.r, .tc.r, td.ginfo.r { color: var(--red); }
+/* a soft light under the pointer that follows it across the box it is on */
+.tile, .card, .gtable { position: relative; isolation: isolate; }   /* (the warning glow's layer sits under the content, over the background) */
+.tile::before, .card::before, .gtable::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 260ms;
+  background: radial-gradient(13rem circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.055), rgba(255,255,255,0.018) 45%, transparent 75%); }
+.tile:is(:hover, .hovk)::before, .card:hover::before, .gtable:hover::before { opacity: 1; }
+@property --mx { syntax: '<length-percentage>'; inherits: false; initial-value: 50%; }
+@property --my { syntax: '<length-percentage>'; inherits: false; initial-value: 50%; }
+.tile::before, .card::before, .gtable::before { --mx: inherit; --my: inherit; }
+
+/* category headers in every view: in edit mode they get a grip, collapse, rename and remove */
+.dch .grip { color: var(--dim); cursor: grab; display: none; touch-action: none; }
+.dch .acts, .dch .chev { display: none; }
+.app.editing .dch .grip, .app.editing .dch .acts, .app.editing .dch .chev { display: inline-flex; }
+.dch { position: relative; }
+.app.editing .dch .grip { position: absolute; right: 100%; top: 50%; margin: -7px 2px 0 0; z-index: 7; }   /* (in the gutter left of the name, out of its flow: edit mode moves nothing; over the column line's handle, which sits in the same gutter) */
+.dch .acts { gap: 1px; margin-left: auto; }
+.dch .ib { padding: 4px; margin: -4px 0; color: #6a6a6a; }   /* as tall as its icon in the layout: edit mode's headers no taller than outside it */
+.dch .ib svg { width: 13px; height: 13px; }
+.dch .cnt { color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; display: none; text-transform: none; letter-spacing: 0; }
+.app.editing .dch .cnt { display: inline-block; background: var(--g1c, #1c1c1c); border-radius: 999px; padding: 0 0.55em; font-size: 0.85em; line-height: 1.5; margin-left: 0.15rem; }
+.app.editing .dch .acts { visibility: hidden; }
+.app.editing .dcat:hover .dch .acts, .app.editing .dcat.csel .dch .acts, .app.editing .dch:focus-within .acts { visibility: visible; }
+.app.editing .dch .cn { cursor: text; border-radius: 4px; }
+.app.editing .dch .cn:hover { background: var(--raise); }
+.dch input.cn-in { background: var(--bg); border: 1px solid var(--edit); color: var(--hi); font: inherit; border-radius: 6px; padding: 2px 9px 2px 7px; width: auto; field-sizing: content; min-width: 6ch; max-width: 70%; text-transform: inherit; letter-spacing: inherit; margin: -3px 0; }   /* (inside the picked category's frame, room for the caret) */   /* (as the name shows, in its place and its size, the count beside it where it was) */
+.dcat.collapsed .dgrid, .dcat.collapsed tr.dc { display: none; }
+.dch .chev svg { transition: transform 140ms; }
+.dcat.collapsed .dch .chev svg { transform: rotate(-90deg); }
+.app:not(.editing) .dcat.isempty { display: none; }
+.app.fitting .blk.notitle > .dch, .app.fitting .card.notitle > .ch { visibility: hidden !important; }   /* (a hidden title keeps its room, as outside edit mode) */
+.app.fitting .card.band.notitle > .bh,
+.app.fitting .dcat.isempty, .app.fitting .rl, .app.fitting .dch .grip, .app.fitting .dch .chev, .app.fitting .dch .acts, .app.fitting .dch .cnt { display: none !important; }   /* while edit mode works out the text size: as outside it */
+.dc.sel { outline: 2px solid var(--edit); outline-offset: -1px; }
+.dc.dragging { opacity: 0.35; }
+.app.editing .dc, .app.editing tr.dc > td { cursor: grab; touch-action: none; }   /* (a table row takes no touch-action: Grid's cells, on their td) */
+.app.editing #view { user-select: none; } .app.editing #view input { user-select: text; }
+.storage { user-select: none; } .storage input { user-select: text; }   /* (a drag from its blank space would select its words) */
+.dc.missing .v { color: var(--dim); }
+.rl { margin-top: 0.4rem; align-self: flex-start; font-size: 11.5px; padding: 3px 9px; }
+/* "+ New category": a drop zone over the bottom of the view while a reading or a cell is dragged (and on an empty view),
+   so it never takes room from the view; the + in the title bar makes one too */
+.newcat { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, 70%); z-index: 25; border: 1px dashed var(--line2); border-radius: 10px; color: var(--muted);
+          font-size: 13px; padding: 14px; text-align: center; cursor: pointer; background: color-mix(in srgb, var(--bg, #0d0d0d) 92%, transparent); box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: none; }
+.app.editing.dragging .newcat, .app.editing.nocats .newcat { display: block; }
+.app.noreadings .newcat, .app.noreadings #addPred, .app.noreadings .chips { display: none; }
+.newcat:hover, .newcat.over { border-color: var(--edit); color: var(--edit-hi); background: var(--edit-soft); }
+.app.editing .dgrid:empty { border: 1px dashed var(--line2); border-radius: 10px; min-height: 5rem; display: flex; align-items: center; justify-content: center; }
+.app.editing .dgrid:empty::after { content: 'Drop readings here'; color: var(--dim); font-size: 12.5px; }
+

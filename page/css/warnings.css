@@ -1,0 +1,90 @@
+/* ---------- the Warning history in the Sessions popup's design: the Sessions rules above take #wmodal too; these are its own bits ---------- */
+/* (its columns: warning, peak, lasted, times, its lines, level; the cells' table: cell, share, times, red, worst, last) */
+#wmodal .gx-cols, #wmodal .gx-row { grid-template-columns: 14px minmax(0, 1fr) 100px 70px 50px 200px 76px; }
+@media (max-width: 900px) { #gmodal .gx-cols, #gmodal .gx-row { grid-template-columns: 14px minmax(0, 1fr) 70px 40px 48px 130px 70px; gap: 0 12px; } }
+@media (max-width: 900px) { #wmodal .gx-cols, #wmodal .gx-row { grid-template-columns: 14px minmax(0, 1fr) 84px 56px 40px 120px 64px; gap: 0 12px; } }
+@media (max-width: 900px) { :is(#gmodal, #wmodal) .gx-in { padding-left: 38px; } }
+@media (max-width: 1100px) { #wmodal .gx-cols, #wmodal .gx-row { grid-template-columns: 14px minmax(0, 1fr) 84px 56px 40px 140px 64px; gap: 0 14px; } #wmodal .gx-row > :nth-child(6) { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; } }   /* (its lines wrap, the name has room) */
+@media (max-width: 1000px) { :is(#gmodal, #wmodal) .gx-c.gx-lb > .gx-nbar { display: none; } }
+@media (max-width: 1000px) { :is(#gmodal, #wmodal) .gx-row .gx-gm { flex-wrap: wrap; row-gap: 3px; } :is(#gmodal, #wmodal) .gx-row .gx-gm > .gx-sub { flex: 0 0 auto; max-width: 100%; } }   /* (a small window: the time under the name when both don't fit, whole, not cut to "15:..") */
+.rng.rg-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); }
+.rng.rg-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 22px), transparent); }
+.rng.rg-l.rg-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); }   /* (page tabs that scroll: the edge fades where more tabs are) */   /* (the words, not the little bar: "cpu-bound 100%" was cut) */
+.cz-l .setrow:has(.seg) { flex-wrap: wrap; row-gap: 10px; } .cz-l .setrow:has(.seg) > div:first-child { flex: 1 1 0; min-width: 6em; } .cz-l .setrow:has(.seg) > div:first-child ~ :last-child { margin-left: auto; }   /* (a small window: the pills under the name, not its words a letter a line) */   /* (the gap is 12 there: the name starts at 38) */
+#wmodal .gx-gh, #wmodal .gx-gr { grid-template-columns: minmax(0, 1fr) minmax(80px, 220px) 56px 46px 104px 86px; }
+#wlist.still .gx-det { transition: none; }
+/* the week strip: each day's bar split, yellow under red */
+#wmodal .wx-wk .gx-wd i { display: flex; flex-direction: column-reverse; overflow: hidden; background: var(--g2e, #2e2e2e); }
+#wmodal .wx-wk .gx-wd i b { display: block; flex: 1 1 0; background: #b39b3c; }
+#wmodal .wx-wk .gx-wd i b.r, #wmodal .wx-b b.r { background: #b4474b; }
+/* the open bar's chart: a bar a day (a week past 120 days), yellow under red, the average dashed */
+#wmodal .wx-plot { position: relative; border-bottom: 1px solid var(--g26, #262626); cursor: crosshair; }
+#wmodal .wx-clip { position: absolute; inset: 0; overflow: hidden; }   /* (the window's bars) */
+#wmodal .wx-bars { position: absolute; top: 0; bottom: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: 100%; align-items: end; }
+#wmodal .wx-b { justify-self: center; width: min(62%, 44px); min-height: 2px; display: flex; flex-direction: column-reverse; border-radius: 3px 3px 0 0; overflow: hidden; }
+#wmodal .wx-b b { display: block; flex: 1 1 0; background: #b39b3c; }
+#wmodal .wx-b.z { height: 2px; background: var(--g26, #262626); border-radius: 1px; }
+#wmodal .wx-av { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--g4a, #4a4a4a); pointer-events: none; }
+/* a row: its peak in its level's colour, how many times, the lines it crossed, its level as a dot and a word */
+#wmodal .wx-pk { font-weight: 600; font-size: 13px; color: #e8e8e8; white-space: nowrap; }
+#wmodal .wx-pk.y { color: var(--yellow); } #wmodal .wx-pk.r { color: var(--red); }
+#wmodal .wx-x { color: #9a9a9a; }
+#wmodal .wx-ln { font-size: 11.5px; color: #7a7a7a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wmodal .wx-lv { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #c4c4c4; }
+#wmodal .wx-lv i { width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); flex: none; } #wmodal .wx-lv.r i { background: var(--red); }
+/* opened: the reading around it (its lines dashed, the time over them shaded), then each crossing */
+#wmodal .wx-ch { margin: 2px 0 14px; }
+#wmodal .wx-ch .gx-ch { display: flex; justify-content: space-between; } #wmodal .wx-ch .gx-ch span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--g70, #707070); }
+/* a warning's chart: the session chart's pieces (gx-tl, gx-hz, gx-fpsc ...) plus its lines dashed, the time over them shaded, and their legend and read-out marks */
+#wmodal .gx-fpsc line.wy, #wmodal .gx-fpsc line.wr { stroke-dasharray: 5 4; } #wmodal .gx-fpsc line.wy { stroke: #b39b3c; } #wmodal .gx-fpsc line.wr { stroke: #b4474b; }
+#wmodal .gx-fpsc rect.wy { fill: rgba(230, 200, 74, 0.08); } #wmodal .gx-fpsc rect.wr { fill: rgba(229, 72, 77, 0.1); }
+#wmodal .gx-leg b.wl { height: 0; width: 12px; border-top: 1.5px dashed; border-radius: 0; } #wmodal .gx-leg b.wl.y { border-color: #b39b3c; } #wmodal .gx-leg b.wl.r { border-color: #b4474b; }
+#wmodal .gx-leg b.wsh { background: rgba(230, 200, 74, 0.22); }
+/* (a fan's row: what its curve wanted, dashed like a session's compared line) */
+#wmodal .wx-tl .gx-fpsc polyline.ca { stroke: #8a8a8a; stroke-dasharray: 5 5; } #wmodal .gx-leg b.ln.ca { background: repeating-linear-gradient(90deg, #8a8a8a 0 3px, transparent 3px 6px); }
+#wmodal .gx-tip i.wy { background: var(--yellow); } #wmodal .gx-tip i.wr { background: var(--red); }
+#wmodal .wx-tl .gx-leg { margin-top: 12px; }
+#wmodal .wx-ep { display: grid; grid-template-columns: 56px 84px auto minmax(0, 1fr);   /* (its value whole: "at 1181 RPM ..." was cut) */ gap: 14px; align-items: center; padding: 7px 0; border-top: 1px solid var(--g22, #222222); font-size: 12.5px; color: #c4c4c4; font-variant-numeric: tabular-nums; }
+#wmodal .wx-eps > .wx-ep:first-child { border-top: 0; }
+#wmodal .wx-ep .t { color: #8a8a8a; }
+#wmodal .wx-ep .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wmodal .wx-ep .o { color: #8a8a8a; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* picking rows (Sessions, Warning history, their bins): a box where the chevron was, the picked ones lit; the bar at the bottom of the popup with what to do */
+:is(#gmodal, #wmodal) .picking .gx-row { position: relative; }
+:is(#gmodal, #wmodal) .picking .gx-row > .gx-chev { visibility: hidden; }
+:is(#gmodal, #wmodal) .picking .gx-sess .gx-row::before { content: ''; position: absolute; left: 11px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; border: 1.5px solid var(--g4a, #4a4a4a); border-radius: 4px; box-sizing: border-box; transition: background 120ms, border-color 120ms; }
+:is(#gmodal, #wmodal) .picking .gx-sess:not(.open):hover { background: var(--g1c, #1c1c1c); border-color: var(--g2c, #2c2c2c); }
+:is(#gmodal, #wmodal) .picking .gx-sess.pk { background: var(--g1e, #1e1e1e); border-color: var(--g44, #444444); }
+:is(#gmodal, #wmodal) .picking .gx-sess.pk .gx-row::before { border-color: #e6e6e6; background: #e6e6e6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat; }
+:is(#gmodal, #wmodal) .picking .gx-sess.nopk { opacity: 0.45; } :is(#gmodal, #wmodal) .picking .gx-sess.nopk .gx-row { cursor: default; } :is(#gmodal, #wmodal) .picking .gx-sess.nopk .gx-row::before { display: none; }
+.gb-bar { position: sticky; bottom: -14px; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 16px -6px -6px; padding: 10px 12px 10px 16px; background: var(--g1c, #1c1c1c); border: 1px solid var(--g2e, #2e2e2e); border-radius: 12px; box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.55); font-size: 12.5px; color: #9a9a9a; }
+.gb-bar[hidden] { display: none; } .gb-bar .sp { flex: 1; }
+.gb-bar::after { content: ''; position: absolute; left: -8px; right: -8px; top: calc(100% + 1px); height: 26px; background: var(--pop, #151515); pointer-events: none; }   /* (the card's own background under the floating bar: no row peeks out below it) */
+.mcard:has(.gb-bar:not([hidden])) { scroll-padding-bottom: 72px; }   /* (Pick's or Compare's bar on show: a row brought into view (a focus, a key) stops above the bar, not under it) */
+.gb-bar .btn.pk-q { background: none; border-color: var(--g2c, #2c2c2c); color: #a8a8a8; } .gb-bar .btn.pk-q:hover { color: #fff; border-color: var(--g44, #444444); background: var(--g23, #232323); }   /* (not .ghost: that is the drag ghost's class, fixed in place) */ .gb-bar b { color: #f2f2f2; font-weight: 600; }
+.gb-bar .btn.pk-go { background: #e6e6e6; border-color: #e6e6e6; color: #111; font-weight: 600; } .gb-bar .btn.pk-go:hover { background: #fff; } .gb-bar .btn.warn:disabled, .gb-bar .btn.warn:disabled:hover { color: #5a5a5a; border-color: var(--g2a, #2a2a2a); background: var(--g18, #181818); }
+.gb-bar .btn.pk-go:disabled { background: var(--g2a, #2a2a2a); border-color: var(--g2a, #2a2a2a); color: #666; }
+/* (the bar rises in from pkBar, as it shows only) */
+.pkwait { pointer-events: none; }   /* (the list waiting for the bin's rows: no click lands on the old ones) */
+#gmodal.binning #gsum, #gmodal.binning #grun, #gmodal.binning #gcz, #wmodal.binning #wsum { display: none; }   /* (the bin on show: its rows only) */
+/* a bin row's Delete permanently: its button at the row's right end, room made for it (the column titles too); an old row, faded as it can't be picked, keeps the button at full strength */
+:is(#gmodal, #wmodal).binning :is(.gx-row, .gx-cols) { padding-right: 52px; }
+:is(#gmodal, #wmodal) .gx-purge { position: absolute; right: 10px; top: 50%; translate: 0 -50%; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: #6e6e6e; cursor: pointer; transition: color 120ms, background 120ms, border-color 120ms; }
+:is(#gmodal, #wmodal) .gx-purge svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+:is(#gmodal, #wmodal) .gx-purge:hover { color: var(--red); background: #241818; border-color: #3a2424; }
+:is(#gmodal, #wmodal) .picking .gx-sess.nopk:has(.gx-purge) { opacity: 1; }
+:is(#gmodal, #wmodal) .picking .gx-sess.nopk:has(.gx-purge) .gx-row > :not(.gx-purge) { opacity: 0.45; }
+/* Spectrum in the popups: a reading's and a warning's dot in their category's colour (the chart lines take it through --fc, the cell popup and the hover preview draw theirs in it) */
+:where(:root[data-tint="spectrum"]) :is(#gmodal, #wmodal) .gx-rw[style*="--cc"] .n::before,
+:where(:root[data-tint="spectrum"]) #wmodal .gx-sess[style*="--cc"] .gx-gn::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cc); margin-right: 8px; vertical-align: 1px; }
+
+/* the theme, the background and the cells (Settings > Look): a card per theme with its background, three cells and their graph colour; the background as a small screen with a point on each edge and corner; sliders */
+.th-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.th-b { display: flex; flex-direction: column; gap: 8px; background: var(--g15, #151515); border: 1px solid var(--g25, #252525); border-radius: 10px; padding: 7px 7px 8px; color: #a8a8a8; font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; transition: border-color 150ms, background 150ms, color 150ms; }
+.th-b:hover { border-color: var(--g3a, #3a3a3a); color: #fff; } .th-b.on { border-color: var(--g8a, #8a8a8a); background: var(--g1f, #1f1f1f); color: #fff; }
+.th-pv { position: relative; display: block; height: 62px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.th-pv i { position: absolute; top: 15px; height: 32px; width: 25%; border-radius: var(--r); background: var(--t); box-shadow: inset 0 0 0 1px var(--l); }
+.th-pv i:nth-child(1) { left: 8%; } .th-pv i:nth-child(2) { left: 37.5%; } .th-pv i:nth-child(3) { left: 67%; }
+.th-pv i::before { content: ''; position: absolute; left: 6px; top: 6px; width: 40%; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.55); }
+.th-pv i::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 7px; height: 2px; border-radius: 1px; background: var(--g); }
+.th-n { padding: 0 3px; }

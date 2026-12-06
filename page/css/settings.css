@@ -1,0 +1,96 @@
+/* settings */
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--g1e, #1e1e1e); font-size: 13.5px; color: #cfcfcf; }
+.setrow:last-child { border-bottom: 0; }
+.setrow > div { min-width: 0; }
+.setrow small { display: block; color: #7b7b7b; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.cz-box .setrow > div > small::first-letter { text-transform: uppercase; }   /* (Customize's small lines start with a capital) */
+.setrow small.k { font-family: var(--f-mono); font-size: 11.5px; }
+.setrow small.y { color: var(--yellow); }
+.setin { background: var(--panel); border: 1px solid var(--line2); color: var(--fg); font: inherit; font-size: 13px; border-radius: 7px; padding: 5px 9px; width: 210px; flex: none; }
+.setin:focus { border-color: var(--edit); outline: none; }
+/* a number box with arrows: Settings' box, an up and a down arrow inside it; the field in it bare */
+.setin.spin { display: inline-flex; align-items: center; gap: 7px; padding-right: 7px; } .setin.spin[hidden] { display: none; }
+.setin.spin:focus-within { border-color: var(--edit); }
+.setin.spin input { all: unset; flex: 1; min-width: 0; text-align: right; font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+.setin.spin input::placeholder { color: #5a5a5a; }
+.spin .ud { display: flex; flex-direction: column; gap: 2px; flex: none; color: #8f8f8f; }
+.spin .ud b { display: flex; padding: 1px 2px; margin: 0 -2px; cursor: pointer; border-radius: 3px; transition: color 140ms; } .spin .ud b:hover { color: #fff; }
+.spin .ud svg { width: 10px; height: 6px; stroke: currentColor; fill: none; stroke-width: 1.7; display: block; }
+.setin.spin:focus-within .ud { color: #c8c8c8; }
+.seg.seg3 { width: auto; flex: none; } .seg.seg3 button { padding: 4px 11px; }
+/* (Settings' segments: the pick's highlight is a pill that slides over to it, like the view tabs') */
+:is(#setbody, #insp) .seg.pill { position: relative; } :is(#setbody, #insp) .seg.pill > button { position: relative; z-index: 1; } :is(#setbody, #insp) .seg.pill > button.on { background: none; }   /* (the edit panel's too) */
+:is(#setbody, #insp) .seg.pill > .ind, #czTabs.pill > .ind, .sp-seg > .ind { border-radius: 6px; background: var(--seg-on, var(--g26, #262626)); }
+.setkeep { display: inline-flex; align-items: center; gap: 10px; flex: none; } .setkeep .setin { width: 64px; text-align: right; font-variant-numeric: tabular-nums; } .setkeep .setin.spin { width: 78px; }   /* (Keep: the days, or forever) */
+.tog2 { width: 34px; height: 19px; border-radius: 999px; background: var(--g2a, #2a2a2a); position: relative; border: 0; cursor: pointer; flex: none; transition: background 220ms; }
+.tog2::after { content: ''; position: absolute; top: 2.5px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #9a9a9a; transition: transform 220ms var(--e-move), background 220ms; }   /* (it slides across; the page plays it when it draws a switch again) */
+.tog2.on { background: var(--tog-on, #d0d0d0); } .tog2.on::after { transform: translateX(14px); background: var(--tog-knob, var(--g16, #161616)); }   /* (no blue unless the look's colour is Accent) */
+.keys2 { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12.5px; color: #9a9a9a; align-items: center; }
+.kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); white-space: nowrap; justify-self: start; }
+
+/* hover preview: the popup's graph, next to the cell under the pointer */
+#hprev { position: fixed; left: 0; top: 0; z-index: 105; width: 360px; background: var(--pop2, #161616); border: 1px solid var(--pop2-line, #2e2e2e); border-radius: 12px; padding: 11px 14px 9px; box-shadow: 0 18px 44px rgba(0,0,0,0.55);
+         pointer-events: none; opacity: 0; font-size: 13px; transition: opacity 150ms ease, transform 260ms var(--e-move); will-change: transform, opacity; }
+#hprev.on { opacity: 1; }
+#hprev .ph { display: flex; align-items: center; gap: 8px; }
+#hprev .ph svg { width: 15px; height: 15px; stroke: #7a7a7a; fill: none; stroke-width: 1.6; flex: none; }
+#hprev .pt { color: #d8d8d8; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hprev .pv { font-family: var(--f-num); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color var(--t-state); }
+#hprev .pv small { font-size: 11px; color: #666; font-weight: 400; margin-left: 3px; }
+#hprev canvas { width: 100%; height: 150px; display: block; margin-top: 6px; }
+#hprev .ps { display: flex; gap: 14px; font-size: 11.5px; color: #9a9a9a; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+#hprev .ps em { font-style: normal; color: #737373; margin-right: 4px; }
+#hprev .pc { font-size: 11.5px; color: #7b7b7b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hprev .pstrip { margin-top: 12px; }
+#hprev .pstrip canvas { display: block; width: 100%; height: 92px; }
+
+.toast { position: absolute; left: 50%; bottom: 18px; transform: translate(-50%, 20px); opacity: 0; background: var(--g1d, #1d1d1d); border: 1px solid var(--line2);
+         border-radius: 10px; padding: 8px 12px; display: flex; gap: 12px; align-items: center; font-size: 13px; z-index: 130; pointer-events: none; max-width: calc(100% - 32px);
+         visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1), visibility 0s 150ms; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; visibility: visible; transition: opacity 220ms var(--e-move), transform 220ms var(--e-move), visibility 0s; }
+/* the page's own tooltips: the greys, a short fade, under what they name (over it without room) */
+.tip { position: fixed; left: 0; top: 0; z-index: 200; max-width: min(360px, calc(100vw - 16px)); background: var(--g1f, #1f1f1f); border: 1px solid var(--g33, #333333); color: #d6d6d6; font-size: 12px; line-height: 1.45;
+       padding: 6px 10px; border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,0.5); pointer-events: none; opacity: 0; translate: 0 -3px; transition: opacity 140ms var(--e-move), translate 140ms var(--e-move); white-space: pre-line; overflow-wrap: anywhere; }
+.tip.show { opacity: 1; translate: 0 0; }
+.tip.warm { translate: 0 0; transition: opacity 90ms ease-out; }   /* (one right after another: no slide in) */
+/* a note that stays until it is dismissed (Starter, after an update): bottom right, the toast's greys */
+.notice { position: absolute; right: 18px; bottom: 18px; z-index: 95; width: min(380px, calc(100% - 36px)); background: var(--g1d, #1d1d1d); border: 1px solid var(--line2); border-radius: 12px;
+          padding: 12px 12px 12px 16px; box-shadow: 0 18px 44px rgba(0,0,0,0.55); font-size: 13px; color: #a8a8a8; line-height: 1.5;
+          opacity: 0; transform: translateY(14px); pointer-events: none; visibility: hidden; transition: opacity 220ms, transform 220ms var(--e-move), visibility 0s 220ms; }
+.notice.show { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity 220ms, transform 260ms var(--e-move), visibility 0s; }
+.notice .nt { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.notice .nt b { color: #ececec; font-size: 13.5px; font-weight: 600; }
+.notice .nt .ib { padding: 4px; margin: -4px -2px -4px 0; } .notice .nt .ib svg { width: 14px; height: 14px; }
+.notice .na { display: flex; justify-content: flex-end; margin-top: 10px; }
+/* the update notes: one card, the ones after it as sheets peeking out above it, a deck */
+#upw { position: absolute; left: 18px; top: 58px; z-index: 95; width: min(380px, calc(100% - 36px)); pointer-events: none; }   /* (top left, under the title bar (50 px): the X stays put whatever a card's height) */
+#upw .notice { position: absolute; left: 0; right: 0; top: 0; bottom: auto; width: auto; z-index: 1; display: flex; flex-direction: column; }   /* (one pile, each card its own size, its top fixed: upLock) */
+#upw .notice > :nth-child(2) { flex: 1 0 auto; }
+#upw .notice > * { transition: opacity 140ms; } #upw .notice.swap > * { opacity: 0; }   /* (every card of the pile swaps its words in place) */
+#upw .nt { gap: 8px; } #upw .nt b { margin-right: auto; }
+#upw .upc { font-size: 12px; color: #6f6f6f; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#upn ul { margin: 2px 0 0; padding: 0 0 0 16px; max-height: calc(100vh - 150px); overflow-y: auto; } #upn li { margin: 3px 0; } #upn li::marker { color: #555; }
+#upn .na[hidden] { display: none; }
+#upw .upsh { position: absolute; inset: 0; border-radius: 12px; border: 1px solid var(--line2); background: var(--g1a, #1a1a1a); transform-origin: 50% 100%; opacity: 0; pointer-events: none;
+             transition: opacity 220ms, transform 260ms var(--e-move); }
+#upw .s1 { z-index: 0; transform: translateY(8px) scale(0.95); } #upw .s2 { z-index: -1; background: var(--g17, #171717); transform: translateY(16px) scale(0.9); }   /* (the cards behind peek out under it) */
+#upw[data-n="2"] .notice.show ~ .s1, #upw[data-n="3"] .notice.show ~ .upsh { opacity: 1; }
+/* Saves: Starter above the five slots */
+#sstart .srow2 { margin-bottom: 14px; transition: background 400ms, border-color 150ms, box-shadow 150ms; }   /* (Starter: a block like the slots, a wider gap under it) */
+#sstart .srow2 .sn svg { width: 14px; height: 14px; stroke: #9a9a9a; fill: none; stroke-width: 1.6; stroke-linejoin: round; vertical-align: -2px; }
+#sstart .srow2.hl { background: var(--g22, #222222); }
+
+/* animations: Minimal opens views without the wave and doesn't roll the digits, Off has no transitions at all */
+:root[data-motion="minimal"] #view.enter .anim { animation: none; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { transition: none !important; animation: none !important; }
+
+/* Windows high contrast: states drawn with background colour alone need a border or a system colour */
+@media (forced-colors: active) {
+  .tog2 { border: 1px solid ButtonText; } .tog2::after { background: ButtonText; } .tog2.on::after { background: Highlight; }
+  .dot, .ib .bdot, .dropmark, .ti { forced-color-adjust: none; }
+  .tile.pred { border-style: dotted; }
+  .tile.yellow { border-style: dashed; border-width: 2px; } .tile.red { border-style: double; border-width: 3px; }
+  .card.warn-y { border-style: dashed; } .card.warn-r { border-style: double; border-width: 3px; }
+  .dc.sel { outline-color: Highlight; }
+}
+

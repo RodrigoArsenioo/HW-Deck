@@ -1,0 +1,198 @@
+/* game sessions: a week strip, columns that line up down the list, a session opens into avg / max bars against its lines and a minute by minute timeline */
+:is(#gmodal, #wmodal) .gx-sum { background: var(--g17, #171717); border: 1px solid var(--g1f, #1f1f1f); border-radius: 10px; margin: 8px 0 20px; transition: background 200ms, border-color 200ms; }   /* (a session's box) */
+:is(#gmodal, #wmodal) .gx-srow { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 14px 12px; border-radius: 9px; cursor: pointer; }
+:is(#gmodal, #wmodal) .gx-sumtxt { display: flex; gap: 36px; min-width: 0; }
+:is(#gmodal, #wmodal) .gx-stat { display: grid; gap: 5px; min-width: 0; }
+:is(#gmodal, #wmodal) .gx-stat em { font-style: normal; font-size: 11px; color: #6f6f6f; }
+:is(#gmodal, #wmodal) .gx-stat b { font-size: 15px; font-weight: 600; color: #e8e8e8; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#gmodal, #wmodal) .gx-stat b small { font-size: 12px; font-weight: 400; color: #8a8a8a; margin-left: 4px; }
+:is(#gmodal, #wmodal) .gx-week { display: flex; gap: 7px; align-items: flex-end; flex: none; }
+:is(#gmodal, #wmodal) .gx-wd { display: grid; justify-items: center; gap: 4px; }
+:is(#gmodal, #wmodal) .gx-wd i { display: block; width: 8px; background: #6f6f6f; border-radius: 2px; }
+:is(#gmodal, #wmodal) .gx-wd i.z { background: var(--g2e, #2e2e2e); }
+:is(#gmodal, #wmodal) .gx-wd em { font-style: normal; font-size: 9.5px; color: var(--g70, #707070); line-height: 1; }
+:is(#gmodal, #wmodal) .gx-wd.today em { color: #9a9a9a; }
+/* the summary bar: its row (the week) opens what's under it like a session's row: a period, one game, their chart,
+   each game's share. Its row never changes when it opens; the details unfold under it (300 ms, a session's curve) */
+:is(#gmodal, #wmodal) .gx-sum:not(.open):hover { background: var(--g1c, #1c1c1c); border-color: var(--g2a, #2a2a2a); }   /* (a session's hover: shut only) */
+:is(#gmodal, #wmodal) .gx-sum.open { background: var(--g19, #191919); border-color: var(--g28, #282828); }
+:is(#gmodal, #wmodal) .gx-srow .gx-week { margin-left: auto; }
+:is(#gmodal, #wmodal) .gx-srow > .gx-chev { flex: none; align-self: center; margin: 0 2px; }   /* (on the left like a session's, the numbers where a session's name starts) */
+:is(#gmodal, #wmodal) .gx-sdet { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms var(--e-move); }
+:is(#gmodal, #wmodal) .gx-sum.open .gx-sdet { grid-template-rows: 1fr; }
+:is(#gmodal, #wmodal) .gx-sdet > div { overflow: hidden; min-height: 0; }
+:is(#gmodal, #wmodal) .gx-sum.open .gx-sdet:has(.gx-menu) > div { overflow: visible; }   /* (its game or cell list open: not cut off) */
+:is(#gmodal, #wmodal) .gx-sdin { padding: 0 12px 15px 46px; cursor: default; }   /* (a session's details: in line with the numbers above) */
+:is(#gmodal, #wmodal) .gx-xh { display: flex; align-items: stretch; justify-content: space-between; gap: 10px; margin: 2px 0 6px; }   /* (the periods on the left, the game or cell list on the right) */
+:is(#gmodal, #wmodal) .gx-flt { flex: none; display: flex; align-items: center; gap: 10px; margin-left: auto; color: #8a8a8a; font-size: 12.5px; white-space: nowrap; user-select: none; }   /* (Filter list: the window filters the list under it, off by default) */
+:is(#gmodal, #wmodal) .gx-flt + .gx-ddw { margin-left: 4px; }
+:is(#gmodal, #wmodal) .gx-ddw { position: relative; flex: none; display: flex; margin-left: auto; }   /* (the game list as tall as the periods beside it) */
+/* (the game list and the periods: the view tabs' look (Tiles / Overview / Grid), their greys, size and glide) */
+:is(#gmodal, #wmodal) .gx-dd { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; max-width: 230px; background: var(--g15, #151515); border: 1px solid var(--g24, #242424); border-radius: 9px; color: #8c8c8c; font: inherit; font-size: 13.5px; padding: 0 12px 0 14px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 200ms; }
+:is(#gmodal, #wmodal) .gx-dd .gx-chev { flex: none; transform: rotate(90deg); }
+:is(#gmodal, #wmodal) .gx-dd:hover, :is(#gmodal, #wmodal) .gx-dd.on { color: #e0e0e0; }
+:is(#gmodal, #wmodal) .gx-per { flex: none; position: relative; width: auto; background: var(--g15, #151515); border: 1px solid var(--g24, #242424); border-radius: 9px; padding: 2px; }
+:is(#gmodal, #wmodal) .gx-per button { position: relative; z-index: 1; background: none; color: #8c8c8c; font-size: 13.5px; padding: 5px 14px; border-radius: 7px; transition: color 200ms; }
+:is(#gmodal, #wmodal) .gx-per button:hover { color: #e0e0e0; } :is(#gmodal, #wmodal) .gx-per button.on { background: none; color: var(--pill-fg, #fff); }
+.gx-pl { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }   /* (the periods and Days' box, on the left) */
+:is(#gmodal, #wmodal) .gx-pl .setin.spin { width: 78px; }
+:is(#gmodal, #wmodal) .gx-menu { top: 36px; right: 0; left: auto; min-width: 240px;   /* (under the game list, opening to the left: it sits on the right) */ max-height: 330px; overflow-y: auto; }
+:is(#gmodal, #wmodal) .gx-menu button { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; white-space: nowrap; }
+:is(#gmodal, #wmodal) .gx-menu button small { color: #6f6f6f; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-menu button.on { background: var(--g26, #262626); color: #fff; }
+:is(#gmodal, #wmodal) .gx-msep { height: 1px; background: var(--g2a, #2a2a2a); margin: 4px 6px; }
+/* its chart: hours a day as a line (a session's fps chart's look), hours on the left, the average on the right */
+:is(#gmodal, #wmodal) .gx-lc { margin-top: 20px; }
+:is(#gmodal, #wmodal) .gx-lcg { display: grid; grid-template-columns: 30px minmax(0, 1fr) 64px; gap: 10px; }   /* (the plot centred in its box: 46 + 30 + 10 on the left, 10 + 64 + 12 on the right) */
+:is(#gmodal, #wmodal) .gx-lcy { position: relative; font-size: 10px; color: var(--g70, #707070); font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-lcy span { position: absolute; right: 0; transform: translateY(-50%); }
+:is(#gmodal, #wmodal) .gx-lcp { position: relative; cursor: crosshair; }
+:is(#gmodal, #wmodal) .gx-lcp svg { display: block; width: 100%; overflow: visible; }
+:is(#gmodal, #wmodal) .gx-lcp line.g { stroke: var(--g23, #232323); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(#gmodal, #wmodal) .gx-lcp line.av { stroke: var(--g4a, #4a4a4a); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+:is(#gmodal, #wmodal) .gx-lcp polyline { fill: none; stroke: #e0e0e0; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+:is(#gmodal, #wmodal) .gx-lcp polygon { fill: rgba(255,255,255,0.045); }
+:is(#gmodal, #wmodal) .gx-lcd { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #bdbdbd; animation: sumIn 160ms ease-out; }   /* (a dot fades in as it comes) */
+@keyframes sumIn { from { opacity: 0; } }
+#wmodal .wx-ch.ld { min-height: 200px; }   /* (a warning row's chart: its room held while it loads) */
+:is(#gmodal, #wmodal) .gx-lca { position: absolute; left: calc(100% + 8px); font-size: 10.5px; color: #777; transform: translateY(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-lcx { position: relative; height: 13px; margin-top: 7px; font-size: 10px; color: var(--g70, #707070); font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-lcx span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+:is(#gmodal, #wmodal) .gx-lcx span.e { transform: none; right: 0; }
+:is(#gmodal, #wmodal) .gx-gtab { margin: 18px -6px 0; padding-top: 6px; border-top: 1px solid var(--g24, #242424); }   /* (not .gx-gt: that is the name of the session in progress) */
+:is(#gmodal, #wmodal) .gx-gh, :is(#gmodal, #wmodal) .gx-gr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 190px) 76px 62px 70px 48px 86px; gap: 0 18px; align-items: center; padding: 0 10px; }
+:is(#gmodal, #wmodal) .gx-gh { font-size: 10.5px; color: var(--g70, #707070); text-transform: uppercase; letter-spacing: 0.09em; padding-top: 10px; padding-bottom: 8px; }
+#gmodal .gx-gh .gx-sk { cursor: pointer; white-space: nowrap; transition: color 140ms ease-out; } #gmodal .gx-gh .gx-sk:hover { color: #8a8a8a; } #gmodal .gx-gh .gx-sk.on { color: #c8c8c8; }   /* the game table sorts by a column */
+#gmodal .gx-gh .gx-sk svg { width: 8px; height: 8px; margin-left: 5px; vertical-align: 1px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(#gmodal, #wmodal) .gx-gr { min-height: 40px; font-size: 12.5px; color: #c4c4c4; font-variant-numeric: tabular-nums; border-radius: 8px; cursor: pointer; transition: background 150ms; }
+:is(#gmodal, #wmodal) .gx-gr:hover { background: var(--g1e, #1e1e1e); }
+:is(#gmodal, #wmodal) .gx-gr.on { background: var(--g22, #222222); box-shadow: inset 0 0 0 1px var(--g2e, #2e2e2e); }
+:is(#gmodal, #wmodal) .gx-gnm { color: #d6d6d6; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#gmodal, #wmodal) .gx-gr.on .gx-gnm { color: #f2f2f2; }
+:is(#gmodal, #wmodal) .gx-gbar { position: relative; height: 5px; border-radius: 3px; background: var(--g26, #262626); overflow: hidden; }
+:is(#gmodal, #wmodal) .gx-gbar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #7c7c7c; transition: width 260ms var(--e-move), left 260ms var(--e-move); }   /* (a game's share eases as the window moves) */
+:is(#gmodal, #wmodal) .gx-out { pointer-events: none; }   /* (a row or part folding away) */
+:is(#gmodal, #wmodal) .gx-gr.on .gx-gbar span { background: #d4d4d4; }
+:is(#gmodal, #wmodal) .gx-ago { color: #6f6f6f; }
+:is(#gmodal, #wmodal) .gx-cols, :is(#gmodal, #wmodal) .gx-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 90px 46px 56px 172px 112px; gap: 0 20px; align-items: center; padding: 0 12px; }
+:is(#gmodal, #wmodal) .gx-cols { font-size: 10.5px; color: var(--g70, #707070); text-transform: uppercase; letter-spacing: 0.09em; padding-bottom: 9px; border-bottom: 1px solid var(--g1e, #1e1e1e); }
+:is(#gmodal, #wmodal) .gx-r { text-align: right; }
+:is(#gmodal, #wmodal) .gx-cols > :nth-child(6), :is(#gmodal, #wmodal) .gx-row > :nth-child(6) { padding-left: 16px; }
+:is(#gmodal, #wmodal) .gx-day { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.09em; margin: 26px 0 0; padding: 8px 12px 8px;
+                  position: sticky; top: -22px; z-index: 2; --dayc: var(--g15, #151515); background: var(--dayc); }   /* (-22 px: the card's top padding, so it sits at the card's very edge) */   /* (a day's header stays on top while its sessions scroll under it) */
+:is(#gmodal, #wmodal) .gx-cols + .gx-day { margin-top: 22px; }
+/* (stuck at the top: a fade under it, so what scrolls under it slides away instead of being cut by a line) */
+:is(#gmodal, #wmodal) .gx-day::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none; opacity: 0; transition: opacity 140ms; background: linear-gradient(var(--dayc, var(--pop)), transparent); }
+:is(#gmodal, #wmodal) .gx-day.stuck::after { opacity: 1; } :root[data-motion="off"] :is(#gmodal, #wmodal) .gx-day::after { transition: none; }
+:is(#gmodal, #wmodal) .gx-day span { color: var(--g70, #707070); margin-left: 8px; }
+:is(#gmodal, #wmodal) .gx-day .gx-tot { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--g70, #707070); font-variant-numeric: tabular-nums; }
+/* every session is its own block with a gap around it (open or not), so rows never run into each other */
+:is(#gmodal, #wmodal) .gx-sess { background: var(--g17, #171717); border: 1px solid var(--g1f, #1f1f1f); border-radius: 10px; transition: background 200ms, border-color 200ms; }
+:is(#gmodal, #wmodal) .gx-sess + .gx-sess { margin-top: 6px; }
+:is(#gmodal, #wmodal) .gx-sess.open { background: var(--g19, #191919); border-color: var(--g28, #282828); }
+:is(#gmodal, #wmodal) .gx-sess.open + .gx-sess, :is(#gmodal, #wmodal) .gx-sess + .gx-sess.open { margin-top: 10px; }
+:is(#gmodal, #wmodal) .gx-row { min-height: 40px; cursor: pointer; border-radius: 9px; }   /* (a session: one line) */
+:is(#gmodal, #wmodal) .gx-sess:not(.open):hover { background: var(--g1c, #1c1c1c); border-color: var(--g2a, #2a2a2a); }
+:is(#gmodal, #wmodal) .gx-chev { width: 10px; height: 10px; stroke: #5a5a5a; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 220ms var(--e-move); }
+:is(#gmodal, #wmodal) .open .gx-chev { transform: rotate(90deg); stroke: #9a9a9a; }
+:is(#gmodal, #wmodal) .gx-gm, :is(#gmodal, #wmodal) .gx-c { display: grid; gap: 5px; min-width: 0; }
+:is(#gmodal, #wmodal) .gx-row .gx-gm { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }   /* (the name, then when, on one line) */
+:is(#gmodal, #wmodal) .gx-row .gx-gm > .gx-gn { flex: 0 1 auto; max-width: none; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
+:is(#gmodal, #wmodal) .gx-row .gx-gm > .gx-sub { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* (the name whole while the row has room, the time giving way first) */
+:is(#gmodal, #wmodal) .gx-lb { display: flex; align-items: center; gap: 10px; }
+:is(#gmodal, #wmodal) .gx-c.gx-lb > .gx-nbar { flex: none; width: 56px; margin: 0; height: 4px; }
+:is(#gmodal, #wmodal) .gx-gn { color: #d6d6d6; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#gmodal, #wmodal) .open .gx-gn { color: #ececec; }
+:is(#gmodal, #wmodal) .gx-now { margin-left: 8px; padding: 1px 7px; border-radius: 9px; font-size: 10.5px; color: #dcdcdc; background: var(--g26, #262626); border: 1px solid var(--g3a, #3a3a3a); vertical-align: 1px; }   /* the session in progress */
+:is(#gmodal, #wmodal) .gx-gn.lv { display: flex; align-items: center; }   /* (its name takes the ellipsis, the tag stays whole) */
+:is(#gmodal, #wmodal) .gx-gt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:is(#gmodal, #wmodal) .gx-gn.lv .gx-now { flex: none; }
+@media (max-width: 900px) { :is(#gmodal, #wmodal) .gx-gn.lv .gx-now { font-size: 0; padding: 0; width: 7px; height: 7px; border: 0; border-radius: 50%; background: var(--ok); vertical-align: 2px; } }   /* (narrow: the name keeps its room, a dot says it is going on) */
+:is(#gmodal, #wmodal) .gx-sub { font-size: 11.5px; color: #6f6f6f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-num { text-align: right; justify-items: end; font-size: 12.5px; color: #c4c4c4; font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-fps { color: #e8e8e8; font-weight: 600; font-size: 13px; }
+:is(#gmodal, #wmodal) .gx-lo { color: #9a9a9a; }
+:is(#gmodal, #wmodal) .gx-c > .gx-nbar { margin: 6.5px 0; }
+:is(#gmodal, #wmodal) .gx-nbar { position: relative; display: block; height: 5px; border-radius: 3px; overflow: hidden; background: var(--g23, #232323); }
+:is(#gmodal, #wmodal) .gx-nbar span { position: absolute; top: 0; bottom: 0; }
+:is(#gmodal, #wmodal) .gx-st { justify-items: end; text-align: right; font-size: 12px; }
+:is(#gmodal, #wmodal) .gx-st > * { max-width: 100%; }
+:is(#gmodal, #wmodal) .gx-st .gx-ok { color: var(--g70, #707070); }
+:is(#gmodal, #wmodal) .gx-st .gx-wv { color: #c4c4c4; }   /* (plain, no dot, no yellow) */
+:is(#gmodal, #wmodal) .gx-det { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms var(--e-move); }
+:is(#gmodal, #wmodal) .gx-sess.open .gx-det { grid-template-rows: 1fr; }
+:is(#gmodal, #wmodal) .gx-det > div { overflow: hidden; }
+:is(#gmodal, #wmodal) .gx-in { padding: 0 12px 15px 46px; }   /* the details line up with the game name */
+:is(#gmodal, #wmodal) .gx-ch { font-size: 10.5px; font-weight: 600; color: var(--g70, #707070); text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 4px; }
+:is(#gmodal, #wmodal) .gx-tl { margin-top: 20px; padding-top: 16px; padding-bottom: 7px; border-top: 1px solid var(--g24, #242424); }
+:is(#gmodal, #wmodal) .gx-tl > .gx-ch { margin-bottom: 3px; }
+:is(#gmodal, #wmodal) .gx-tl .gx-ch { display: flex; justify-content: space-between; }
+:is(#gmodal, #wmodal) .gx-tl .gx-ch span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--g70, #707070); }
+:is(#gmodal, #wmodal) .gx-tr { display: grid; grid-template-columns: 64px minmax(0, 1fr) 98px; gap: 18px; align-items: center; }   /* (the plot centred in its box: 46 + 64 + 18 on the left, 18 + 98 + 12 on the right) */
+:is(#gmodal, #wmodal) .gx-tr .l { font-size: 12px; color: #8a8a8a; }
+/* the charts: fps (its 1% low under it, the band between), what limited each minute; a hover guide runs through both */
+:is(#gmodal, #wmodal) .gx-hz { position: relative; }
+:is(#gmodal, #wmodal) .gx-plot { position: relative; display: block; }
+:is(#gmodal, #wmodal) .gx-fpsc, :is(#gmodal, #wmodal) .gx-bnc { display: block; width: 100%; overflow: hidden; }   /* (hidden: a window shows part of it) */
+:is(#gmodal, #wmodal) .gx-fpsc { height: 140px; }
+:is(#gmodal, #wmodal) .gx-bnc { height: 40px; }
+:is(#gmodal, #wmodal) .gx-fpsc line { stroke: var(--g26, #262626); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(#gmodal, #wmodal) .gx-fpsc polygon { fill: rgba(255,255,255,0.04); }
+:is(#gmodal, #wmodal) .gx-fpsc polyline { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+:is(#gmodal, #wmodal) .gx-fpsc polyline.fp { stroke: var(--fc, #e0e0e0); } :is(#gmodal, #wmodal) .gx-fpsc polyline.lo { stroke: #7c7c7c; stroke-width: 1.3; }
+:is(#gmodal, #wmodal) .gx-bnc line { stroke: var(--g2c, #2c2c2c); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(#gmodal, #wmodal) .gx-bnc line.g { stroke: var(--g1f, #1f1f1f); }
+:is(#gmodal, #wmodal) .gx-bnc path.bl { fill: none; stroke: #c9c9c9; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+:is(#gmodal, #wmodal) .gx-bnc path.bf { fill: rgba(201, 201, 201, 0.08); stroke: none; }
+/* the popups' graphs in the look's colour: Spectrum the game's (a row's own cell first, --cc), the GPU's and CPU's for what limited it; Accent the accent and two tones of it (paintGc: --gc, --gc-gpu, --gc-cpu); Mono the greys above. Warning history's warning bars stay yellow and red */
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) { --bn-gpu: var(--gc-gpu, #d4d4d4); --bn-cpu: var(--gc-cpu, #8c8c8c); --bn-cap: color-mix(in srgb, var(--gc-cpu, #505050) 40%, var(--pop)); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-lcp polyline { stroke: var(--cc, var(--gc, #e0e0e0)); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-lcp polygon { fill: color-mix(in srgb, var(--cc, var(--gc, #ffffff)) 12%, transparent); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-lcd { background: var(--cc, var(--gc, #bdbdbd)); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) #gmodal .gx-wd i:not(.z) { background: var(--gc, #6f6f6f); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-gbar span, :where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-gr.on .gx-gbar span { background: var(--cc, var(--gc, #7c7c7c)); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-fpsc polyline.fp { stroke: var(--fc, var(--cc, var(--gc, #e0e0e0))); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-fpsc polyline.lo { stroke: var(--gc-lo, color-mix(in srgb, var(--cc, var(--gc, #7c7c7c)) 55%, #ffffff)); }   /* (--gc-lo: a light accent's own) */
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-fpsc polygon { fill: color-mix(in srgb, var(--cc, var(--gc, #ffffff)) 10%, transparent); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) :is(#gmodal, #wmodal) .gx-bnc path.bl { stroke: color-mix(in srgb, var(--cc, var(--gc, #bdbdbd)) 70%, #ffffff); }
+:where(:root:is([data-tint="accent"], [data-tint="spectrum"])) .mbar i { background: var(--mc, var(--gc, var(--acc, #8c8c8c))); }   /* (a cell's popup: the cell's own colour, paintMc) */
+:is(#gmodal, #wmodal) .gx-bny { position: relative; height: 40px; font-size: 10px; color: var(--g70, #707070); }
+:is(#gmodal, #wmodal) .gx-bny span { position: absolute; left: 0; transform: translateY(-50%); white-space: nowrap; }
+:is(#gmodal, #wmodal) .gx-yax { position: relative; height: 140px; font-size: 10px; color: var(--g70, #707070); font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-yax span { position: absolute; left: 0; transform: translateY(-50%); }
+:is(#gmodal, #wmodal) .gx-tr.f { margin-top: 10px; }
+:is(#gmodal, #wmodal) .gx-tr.s { margin-top: 12px; }
+:is(#gmodal, #wmodal) .gx-gd { position: absolute; top: -4px; bottom: -4px; width: 1px; margin-left: -0.5px; background: rgba(232,232,232,0.3); opacity: 0; pointer-events: none; transition: opacity 120ms; }
+:is(#gmodal, #wmodal) .gx-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 120ms; }
+:is(#gmodal, #wmodal) .gx-dot.fp { background: var(--fc, #f2f2f2); box-shadow: 0 0 0 3px rgba(255,255,255,0.12); } :is(#gmodal, #wmodal) .gx-dot.lo { background: #9a9a9a; }
+:is(#gmodal, #wmodal) .gx-hz.hv .gx-gd, :is(#gmodal, #wmodal) .gx-hz.hv .gx-dot { opacity: 1; }
+:is(#gmodal, #wmodal) .gx-tip { position: absolute; top: 0; display: grid; gap: 3px; padding: 7px 10px; background: var(--g20, #202020); border: 1px solid var(--g33, #333333); border-radius: 7px; font-size: 11.5px; color: #8a8a8a; white-space: nowrap;
+  font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity 120ms; z-index: 2; }
+:is(#gmodal, #wmodal) .gx-hz.hv .gx-tip { opacity: 1; }
+:is(#gmodal, #wmodal) .gx-tip b { color: #e8e8e8; font-weight: 600; }
+:is(#gmodal, #wmodal) .gx-tip em { font-style: normal; color: #e8e8e8; }
+:is(#gmodal, #wmodal) .gx-tip span { display: inline-flex; align-items: center; gap: 6px; }
+:is(#gmodal, #wmodal) .gx-tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+:is(#gmodal, #wmodal) .gx-ticks { position: relative; height: 14px; margin-top: 2px; font-size: 10px; color: var(--g70, #707070); font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+:is(#gmodal, #wmodal) .gx-ticks span.e0 { transform: none; left: 0; } :is(#gmodal, #wmodal) .gx-ticks span.e1 { transform: none; right: 0; }
+:is(#gmodal, #wmodal) .gx-leg { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 11.5px; color: #8a8a8a; margin-top: 20px; font-variant-numeric: tabular-nums; }
+:is(#gmodal, #wmodal) .gx-leg span { display: inline-flex; align-items: center; gap: 6px; }
+:is(#gmodal, #wmodal) .gx-leg b { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+:is(#gmodal, #wmodal) .gx-leg b.aw { height: 1px; width: 10px; background: var(--g44, #444444); border-radius: 0; }
+:is(#gmodal, #wmodal) .gx-leg b.ln { height: 2px; width: 12px; border-radius: 1px; } :is(#gmodal, #wmodal) .gx-leg b.ln.fp { background: var(--fc, #e0e0e0); } :is(#gmodal, #wmodal) .gx-leg b.ln.lo { background: #7c7c7c; }
+:is(#gmodal, #wmodal) .gx-leg i { color: #e8e8e8; font-style: normal; }
+/* HW Deck: its generic detail (the other cells with lines, an empty session) and its own key swatch */
+:is(#gmodal, #wmodal) .gx-nil { font-size: 12px; color: #6f6f6f; padding-top: 12px; border-top: 1px solid var(--g22, #222222); }
+:is(#gmodal, #wmodal) .gx-in > .gx-tl:first-child { margin-top: 2px; }
+.ccard { width: min(420px, 92vw); padding: 18px 20px 16px; }
+.ccard .mdesc { margin: 10px 0 16px; }
+.cbtns { display: flex; justify-content: flex-end; gap: 8px; }
+.cbtns button { background: none; border: 1px solid var(--g2c, #2c2c2c); color: #a0a0a0; font-size: 12.5px; padding: 6px 14px; border-radius: 8px; cursor: pointer; transition: background 120ms, color 120ms, border-color 120ms; }
+.cbtns button:hover { background: var(--g22, #222222); color: #fff; }
+.cbtns button.yes { border-color: #6b2020; color: var(--red); } .cbtns button.yes:hover { background: #3a1a1d; color: #fff; }
+.modal.calm .cbtns button.yes { border-color: var(--edit-line); color: var(--edit-hi); } .modal.calm .cbtns button.yes:hover { background: var(--edit-bg); }
+.mhead > svg.ci-calm, .modal.calm .mhead > svg.ci-danger { display: none; } .modal.calm .mhead > svg.ci-calm { display: block; }
+/* (a question that isn't about deleting says so with its own icon: switching off, cleaning) */
+.mhead > svg.ci-power, .mhead > svg.ci-clean, .modal[data-ci] .mhead > svg.ci-danger, .modal[data-ci] .mhead > svg.ci-calm { display: none; } .modal[data-ci="power"] .mhead > svg.ci-power, .modal[data-ci="clean"] .mhead > svg.ci-clean { display: block; }
+

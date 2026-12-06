@@ -1,0 +1,49 @@
+/* ---------- the look (Settings > Look): a look only sets tokens; the rules above read them ---------- The theme, the background and the cells set their tokens from the page (--bg, --bgi, --tile, --pop, ...; deck.js lookVars). Colour: Mono (greys), Accent (one blue on what you pick), Spectrum (each category its part's colour, set by the page as --cc on it, on its name and icons; its graphs take it in deck.js). :where() keeps a look's rules at the plain rules' weight: a warning, a hover, a selected category still win */
+:root[data-tint="accent"], :root[data-tint="spectrum"] { --pill: color-mix(in srgb, var(--acc, #ffffff) 22%, transparent); --seg-on: color-mix(in srgb, var(--acc, #ffffff) 22%, transparent); --pill-fg: color-mix(in srgb, var(--acc, #ffffff) 25%, #fff);
+                           --tog-on: color-mix(in srgb, var(--acc, #ffffff) 42%, var(--g1c, #1c1c1c)); --tog-knob: var(--acc, #ffffff); }
+:where(:root[data-tint="spectrum"]) .blk h2 { color: var(--cc, #747474); }
+:where(:root[data-tint="spectrum"]) .ch .cn { color: var(--cc, #bdbdbd); }
+:where(:root[data-tint="spectrum"]) .ch > svg { stroke: var(--cc, #6a6a6a); }
+:where(:root[data-tint="spectrum"]) .gt tr.ghdr td { color: var(--cc, #6f6f6f); }
+:where(:root[data-tint="spectrum"]) :is(.tn, .gname, .nm) svg { stroke: var(--cc, #5a5a5a); }
+/* the Look's folds (Settings): Background and Cells folded to a row of dots until opened (they glide open like a session); a chip per colour, its name in grey, that opens a grid of tones, a hex field, the full picker and Auto. The names and words stay quiet so the colours do the talking */
+.setbox .lk-head { cursor: pointer; }
+.lk-prev { display: inline-flex; align-items: center; padding-left: 4px; }
+.lk-prev i { width: 13px; height: 13px; border-radius: 50%; background: var(--c); margin-left: -4px; box-shadow: 0 0 0 2px var(--box, #191919); }
+.lk-prev i.dk { box-shadow: 0 0 0 2px var(--box, #191919), inset 0 0 0 1px rgba(255, 255, 255, 0.22); }   /* (a background's or a cell's colour: dark, ringed) */
+.lk-chev { width: 11px; height: 11px; margin-left: 12px; stroke: #7a7a7a; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 250ms var(--e-move); }
+.lk-head.open .lk-chev { transform: rotate(90deg); stroke: #cfcfcf; }
+.lk-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms var(--e-move); }
+.lk-body.open { grid-template-rows: 1fr; } .lk-body > div { overflow: hidden; min-height: 0; }
+.lk-in { padding: 2px 0 12px; }
+.lk-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--g21, #212121); }
+.lk-name { color: #cfcfcf; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lk-tag { color: var(--g70, #707070); font-size: 11.5px; white-space: nowrap; } .lk-row .sp { flex: 1; }
+.lk-chip { display: inline-flex; align-items: center; gap: 8px; flex: none; background: var(--g15, #151515); border: 1px solid var(--g2a, #2a2a2a); border-radius: 999px; padding: 3px 11px 3px 4px; color: #9a9a9a; font: inherit; font-size: 11.5px; font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color 150ms, color 150ms; }
+.lk-chip i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); }
+.lk-chip:hover, .lk-chip.on { border-color: var(--g4a, #4a4a4a); color: #fff; }
+.lk-pop { width: 316px; margin: 2px 0 10px auto; background: var(--g15, #151515); border: 1px solid var(--g2c, #2c2c2c); border-radius: 12px; padding: 12px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
+.lk-g { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+.lk-g button { aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; background: var(--c); cursor: pointer; transition: transform 120ms, box-shadow 120ms; }
+.lk-g button:where(:not(.lk-x, .lk-es)) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }   /* (a faint edge on every swatch, not on Saved's x or +: black and the darkest tones show on the dark editor; :where keeps it under .on) */
+.lk-g button:hover { transform: scale(1.12); } :root[data-motion="off"] .lk-g button:hover { transform: none; } .lk-g button.on { box-shadow: 0 0 0 2px var(--g15, #151515), 0 0 0 3.5px #e6e6e6; }
+/* (the colours picked last, under the tones: one list for every colour picker) */
+.lk-rl { margin: 11px 0 7px; color: var(--g70, #707070); font-size: 11.5px; }
+/* (saved colours, at most two rows: a dashed + keeps the colour the editor is on, an x on one, shown under the pointer, takes it out) */
+.lk-sc { position: relative; display: block; } .lk-sc > button:first-child { display: block; width: 100%; }
+.lk-g .lk-scx { top: -4px; right: -4px; width: 14px; height: 14px; aspect-ratio: auto; border-radius: 50%; background: var(--g22, #222222); box-shadow: 0 0 0 1.5px var(--g15, #151515); transition: opacity 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out; }
+.lk-g .lk-scx:hover { transform: none; background: var(--g33, #333333); color: #fff; } .lk-g .lk-scx svg { width: 8px; height: 8px; }
+.lk-sc:hover .lk-scx, .lk-g .lk-scx:focus-visible { opacity: 1; }
+.lk-g .lk-sca { border: 1px dashed var(--g3a, #3a3a3a); background: none; color: #8a8a8a; display: flex; align-items: center; justify-content: center; transition: color 140ms ease-out, border-color 140ms ease-out; }
+.lk-g .lk-sca:hover { transform: none; color: #fff; border-color: var(--g55, #555555); } .lk-g .lk-sca svg { width: 11px; height: 11px; }
+.lk-g .lk-sca:disabled, .lk-g .lk-sca:disabled:hover { opacity: 0.4; cursor: default; color: #8a8a8a; border-color: var(--g3a, #3a3a3a); }   /* (the colour the editor is on is saved already) */
+.lk-f { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.lk-hex { flex: 1; min-width: 0; background: var(--g10, #101010); border: 1px solid var(--g2a, #2a2a2a); border-radius: 7px; color: #ddd; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; padding: 5px 8px; transition: border-color 150ms; }
+.lk-hex:focus { border-color: var(--g4a, #4a4a4a); outline: none; }
+.lk-any { position: relative; flex: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; background: conic-gradient(#d98aa8, #c9b28e, #9cc08a, #4fb8ad, #6cc8d8, #7fa6e8, #a99bdc, #d98aa8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.lk-any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.lk-auto { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--g2c, #2c2c2c); color: #9a9a9a; font: inherit; font-size: 11.5px; border-radius: 999px; padding: 3px 11px; cursor: pointer; transition: color 120ms, border-color 120ms, background 120ms; }
+.lk-auto:hover { color: #fff; border-color: var(--g44, #444444); } .lk-auto.on { color: #fff; border-color: var(--g55, #555555); background: var(--g22, #222222); }
+/* (a pick, then the pointer still: Settings goes see-through so the change shows on the view behind it) */
+#setmodal.open { transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s, background-color 240ms, backdrop-filter 240ms; }
+#setmodal.open .mcard { transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease-out; }

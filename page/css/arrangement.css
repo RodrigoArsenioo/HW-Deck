@@ -1,0 +1,109 @@
+/* ---------- your own arrangement: rows of columns, a column a stack of categories; and the looks ---------- */
+#view.tl.arr, #view.ov.arr { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; row-gap: var(--rg); align-content: start; }
+.tl.arr { --cg: calc(1.7rem * var(--sp, 1)); --rg: calc(1.1rem * var(--sp, 1)); } .ov.arr { --cg: calc(0.92rem * var(--sp, 1)); --rg: calc(0.92rem * var(--sp, 1)); }
+.tl.gap-tight, .tl.gap-roomy { row-gap: calc(1.1rem * var(--sp)); } .ov.gap-tight, .ov.gap-roomy { row-gap: calc(0.92rem * var(--sp)); }
+.lrow { position: relative; display: grid; grid-template-columns: var(--cols); column-gap: var(--cg); min-width: 0; }
+.lrow.fold { grid-template-columns: minmax(0, 1fr); row-gap: var(--rg); }   /* too narrow: one under the other */
+.lcol { display: flex; flex-direction: column; gap: var(--rg); min-width: 0; border-radius: 0.9rem; }
+.lcol > .dcat { flex: none; }
+.lsub { display: flex; column-gap: var(--cg); align-items: flex-start; min-width: 0; flex: none; }   /* (categories side by side in a column, each by its share: a hidden one takes no room) */
+.lsub > .dcat { min-width: 0; flex: 1 1 0px; }
+.lsub > :nth-child(1) { flex-grow: var(--s1, 1); min-width: var(--m1, 0px); } .lsub > :nth-child(2) { flex-grow: var(--s2, 1); min-width: var(--m2, 0px); }
+.lsub > :nth-child(3) { flex-grow: var(--s3, 1); min-width: var(--m3, 0px); } .lsub > :nth-child(4) { flex-grow: var(--s4, 1); min-width: var(--m4, 0px); }   /* (its share, never under its narrowest) */
+.app.editing:not(.fitting) .lsub > .dcat.isempty { min-width: 11.6rem; }   /* (an empty one in edit mode: room to drop readings into; the line folds when there isn't) */
+.lsub.fold { flex-direction: column; align-items: stretch; row-gap: var(--rg); } .lsub.fold > .dcat { flex: none; min-width: 0 !important; }   /* (too narrow for them: one under the other) */
+/* Fill: a growing row's tiles are taller by --gr each (a graph no taller than 60% of its width unless the tile is tall) */
+.lrow.grow .tg.pk:not(.shorts) { --grx: var(--gr, 0px); }
+.lrow.grow .tg.pk > .tile:not(.hx) canvas { max-height: min(60cqw, 100%); }
+.lrow.grow .tg.pk > .tile:not(.short):not(.l0):not(.l1):not(.ns) .tv { font-size: calc(min(clamp(2.15rem, min(15.7cqw, 19cqh), 3.1rem), 26cqw) * var(--gv, 1)); }
+/* Overview: a long card in a wide column flows its rows into sub-columns, the big reading across them */
+.dgrid.vert.sub { display: grid; grid-template-columns: repeat(var(--sc), minmax(0, 1fr)); grid-template-rows: auto repeat(var(--sr), auto); grid-auto-flow: column; column-gap: calc(2.2rem * var(--sp, 1)); }
+.dgrid.vert.sub.nohero { grid-template-rows: repeat(var(--sr), auto); }
+.dgrid.vert.sub > .hero { grid-column: 1 / -1; grid-row: 1; }
+.dgrid.vert.sub > .row { --rowline: linear-gradient(var(--g1c, #1c1c1c), var(--g1c, #1c1c1c)) 50% 100% / calc(100% - 1.24rem) 1px no-repeat; }
+.gsplit.arr { grid-template-columns: var(--gt); align-items: start; }   /* every table as long as what it holds */
+.gsplit.arr.fold { grid-template-columns: minmax(0, 1fr); }
+/* tiles per row: exactly that many when there is room, fewer when the block is narrow */
+.tg.per { grid-template-columns: repeat(auto-fill, minmax(max(8.5rem, calc((100% - (var(--per) - 1) * 0.62rem * var(--sp, 1)) / var(--per) - 0.1px)), 1fr)); }
+/* tiles placed by their sizes (packTg): a spot is (the width + a gap) / k wide, w spots less the gap; tops and heights
+   worked out in rem (--ty, --th), plus --gr per tile high in a Fill row. The value grows on bigger tiles (3.1rem on a
+   2 x 2) and shrinks on narrow ones. While the tiles' own heights are read (meas) they keep them */
+.tg.meas { align-items: start; }
+.tg.pk { display: block; position: relative; --g: calc(0.62rem * var(--sp, 1)); --grx: 0px; height: calc(var(--TH) * 1rem + var(--H) * var(--grx)); }
+.tg.pk > .tile { position: absolute; min-height: 0; overflow: hidden;
+  left: calc(var(--x) * (100% + var(--g)) / var(--k)); top: calc(var(--ty) * 1rem + var(--y) * var(--grx));
+  width: calc(var(--w) * (100% + var(--g)) / var(--k) - var(--g)); height: calc(var(--th) * 1rem + var(--h) * var(--grx)); }
+.tg.pk > .tile canvas { max-height: none; min-height: 0; }
+.tg.pk > .tile.cq { container-type: size; }   /* only where the look follows the tile's own size (tileFit) */
+.tg.pk > .tile.cq:not(.short) .tv { font-size: min(clamp(2.15rem, min(15.7cqw, 19cqh), 3.1rem), 26cqw); }
+/* small tiles (tileFit): no graph (ng), no caption either (nc), the name beside the value on one line (l1), the value
+   alone (l0); tight padding when short (ph) or narrow (pw), no unit when very narrow (nu) */
+.tg.pk > .tile.ng canvas, .tg.pk > .tile.ng > .strip, .tg.pk > .tile.ng > .xb { display: none; }
+.tg.pk > .tile.nc .tc { display: none; }
+.tg.pk > .tile.ph { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+.tg.pk > .tile.pw { padding-left: 0.4rem; padding-right: 0.4rem; }
+.tg.pk > .tile.nu .tv small { display: none; }
+.tg.pk > .tile.l1:not(.short) { flex-direction: row; align-items: center; gap: 0.5rem; }
+.tg.pk > .tile.l1:not(.short) .tn { flex: 1 1 auto; min-width: 0; }
+.tg.pk > .tile.l1:not(.short) .tv { margin: 0; font-size: min(1.45rem, 60cqh, 24cqw); }
+.tg.pk > .tile.l0 { flex-direction: row; align-items: center; justify-content: center; }
+.tg.pk > .tile.l0 .tn, .tg.pk > .tile.l0 .tc, .tg.pk > .tile.l0 .rl { display: none; }
+.tg.pk > .tile.l1 .tq, .tg.pk > .tile.ns .tq, .tg.pk > .tile.nc .tq { display: none; }
+.tg.pk > .tile.l0 { padding-top: 0; padding-bottom: 0; }
+.tg.pk > .tile.l0 .tv, .tg.pk > .tile.l0.short .tv { margin: 0; line-height: 1; font-size: min(1.45rem, 85cqh, 30cqw); justify-self: center; }
+/* narrow and tall (ns): the name over the value, on up to two lines, no icon */
+.tg.pk > .tile.ns .tn { white-space: normal; align-items: flex-start; }
+.tg.pk > .tile.ns .tn svg { display: none; }
+.tg.pk > .tile.ns .tn > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
+.tg.pk > .tile.ns:not(.short) .tv { font-size: min(2.15rem, 30cqw); }
+.tg.pk > .tile.short.l0 { grid-template-columns: minmax(0, 1fr); grid-template-areas: "v"; }
+/* short tiles: name and caption on the left, the value on the right, no graph (a strip stays) */
+.tile.short { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n v" "c v" "s s" "r r"; align-items: center; column-gap: 0.77rem;
+               padding: calc(0.62rem * (0.75 + 0.25 * var(--sp, 1))) calc(0.92rem * (0.75 + 0.25 * var(--sp, 1))); }
+.tile.short .tn { grid-area: n; min-width: 0; }
+.tile.short .tv { grid-area: v; margin: 0; font-size: 1.45rem; line-height: 1.1; align-self: center; }
+.tile:not(.short) .tc { height: 1.2em; line-height: 1.2em; }   /* (one line, always as tall: a glyph from another font made it 2 px taller now and then, and the tile with it) */
+.tile.short .tc { grid-area: c; margin: 0.12rem 0 0; min-height: 0; }
+.tile.short .strip { grid-area: s; margin: 0.45rem 0 0.1rem; }
+.tile.short canvas.sg { grid-area: s; flex: none; width: 100%; height: 1.55rem; min-height: 0; max-height: none; margin: 0.4rem 0 0.05rem; }   /* (the bottleneck's and a few extras' small graph) */
+.tile.short .rl { grid-area: r; }
+.tg.shorts.narrow .tile.short { grid-template-columns: minmax(0, 1fr); grid-template-areas: "n" "v" "c" "s" "r"; }
+.tg.shorts.narrow .tile.short .tv { justify-self: start; margin-top: 0.15rem; }
+/* Overview looks: a small card, a list (no big reading), a band (the name on the left, the cells side by side) */
+.card.small .hero canvas { height: 3.4rem; }
+/* Overview's spare room (ovGrow): each row a little taller, its graph more so, a card's big graph most */
+.ov .card .row { padding-block: calc(0.46rem * (0.6 + 0.4 * var(--sp, 1)) + var(--ovx, 0px) * 0.2); }
+.ov .card .row canvas.rsp { height: calc(1.85rem + var(--ovx, 0px) * 0.5); }
+.ov .card .hero canvas { height: calc(4.9rem + var(--ovx, 0px) * 1.6); } .ov .card.small .hero canvas { height: calc(3.4rem + var(--ovx, 0px) * 1.2); }
+.card.small .hv { font-size: 1.85rem; }
+.card.band { flex-direction: row; align-items: stretch; padding: calc(0.62rem * (0.7 + 0.3 * var(--sp, 1))) 1.23rem; gap: 0; }
+.ov:not(.arr) > .card.band { grid-column: 1 / -1; }
+.band .bh { flex: none; width: 8.5rem; display: flex; flex-direction: column; justify-content: center; gap: 0.46rem; min-width: 0; padding-right: 0.6rem; }
+.band .bh .ch { margin: 0; min-height: 0; flex-wrap: nowrap; align-items: flex-start; }
+.band .bh .ch .acts { margin-left: 0; }
+.band .bh .tag { margin-left: 0; align-self: flex-start; }
+.bcells { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 30rem)); justify-content: start; }
+.bcell .gph { display: block; height: 1.85rem; }
+/* (edit mode: the header stays one line, the count and the buttons in the hidden tag's place under the name, so nothing in the band moves) */
+.app.editing .card.band:not(.bfold) .bh .ch :is(.cnt, .acts) { position: absolute; top: calc(100% + 0.46rem); }
+.app.editing .gt tr.ghdr td { overflow: visible; }   /* (Grid: the grip in the gutter, not cut off) */
+.app.editing .card.band:not(.bfold) .bh .ch .cnt { left: 0; margin-left: 0; } .app.editing .card.band:not(.bfold) .bh .ch .acts { right: 0; }
+.band .bh .ch .cn { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.card.band.bfold { flex-direction: column; } .card.band.bfold .bh { width: auto; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0 0 0.5rem; }   /* (on top in a narrow column, on the left as the drawer says) */
+.card.band.bfold .bcells { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); row-gap: 0.4rem; }
+.bcell { border-left: 1px solid var(--g22, #222222); padding: 0.15rem 1.08rem; display: flex; flex-direction: column; justify-content: center; gap: 0.38rem; min-width: 0; cursor: pointer; transition: background 150ms; }
+.bcell:hover { background: rgba(255,255,255,0.02); }
+.bcell .bl { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.77rem; }
+.bcell .bl .lbl { flex: 1 1 4.5rem; min-width: 0; } .bcell .bl .val { flex: none; margin-left: auto; }
+.bcell .val { font-size: 1.05rem; }
+.bcell .lbl .nm { display: flex; align-items: center; gap: 0.4rem; }
+.bcell .lbl .nm > span { overflow: hidden; text-overflow: ellipsis; }
+.bcell canvas.rsp { display: block; width: 100%; height: 1.85rem; }
+.bcell .strip { margin: 0.5rem 0; }
+.bcell .rl { margin-top: 0.2rem; }
+/* a hidden title shows only while editing (faded) */
+.app:not(.editing) .blk.notitle > .dch, .app:not(.editing) .card.notitle > .ch { visibility: hidden; }
+.app:not(.editing) .card.band.notitle > .bh { display: none; }
+.app:not(.editing) .card.band.notitle .bcell:first-child { border-left: 0; }
+.app.editing .notitle .dch .cn { opacity: 0.5; }
+

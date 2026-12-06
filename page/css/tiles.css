@@ -1,0 +1,42 @@
+/* ---------- Tiles: a block per category, a tile per cell ---------- */
+#view { --sp: 1; } #view.gap-tight { --sp: 0.6; } #view.gap-roomy { --sp: 1.5; }
+.tl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); column-gap: calc(1.7rem * var(--sp, 1)); row-gap: calc(1.1rem * var(--sp, 1)); align-items: start; }
+.blk { display: flex; flex-direction: column; min-width: 0; }
+.blk.wide { grid-column: 1 / -1; }
+.blk h2 { font-size: max(0.85rem, 10.5px); font-weight: 600; color: #747474; text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: calc(0.54rem * (0.5 + 0.5 * var(--sp, 1))); display: flex; align-items: center; gap: 0.5rem; min-height: 1.6rem; }
+.blk h2::after { content: ''; flex: 1; height: 1px; background: var(--rule, #222); order: 5; }
+.blk h2 .acts { order: 6; margin-left: 0; }
+.blk h2 .cn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.blk { container-type: inline-size; }
+@container (max-width: 17rem) { .app.editing .blk h2 .cnt { display: none; } .blk h2 { gap: 0.3rem; } }   /* a narrow column: the name keeps its room */
+.dcat.collapsed .dch .cnt { display: inline; }
+.tg { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: calc(0.62rem * var(--sp, 1)); }
+.tg.kset { grid-template-columns: repeat(var(--k), minmax(0, 1fr)); }   /* tiles per row worked out for the room (no empty tracks) */
+.tile { background: var(--tile, #151515); border: 1px solid var(--tile-line, #242424); border-radius: var(--tile-r, 0.77rem); box-shadow: var(--tile-sh, none); padding: calc(0.77rem * (0.75 + 0.25 * var(--sp, 1))) calc(0.92rem * (0.75 + 0.25 * var(--sp, 1))) calc(0.69rem * (0.75 + 0.25 * var(--sp, 1))); min-width: 0; display: flex; flex-direction: column; min-height: 8.6rem;
+        cursor: pointer; transition: border-color 160ms, transform 160ms var(--e-move), box-shadow 160ms, background 300ms; }
+.app:not(.editing) .tile:is(:hover, .hovk) { border-color: var(--g3a, #3a3a3a); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }   /* (.hovk: held lifted while the mouse is still where it was) */
+.glw { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; }
+.glw.y { background: rgba(230, 200, 74, 0.16); } .glw.r { background: rgba(229, 72, 77, 0.16); }
+/* Off is off: no press scale, no tile lift */
+:root[data-motion="off"] :is(.btn, .ib, .chip, .seg button, .rng button, nav#screens button, .tog2, .mclose):active { scale: none; }
+:root[data-motion="off"] .app:not(.editing) .tile:is(:hover, .hovk) { transform: none; }
+.tile.pred { border-style: dashed; }
+.tile.yellow { border-color: #5c4f1d; } .tile.red { border-color: #6b2020; background-color: #1c1113; }
+/* (just turned yellow or red: one ring that widens and fades) */
+.tile.flare::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; animation: flare 900ms var(--e-move); }   /* (on its own layer: the glow's own animation holds the tile's box-shadow) */
+.tile.yellow.flare { --fc: var(--yellow); } .tile.red.flare { --fc: var(--red); }
+@keyframes flare { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--fc, #888) 55%, transparent); } 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--fc, #888) 0%, transparent); } }
+.tile.warm { border-color: var(--wb); }
+.tile.yellow, .tile.red, .tile.warm { transition: border-color var(--t-state), transform 160ms var(--e-move), box-shadow 160ms, background var(--t-state); }   /* (a warning's border on its number's clock; hover keeps 160 ms) */
+.tn { flex: none; display: flex; align-items: center; gap: 0.46rem; font-size: 0.96rem; color: #8a8a8a; white-space: nowrap; overflow: hidden; }
+.tn > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* a note in the name's corner ("last session" on a Game cell while no game runs); it gives way first */
+.tn > .tq { margin-left: auto; padding-left: 0.5rem; flex: 0 100 auto; font-size: max(0.88rem, 10px); color: #7b7b7b; }
+.tn > .tq:empty { display: none; }
+.tn svg, .gname svg, .ch svg, .nm svg { width: 0.92rem; height: 0.92rem; stroke: #5a5a5a; fill: none; stroke-width: 1.7; flex: none; }
+.tv { flex: none; font-family: var(--f-num); font-size: 2.15rem; font-weight: 600; line-height: 1.15; margin-top: 0.23rem; white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--t-state); color: #e8e8e8; }
+.tv small { font-size: 0.88rem; color: #666; font-weight: 400; margin-left: 0.23rem; }
+.tc { flex: none; font-size: max(0.88rem, 10px); color: #7b7b7b; margin-top: 0.08rem; margin-bottom: 0.46rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--t-state); min-height: 1.2em; }
+.tile canvas { flex: 1 1 0; height: auto; min-height: 1.6rem; max-height: 3.23rem; width: 100%; display: block; margin-top: auto; contain: size; }   /* its bitmap never sizes the tile */
+.tile.bn:not(.short) .strip { margin-top: auto; }
+

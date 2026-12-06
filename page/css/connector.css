@@ -1,0 +1,169 @@
+/* ---------- the 12V-2x6 connector: its pins as bars in the cell, as a table in its popup ---------- */
+.xpins { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.23rem; align-items: end; height: 1.6rem; }
+.xpins i { display: block; background: color-mix(in srgb, var(--pc, #7c7c7c) 16%, var(--g1a, #1a1a1a)); border-radius: 0.12rem; position: relative; height: 100%; overflow: hidden; }   /* (the tile's graph colour, --pc set by its update) */
+.xpins i b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pc, #7c7c7c); }
+.xpins i b.y { background: var(--yellow, #e6c84a); } .xpins i b.r { background: var(--red, #e5484d); }
+.tile .xb .xpins { margin-bottom: 0.3rem; }
+.gt .xpins { height: 0.9rem; width: 9rem; }
+.mpin { display: grid; grid-template-columns: 46px 1fr 70px 70px; gap: 12px; align-items: center; padding: 4px 0; font-size: 12.5px; }
+.mpinwrap.v .mpin { grid-template-columns: 46px 1fr 70px 70px 70px; }   /* (each pin's voltage too) */
+/* the internet's speed test in its popup: the Sessions summary's boxes, the stats line's look, the warning history's rows */
+.xn-st .msec .btn { order: 2; text-transform: none; letter-spacing: 0; font-weight: 400; display: inline-flex; align-items: center; gap: 6px; }
+.xn-st .msec .btn svg { width: 15px; height: 15px; }
+.xn-box3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.xn-box3 > div { display: grid; gap: 5px; min-width: 0; background: var(--g17, #171717); border: 1px solid var(--g1f, #1f1f1f); border-radius: 10px; padding: 12px 14px; }
+.xn-box3 em { font-style: normal; font-size: 11px; color: #6f6f6f; }
+.xn-box3 b { font-size: 15px; font-weight: 600; color: #e8e8e8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xn-box3 b small { font-size: 12px; font-weight: 400; color: #8a8a8a; margin-left: 4px; }
+.xn-bl { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; color: #a8a8a8; font-variant-numeric: tabular-nums; }
+.xn-bl em { font-style: normal; color: #737373; margin-right: 1px; font-size: 12px; }
+.xn-bl.xn-run { margin-top: 8px; }
+.xn-bar { position: relative; height: 3px; border-radius: 2px; background: var(--g22, #222222); margin-top: 14px; overflow: hidden; }
+.xn-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 2px; background: #dcdcdc; transform-origin: 0 50%; transform: scaleX(0); }   /* (moved by nbAim) */
+/* the speed test: folds (grid rows 0fr to 1fr), the rate drawn in its box, a result fading in */
+.xn-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 300ms var(--e-move); }
+.xn-fold.shut { grid-template-rows: 0fr; }
+.xn-fold > div { min-height: 0; overflow: hidden; }
+:root[data-motion="off"] .xn-fold { transition: none; }
+.xn-box3 > div { position: relative; }
+.xn-cv { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 44%; pointer-events: none; }
+.xn-tests .xn-fold > div > .wrow { border-bottom: 1px solid var(--g1e, #1e1e1e); } .xn-tests .xn-fold:last-child > div > .wrow { border-bottom: 0; }
+.xn-tests .xn-swap > * { animation: xnFade 300ms var(--e-move) backwards; }
+@keyframes xnFade { from { opacity: 0; } }
+:root:is([data-motion="minimal"], [data-motion="off"]) .xn-tests .xn-swap > * { animation: none; }
+:root[data-motion="off"] .xn-bar i { transition: none; }
+.xn-st .setrow { padding: 4px 0 2px; border-bottom: 0; margin-top: 12px; }
+.xn-tests .wrow .wname { color: #d0d0d0; }
+.xn-tests .xn-row { display: grid; grid-template-columns: 1fr 112px 56px 112px 112px; gap: 10px; }
+.xn-row :is(.xn-n, .xn-p) small { font-size: 12px; color: #6f6f6f; margin-left: 4px; }   /* (the Mbit/s on the logs next to the numbers) */
+.xn-row .xn-n { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; color: #a8a8a8; font-variant-numeric: tabular-nums; }
+.xn-row .xn-n svg { width: 13px; height: 13px; flex: none; stroke: #6f6f6f; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.xn-row .xn-at { color: #8a8a8a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xn-row .xn-p { text-align: right; color: #a8a8a8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xn-row .xn-w { grid-column: 2 / 6; text-align: right; color: #8a8a8a; }
+.xn-row.now .xn-w { color: #d0d0d0; }
+.mpin .lbl { color: #7a7a7a; }
+.mpin .trk { height: 9px; background: var(--g22, #222222); border-radius: 5px; overflow: hidden; display: block; }
+.mpin .trk span { display: block; height: 100%; border-radius: 5px; }
+.mpin .num { text-align: right; color: #a8a8a8; font-variant-numeric: tabular-nums; }
+/* a short tile at its smallest in a narrow short category: just the value, centred (after the narrow rules above) */
+.tg.pk.shorts > .tile.short.l0 { grid-template-columns: minmax(0, 1fr); grid-template-areas: "v"; }
+.tg.pk.shorts > .tile.short.l0 .tv { justify-self: center; margin: 0; }
+/* a missing reading's Re-link button (edit mode only) sits over the tile, where its graph would be, so a tile is as tall
+   in edit mode as outside it */
+.tg.pk > .tile > .rl { position: absolute; left: 0.9rem; bottom: 0.6rem; margin: 0; z-index: 2; }
+.tg.pk > .tile.short > .rl { left: auto; right: 0.9rem; bottom: auto; top: 50%; transform: translateY(-50%); }
+.app.editing .tg.pk > .tile.short.missing .tv { visibility: hidden; }
+/* a session's details: the summary, the readings in categories (yellow and red lines as ticks), Customize */
+#gmodal .gx-s5 { display: grid; grid-template-columns: 1fr 1fr 1fr 1.9fr 1.2fr; margin: 16px 0 18px; border: 1px solid var(--g24, #242424); border-radius: 10px; background: var(--g16, #161616); }
+#gmodal .gx-s5 > div { padding: 11px 15px; border-left: 1px solid var(--g24, #242424); min-width: 0; }
+#gmodal .gx-s5 > div:first-child { border-left: 0; }
+#gmodal .gx-s5 em { display: block; font-style: normal; font-size: 11px; color: #6f6f6f; margin-bottom: 3px; }
+#gmodal .gx-s5 b { display: block; font-size: 22px; font-weight: 600; color: #f0f0f0; font-variant-numeric: tabular-nums; line-height: 1.25; }
+#gmodal .gx-s5 b small { font-size: 12px; color: #6f6f6f; font-weight: 400; margin-left: 3px; }
+#gmodal .gx-s5 b.y { color: var(--yellow); } #gmodal .gx-s5 b.r { color: var(--red); }
+#gmodal .gx-s5 > div > span { display: block; font-size: 11.5px; color: #8a8a8a; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+#gmodal .gx-s5 > div > span i { font-style: normal; color: #e8e8e8; }
+#gmodal .gx-s5 .gx-nbar { height: 8px; margin: 9px 0 7px; }#gmodal .gx-split { display: flex !important; gap: 10px; overflow: visible !important; } #gmodal .gx-split span { display: inline-flex; align-items: center; gap: 5px; }
+#gmodal .gx-split i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; } #gmodal .gx-split b { display: inline; font-size: 11.5px; font-weight: 500; color: #e8e8e8; }
+#gmodal .gx-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 32px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--g24, #242424); }
+#gmodal .gx-grp .gx-ch { display: flex; justify-content: space-between; margin-bottom: 4px; } #gmodal .gx-grp .gx-ch span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+#gmodal .gx-rw { display: grid; grid-template-columns: minmax(80px, 1fr) 46px 64px; gap: 10px; align-items: center; height: 28px; font-size: 12px; }
+#gmodal .gx-rw .n { color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gmodal .gx-rw .a { text-align: right; color: #6f6f6f; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#gmodal .gx-rw .m { text-align: right; color: #e8e8e8; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#gmodal .gx-rw .m u { text-decoration: none; color: #6f6f6f; font-weight: 400; font-size: 11px; margin-left: 2px; }
+#gmodal .gx-rw .m.y { color: var(--yellow); } #gmodal .gx-rw .m.r { color: var(--red); }
+#gmodal .gx-rw.nil .n, #gmodal .gx-rw.nil .m { color: var(--g70, #707070); }
+#glist.still .gx-det { transition: none; }
+/* Sessions' header: real buttons with an icon; Customize open is lit grey, not blue; Clear warms to red */
+/* a popup's header actions (Sessions, Warning history): plain icons like the close X beside them, no boxes; a soft highlight under the pointer; Clear warms to red */
+.gxh-b { display: inline-flex; align-items: center; justify-content: center; margin-right: 2px; background: none; border: 0; color: #7a7a7a; font: inherit; padding: 7px; border-radius: 8px; cursor: pointer; transition: background 150ms, color 150ms; }
+.gxh-b:hover { background: var(--g24, #242424); color: #fff; }
+.gxh-b.on { background: var(--g2a, #2a2a2a); color: #fff; }
+.gxh-b:disabled { color: #3c3c3c; cursor: default; background: none; }
+.gxh-b svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.gxh-b + .mclose { margin-left: 6px; }
+/* your own sessions recording now */
+#wlist .wmore { display: block; margin: 14px auto 4px; }
+#grun { display: grid; gap: 8px; margin: 4px 0 14px; } #grun[hidden] { display: none; }
+/* (a REC badge, its name with a pencil, a large clock; no red wash, the dot holds still) */
+#grun .gx-rec { display: flex; align-items: center; gap: 14px; border: 1px solid #3a2729; border-radius: 12px; padding: 9px 10px 9px 14px; font-size: 12.5px;
+                background: var(--g16, #161616); }
+#grun .gx-recb { display: inline-flex; align-items: center; gap: 7px; flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; color: #f2a3a6; background: rgba(229, 72, 77, 0.12); border: 1px solid rgba(229, 72, 77, 0.32); border-radius: 999px; padding: 3px 10px 3px 8px; }
+#grun .rdot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); color: var(--red); flex: none; }
+#grun .gx-rnw { display: inline-flex; align-items: center; gap: 4px; min-width: 0; border-radius: 8px; padding: 1px 8px 1px 1px; cursor: text; transition: background 150ms; }
+#grun .gx-rnw:hover { background: rgba(255, 255, 255, 0.04); }
+#grun .gx-rnw svg { width: 13px; height: 13px; stroke: #6a6a6a; fill: none; stroke-width: 1.8; stroke-linejoin: round; flex: none; transition: stroke 150ms; }
+#grun .gx-rnw:hover svg, #grun .gx-rnw:focus-within svg { stroke: #cfcfcf; }
+#grun .gx-rn { background: none; border: 1px solid transparent; color: #f4f4f4; font: inherit; font-size: 14.5px; font-weight: 600; border-radius: 6px; padding: 3px 6px; min-width: 6ch; max-width: 300px; field-sizing: content; transition: border-color 150ms, background 150ms; }
+#grun .gx-rn:focus { border-color: var(--g4a, #4a4a4a); outline: none; background: var(--g0f, #0f0f0f); }
+#grun .gx-rs { flex: 1; color: #8a7778; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#grun .gx-rt { color: #f4f4f4; font-family: var(--f-num); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; min-width: 4.5ch; text-align: right; }
+#grun .gx-stop i { width: 9px; height: 9px; border-radius: 2px; background: currentColor; flex: none; }
+#grun .gx-stop:hover { background: #3a1a1d; border-color: #6b2a2d; color: #fff; }
+/* under a session's details: its name (yours) and Delete */
+#gmodal .gx-tln { font-size: 12px; color: #6f6f6f; padding: 18px 0 20px; text-align: center; border: 1px dashed var(--g26, #262626); border-radius: 9px; margin-bottom: 4px; }
+#gmodal .gx-acts { display: flex; align-items: center; gap: 14px; padding-top: 14px; min-width: 0; } #gmodal .gx-acts .sp { flex: 1; }
+/* two sessions side by side: their rows marked A and B, B's summary with A's under it, A's fps dashed */
+#gmodal.cmp #gsum { display: none; }
+#gmodal .gx-cmph { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; font-size: 13px; color: #9a9a9a; } #gmodal .gx-cmph b { color: #e8e8e8; font-weight: 600; font-size: 14px; }
+#gmodal .gx-cmp .gx-sess { pointer-events: none; }
+/* Compare: a mode of its own beside Pick, Pick's squares on the rows (A and B: Pick's filled square with the letter), its own bar; the comparison's header: A and B, the swap between */
+#gmodal .gx-row { position: relative; } #gmodal .gx-row > .gx-st { transition: opacity 140ms; }
+#gmodal .gx-swap svg, #gcbar .cq-sw svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#glist.cqmode .gx-sess:is(.cqa, .cqb) { background: var(--g1e, #1e1e1e); border-color: var(--g44, #444444); }
+#glist.cqmode .gx-sess:is(.cqa, .cqb) .gx-row::before { content: 'A'; border-color: #e6e6e6; background: #e6e6e6; color: #111; display: flex; align-items: center; justify-content: center; font: 700 10px/1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+#glist.cqmode .gx-sess.cqb .gx-row::before { content: 'B'; }
+#gcbar .gb-n { margin-right: 4px; }
+#gcbar .cq-s { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 11px 0 9px; border: 1px solid var(--g2c, #2c2c2c); border-radius: 8px; color: #6f6f6f; white-space: nowrap; transition: background-color 140ms, border-color 140ms, color 140ms; }
+#gcbar .cq-s { min-width: 0; flex: 0 1 210px; width: 210px; box-sizing: border-box; overflow: hidden; }   /* (one size, empty or picked: the swap arrows and B never jump when A fills) */ #gcbar .cq-s b { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 18ch; }   /* (long names: the slots shrink, the buttons keep their place) */
+#gcbar .cq-s.full { color: #9a9a9a; background: var(--g22, #222222); border-color: var(--g3a, #3a3a3a); } #gcbar .cq-s.full b { color: #ececec; font-weight: 600; }
+#gcbar .cq-s i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--g4a, #4a4a4a); box-sizing: border-box; font: 700 10px/1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: transparent; transition: background-color 120ms, border-color 120ms; }
+#gcbar .cq-s.full i { border-color: #e6e6e6; background: #e6e6e6; color: #111; }
+#gcbar .cq-sw { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: 0; background: none; color: #8a8a8a; border-radius: 7px; cursor: pointer; transition: background-color 140ms, color 140ms; } #gcbar .cq-sw:hover:not(:disabled) { background: var(--g24, #242424); color: #fff; } #gcbar .cq-sw:disabled { color: #3c3c3c; cursor: default; }
+#gmodal .gx-swap svg { width: 15px; height: 15px; }
+#gmodal .gx-chip { display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 10px 0 7px; border: 1px solid var(--g2c, #2c2c2c); border-radius: 9px; background: var(--g19, #191919); color: #9a9a9a; font: inherit; font-size: 12.5px; white-space: nowrap; }
+#gmodal .gx-chip b { color: #ececec; font-weight: 600; font-size: 13px; } #gmodal .gx-chip .gx-ab { margin: 0; }
+#gmodal .gx-ab { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; box-sizing: border-box; border-radius: 5px; border: 1px solid var(--g3a, #3a3a3a); font-size: 10.5px; font-weight: 600; color: #9a9a9a; } #gmodal .gx-ab.b { color: #e8e8e8; border-color: var(--g6a, #6a6a6a); }
+#gmodal .gx-cmp .gx-s5 > div > span.gx-d { margin-top: 3px; color: #6f6f6f; } #gmodal .gx-cmp .gx-s5 > div > span.gx-d.y { color: var(--yellow); }
+#gmodal .gx-cmp .gx-rw, #gmodal .gx-cmp .gx-ch.gx-ch4 { grid-template-columns: minmax(0, 1fr) 46px 64px 44px; } #gmodal .gx-cmp .gx-ch.gx-ch4 { display: grid; gap: 10px; }
+#gmodal .gx-cmp .gx-ch4 i { font-style: normal; white-space: nowrap; } #gmodal .gx-cmp .gx-ch4 span { text-align: right; }
+#gmodal .gx-cmp .gx-rw .d { text-align: right; color: #6f6f6f; font-variant-numeric: tabular-nums; } #gmodal .gx-cmp .gx-rw .d.y { color: var(--yellow); }
+#gmodal .gx-cmp .gx-fpsc polyline.ca { stroke: #8a8a8a; stroke-dasharray: 5 5; } #gmodal .gx-cmp .gx-leg b.ln.ca { background: repeating-linear-gradient(90deg, #8a8a8a 0 3px, transparent 3px 6px); }
+#gmodal .gx-nmf { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#gmodal .gx-nmf em { font-style: normal; font-size: 10.5px; font-weight: 600; color: #6a6a6a; text-transform: uppercase; letter-spacing: .09em; }
+#gmodal .gx-nm { background: var(--g12, #121212); border: 1px solid var(--g2a, #2a2a2a); color: #e6e6e6; font: inherit; font-size: 13px; border-radius: 8px; padding: 6px 10px; width: 260px; max-width: 100%; min-width: 0; transition: border-color 120ms; }
+#gmodal .gx-nm:hover { border-color: var(--g36, #363636); } #gmodal .gx-nm:focus { border-color: var(--g4a, #4a4a4a); outline: none; background: var(--g0f, #0f0f0f); }   /* (grey, not blue) */
+#gmodal .gx-del { flex: none; padding: 5px 14px; }
+/* Settings: days */
+.setdays { display: inline-flex; align-items: center; gap: 8px; } .setdays .setin { width: 78px; text-align: right; font-variant-numeric: tabular-nums; } .setdays i { font-style: normal; color: var(--muted); font-size: 12.5px; min-width: 30px; }   /* (one width for days and min: the fields line up) */
+/* Settings in sections: a header, then its rows in a block, with room between the blocks */
+.setsec { margin: 0 0 18px; } .setsec:first-child { margin-top: 10px; } .setsec:last-child { margin-bottom: 2px; }
+.setsec > h3 { margin: 0 0 7px 3px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: #8c8c8c; }   /* (its own case: HWiNFO stays HWiNFO) */
+/* the tiles' lists show a thin bar: the popups' own */
+.lk-th-rc > .lk-th-l { scrollbar-width: auto; inset: 0 -8px 0 -4px; padding-right: 2px; }
+.setbox { background: var(--box, #191919); border: 1px solid var(--line, #242424); border-radius: 11px; padding: 0 15px; }
+.setbox .setrow { padding: 12px 0; }
+#setmodal .mcard { width: min(900px, 94vw); }   /* (wider: more room for the rows' text) */
+/* Customize: greys only; Done is the light one */
+#gcz { border: 1px solid var(--g2a, #2a2a2a); background: var(--g15, #151515); border-radius: 12px; padding: 14px 16px 12px; margin: 4px 0 16px; }
+#gcz .gz-head { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #a8a8a8; margin-bottom: 12px; } #gcz .sp { flex: 1; }
+#gcz .gz-done { background: #e6e6e6; border-color: #e6e6e6; color: #111; font-weight: 600; } #gcz .gz-done:hover { background: #fff; border-color: #fff; color: #000; }
+#gcz .gz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+#gcz .gx-ch { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; color: #6f6f6f; text-transform: uppercase; letter-spacing: .09em; margin-bottom: 8px; }
+#gcz .gx-ch span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+#gcz .gz-s, #gcz .gz-c { display: flex; align-items: center; gap: 10px; background: var(--g17, #171717); border: 1px solid var(--g26, #262626); border-radius: 9px; padding: 6px 8px 6px 10px; margin-bottom: 6px; font-size: 12.5px; cursor: default; }
+#gcz .gz-s.on { border-color: var(--g44, #444444); background: var(--g20, #202020); } #gcz .gz-s.off .nm, #gcz .gz-s.off .gz-name { color: var(--g70, #707070); }
+#gcz .gz-s.drag, #gcz .gz-c.drag { opacity: .55; } #gcz .drop { box-shadow: 0 -2px 0 #9a9a9a; } #gcz .dropend > :last-of-type { box-shadow: 0 2px 0 #9a9a9a; }
+#gcz .grip { width: 10px; height: 16px; flex: none; cursor: grab; touch-action: none; background: radial-gradient(circle, #6a6a6a 1.2px, transparent 1.4px) 0 0 / 5px 5px; }
+#gcz .nm { color: #e0e0e0; min-width: 0; padding: 4px 0; } #gcz .gz-s .nm { cursor: default; }
+#gcz .gz-name { background: none; border: 1px solid transparent; color: #e0e0e0; font: inherit; border-radius: 6px; padding: 3px 6px; margin-left: -6px; min-width: 6ch; width: auto; field-sizing: content; max-width: 58%; flex: none; }   /* (as wide as its name: the small line beside it gets the room, not cut with space to spare) */
+#gcz .gz-name:hover { border-color: var(--g2c, #2c2c2c); } #gcz .gz-name:focus { border-color: var(--g4a, #4a4a4a); outline: none; background: var(--g0f, #0f0f0f); }
+#gcz .linkbtn { color: #a8a8a8; } #gcz .linkbtn:hover { color: #fff; text-decoration: none; }
+#gcz .x { flex: 1; text-align: right; font-size: 11.5px; color: #6f6f6f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } #gcz .x.cut { visibility: hidden; }
+#gcz .gz-ph, #gcz .gz-s > .ib { width: 28px; flex: none; }   /* (a row's switch in one column whether it has an x or not) */
+#gcz .gz-add { display: flex; flex-direction: column; min-width: 0; }
+#gcz .gz-note { font-size: 11.5px; color: #6f6f6f; margin-top: 8px; line-height: 1.5; }
+@media (max-width: 760px) { #gmodal .gx-s5 { grid-template-columns: 1fr 1fr; } #gmodal .gx-s5 > div { border-left: 0; border-top: 1px solid var(--g24, #242424); } #gcz .gz { grid-template-columns: 1fr; } }
+

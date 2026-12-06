@@ -1,0 +1,35 @@
+/* ---------- Overview: a card per category, its first cell large, the rest as rows with a 15 min graph ---------- */
+.ov { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: calc(0.92rem * var(--sp, 1)); align-items: start; }
+.card { background: var(--tile, #151515); border: 1px solid var(--card-line, #232323); border-radius: var(--card-r, 0.92rem); box-shadow: var(--tile-sh, none); padding: calc(0.92rem * (0.7 + 0.3 * var(--sp, 1))) calc(1.23rem * (0.7 + 0.3 * var(--sp, 1))) calc(0.77rem * (0.7 + 0.3 * var(--sp, 1))); display: flex; flex-direction: column; min-width: 0; transition: border-color 300ms; }
+.card.warn-y { border-color: #5c4f1d; } .card.warn-r { border-color: #6b2020; }
+.ch { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.62rem; min-height: 1.8rem; }
+.ch > svg { width: 1.15rem; height: 1.15rem; stroke: #6a6a6a; stroke-width: 1.7; }
+.ch .cn { font-size: 1rem; font-weight: 600; color: #bdbdbd; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag { margin-left: auto; font-size: 0.88rem; color: #6a6a6a; border: 1px solid var(--g2a, #2a2a2a); border-radius: 0.77rem; padding: 0.08rem 0.62rem; white-space: nowrap; transition: color 300ms, border-color 300ms; }
+.app.editing .tag { visibility: hidden; }   /* (its room kept: the band's header doesn't reflow in edit mode) */
+.tag.y { color: #c9ad3f; border-color: #5c4f1d; } .tag.r { color: var(--red); border-color: #6b2020; }
+.vert { display: flex; flex-direction: column; }
+.hero { display: grid; grid-template-columns: minmax(0, auto) minmax(40%, 1fr); align-items: end; gap: 1.08rem; padding-bottom: 0.62rem; cursor: pointer; border-bottom: 1px solid var(--g23, #232323); }
+.hero .nm { font-size: 0.92rem; color: #8a8a8a; margin-bottom: 0.2rem; display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; overflow: hidden; max-width: 16rem; }
+.hero .nm > span { overflow: hidden; text-overflow: ellipsis; }
+.hv { font-family: var(--f-num); font-size: 2.31rem; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--t-state); color: #e8e8e8; }
+.hv small { font-size: 1.08rem; color: #666; font-weight: 400; margin-left: 0.23rem; }
+.tv.yellow, .hv.yellow { color: var(--yellow); } .tv.red, .hv.red { color: var(--red); } .tv.grey, .hv.grey { color: var(--g70, #707070); }
+.tv.past, .hv.past, .val.past { color: #a3a3a3; }   /* a past reading (the last game session while no game runs) */
+.hc { font-size: max(0.92rem, 10px); color: #7b7b7b; margin-top: 0.38rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; transition: color 300ms; min-height: 1.2em; }
+.hero canvas { width: 100%; height: 4.9rem; display: block; }
+.card { container-type: inline-size; }
+.row { display: grid; grid-template-columns: minmax(min(10.5rem, 60%), 1fr) minmax(0, 9.85rem) 7.1rem; align-items: center; gap: 0.77rem; padding: calc(0.46rem * (0.6 + 0.4 * var(--sp, 1))) 0.62rem; margin: 0 -0.62rem; border-radius: 0.55rem; background: var(--rowline); cursor: pointer; transition: background 150ms; }
+/* a row reaches 0.62rem past its text on both sides (padding, then the same back as margin: the text stays where it
+   was), so its hover light has room around the icon and the words; its line under it is only as wide as the text */
+.row { --rowline: linear-gradient(var(--g1c, #1c1c1c), var(--g1c, #1c1c1c)) 50% 100% / calc(100% - 1.24rem) 1px no-repeat; }
+.row:last-child { --rowline: none; }
+.row.nog > .lbl { grid-column: 1 / 3; } .row.nog > .val { grid-column: 3; }
+.row:hover { background-color: rgba(255,255,255,0.035); }
+.row canvas.rsp { display: block; width: 100%; height: 1.85rem; min-width: 0; }
+.row .val { font-size: 1.05rem; }
+.row .lbl .nm { display: flex; align-items: center; gap: 0.4rem; }
+.row .lbl .nm > span { overflow: hidden; text-overflow: ellipsis; }
+/* the names keep 8rem before the graph gets its room; very narrow cards drop the graph */
+@container (max-width: 22rem) { .row { grid-template-columns: minmax(0, 1fr) 0 6.5rem; gap: 0.5rem; } .row canvas.rsp { visibility: hidden; } }
+

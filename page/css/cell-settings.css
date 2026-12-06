@@ -1,0 +1,80 @@
+/* ---------- cell settings ---------- */
+.insp { border-left: 1px solid var(--line); min-height: 0; overflow-y: auto; background: var(--side); scrollbar-width: thin; scrollbar-color: var(--g2a, #2a2a2a) transparent; font-size: 13px; }
+.insp-body { padding: 0 14px 18px; display: flex; flex-direction: column; gap: 16px; }
+.insp .src { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.insp .src .k { font-family: var(--f-mono); font-size: 11.5px; color: var(--dim); }
+.fld { display: flex; flex-direction: column; gap: 5px; }
+.fld > span, .fgrp > .lab { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.fld input, .fld select { background: var(--panel); border: 1px solid var(--line2); color: var(--fg); font: inherit; border-radius: 7px; padding: 5px 8px; min-width: 0; width: 100%; }
+.fld input:focus, .fld select:focus { border-color: var(--edit); outline: none; }
+/* a list to pick from: the <select> hidden, a button with its pick and the chevron, its options in a menu under it (over it near the bottom of the window) */
+select.dsel-n { display: none; }
+.dsel { display: flex; align-items: center; justify-content: space-between; gap: 9px; width: 100%; min-width: 0; min-height: 30px; background: var(--panel); border: 1px solid var(--line2); border-radius: 7px; color: var(--fg); font: inherit; padding: 4px 10px 4px 8px; cursor: pointer; text-align: left; transition: border-color 150ms; }
+.dsel > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsel .gx-chev { flex: none; width: 10px; height: 10px; stroke: #5a5a5a; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); transition: transform 220ms var(--e-move), stroke 150ms; }
+.dsel:hover .gx-chev, .dsel.on .gx-chev { stroke: #9a9a9a; }
+.dsel.on .gx-chev { transform: rotate(-90deg); }
+.dsel.on, .dsel:focus-visible { border-color: var(--edit); outline: none; }
+.dsel:disabled { opacity: 0.5; cursor: default; }
+.smenu.dsel-m { position: fixed; z-index: 106; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--g34, #343434) transparent; }
+.dsel-m button { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* an option with colours (a palette's squares): its name left, the colours at the right end of its row. Said with the menu's two classes: the row rule above loses to the plain menu's `.smenu button { display: block }` further down. Plain options stay as they are, their long text cut with "..." */
+.smenu.dsel-m button:has(> .lk-sq) { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+.dsel-m button.on { background: var(--g26, #262626); color: #fff; }
+.dsel-m button:focus-visible { outline: none; background: var(--g26, #262626); }
+.dsel-m button:disabled { opacity: 0.45; cursor: default; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .two > * { min-width: 0; }   /* (a long pick in a list there, the Big reading, doesn't widen its column past the drawer) */
+.seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 8px; padding: 2px; background: var(--panel); width: 100%; }
+.seg button { flex: 1; background: none; border: 0; color: var(--muted); font-size: 12.5px; padding: 4px 6px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.seg button.on { background: var(--seg-on, var(--g26, #262626)); color: var(--pill-fg, var(--hi)); }
+.seg.qs button { padding: 4px 0; min-width: 0; font-size: 11.5px; font-variant-numeric: tabular-nums; }   /* quarter-step sizes: eight to a row */
+.seg.qs.qt { margin-top: 4px; }   /* the thirds, four under them */
+.fgrp { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.fgrp > .hint { font-size: 12px; color: var(--dim); }
+.err { color: #e08a8d; font-size: 12px; } .err:empty { display: none; }
+/* the settings panels: a counts line, the rows that fill marked in the outline, the moves two by two, two toggles side by side, a row of chips with a button, the Lines fold */
+.insp .foot { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.outline .orow.fill { box-shadow: inset 2px 0 0 var(--edit); padding-left: 6px; border-radius: 2px; }
+.btnrow.mv { display: grid; grid-template-columns: 1fr 1fr; }
+.btnrow.mv .btn { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; } .btnrow.mv .btn.on { border-color: var(--edit); color: #ececec; }
+.btn .kb { pointer-events: none; color: var(--muted); }   /* (4.5:1 on the panel) */
+.seg.tog { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: none; border: 0; padding: 0; }
+.seg.tog button { border: 1px solid var(--line2); border-radius: 7px; padding: 5px 6px; }
+.seg.tog button:disabled, .seg button:disabled { opacity: 0.4; cursor: default; }
+.segrow { display: flex; gap: 8px; align-items: stretch; } .segrow > .seg { flex: 1; min-width: 0; } .segrow > .btn { flex: none; }
+.fld > .seg { margin-top: 1px; }
+.more { display: flex; align-items: center; gap: 7px; align-self: flex-start; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.more:hover, .more:focus-visible { color: var(--fg); }
+.more svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 180ms var(--e-move); }
+.more.open svg { transform: rotate(90deg); }
+:root[data-motion="off"] .more svg { transition: none; }
+.morebox { display: flex; flex-direction: column; gap: 8px; }
+.gate-y input { border-color: #5c4f1d; } .gate-r input { border-color: #5a2a2c; }
+.scale { position: relative; height: 34px; margin-top: 12px; }
+.scale .bar { position: absolute; left: 0; right: 0; top: 10px; height: 8px; border-radius: 4px; overflow: hidden; display: flex; background: var(--g1e, #1e1e1e); }
+.scale .bar i { display: block; height: 100%; }
+.scale .mk { position: absolute; top: 4px; left: 0; width: 2px; height: 20px; background: var(--hi); border-radius: 1px; transform: translateX(-1px); }
+.scale .mkw { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; transition: transform 300ms var(--e-move); }   /* (the "now" marker glides) */
+:root[data-motion="off"] .scale .mkw, :root[data-motion="minimal"] .scale .mkw { transition: none; }   /* (Minimal: it steps, nothing keeps moving) */
+.scale .tk { position: absolute; top: 22px; font-size: 10.5px; color: var(--dim); transform: translateX(-50%); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chk { display: flex; align-items: center; gap: 8px; cursor: pointer; flex-direction: row-reverse; justify-content: space-between; }   /* (the app's own switch, on the right as in Settings, not a Windows tick box) */
+.chk input { appearance: none; -webkit-appearance: none; width: 34px; height: 19px; border-radius: 999px; background: var(--g2a, #2a2a2a); position: relative; margin: 0; cursor: pointer; flex: none; transition: background 220ms; }
+.chk input::after { content: ''; position: absolute; top: 2.5px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #9a9a9a; transition: transform 220ms var(--e-move), background 220ms; }
+.chk input:checked { background: var(--tog-on, #d0d0d0); } .chk input:checked::after { transform: translateX(14px); background: var(--tog-knob, var(--g16, #161616)); }
+.chk input:focus-visible { outline: 2px solid var(--edit); outline-offset: 2px; }
+.curve svg { width: 100%; height: auto; display: block; touch-action: none; }
+.curve .pt { cursor: grab; }
+.ptab { display: grid; grid-template-columns: 1fr 1fr 26px; gap: 4px 6px; align-items: center; font-size: 12.5px; }
+.ptab .h { font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+.ptab input { background: var(--panel); border: 1px solid var(--line2); color: var(--fg); font: inherit; border-radius: 6px; padding: 3px 6px; width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.ptab .ib { padding: 4px; } .ptab .ib svg { width: 12px; height: 12px; }
+.cstat { padding: 6px 8px; border-radius: 7px; background: var(--g16, #161616); border: 1px solid var(--line); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.cstat.y { border-color: #5c4f1d; color: var(--yellow); background: #3a3214; }
+.insp .none { color: var(--dim); display: flex; flex-direction: column; gap: 10px; padding-top: 4px; line-height: 1.5; }
+.insp .none b { color: var(--muted); }
+.insp .closer { display: inline-flex; }
+
+@media (max-width: 1100px) {
+  .tbar { --tp: 10px; }
+}
+

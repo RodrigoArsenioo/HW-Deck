@@ -1,0 +1,55 @@
+/* ---- Customize: Settings' window in another dress, opened by its own button beside the gear. Wider; in its head the tabs (Look, a build's own) and undo / redo; one thing on show, in two columns: at the left its switch, its picture (pinned) and its rows (they scroll under the picture), at the right the ready-made ones in a column of their own, the jump list on top of them ---- */
+#setmodal .cz-ic, #setmodal .cz-tabs, #setmodal .cz-hist { display: none; }
+#setmodal.cz .mhead > svg:first-child { display: none; } #setmodal.cz .mhead > svg.cz-ic { display: block; }
+#setmodal.cz .mhead { gap: 12px; min-height: 36px; }
+#setmodal.cz .mtitle { flex: none; margin-right: 8px; }
+#setmodal.cz .cz-tabs:not(:empty) { display: inline-flex; flex: none; width: auto; }
+#setmodal.cz .cz-tabs button { flex: none; padding: 6px 18px; font-size: 13.5px; }
+#setmodal.cz .cz-tabs button.nw::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--edit); margin-left: 7px; vertical-align: 2px; }   /* (a build's tab not opened yet, with something new in it: the app's dot) */
+/* (its tabs' pill, as Settings' segments have: drawn and slid by segPills) */
+#czTabs.pill { position: relative; } #czTabs.pill > button { position: relative; z-index: 1; } #czTabs.pill > button.on { background: none; }
+#setmodal.cz .cz-hist { display: inline-flex; gap: 2px; margin-left: auto; margin-right: 6px; }
+#setmodal.cz .mcard { width: min(1060px, 96vw); height: min(90vh, 900px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+#setmodal.cz #setbody { flex: 1; min-height: 0; margin-top: 14px; }
+.cz-box { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 372px; padding: 0; overflow: hidden; }
+.cz-box.cz-look { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }   /* (the picture on the right, above the tiles; the PC screen tab sets its own) */
+.cz-box > .cz-in { display: contents; }
+.cz-l { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 15px 12px; border-right: 1px solid var(--line, #242424); scrollbar-gutter: stable; --czpl: calc(15px + 10.25px + 1px); --czpr: 15px; padding-left: var(--czpl); padding-right: var(--czpr); }   /* (as much room from both lines (26 px), the picked piece's box reaching 10 px past the rows on each side, 5 px clear of the scroll bar) */
+.cz-r { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 4px 0 14px; }
+.cz-r > .lk-dd { width: auto; margin: 0 10px 10px 0; }
+.cz-r > .cz-rrow { display: flex; align-items: center; gap: 12px; margin: 0 10px 12px 0; } .cz-rrow > .tz-rseg, #tzm .cz-rrow > .tz-rseg { margin: 0; flex: none; } .cz-rrow > .lk-dd { flex: 1 1 0; min-width: 0; width: auto; margin: 0; }   /* (the right column's switch and its jump list in one row: more room for the list; a build's tabs) */
+.cz-r > .lk-th-l { position: relative; inset: auto; flex: 1; min-height: 0; margin: 0 0 0 -4px; padding: 0 4px 6px; scrollbar-width: auto; }
+:is(.cz-l, .cz-r > .lk-th-l)::-webkit-scrollbar-button { display: none; }
+.cz-r > .lk-th-l.lk-more { -webkit-mask-image: none; mask-image: none; }   /* (its own scrollbar says there is more) */
+/* (no blank space at the end of the scroll: the last group is as tall as its tiles, not as the list) */
+.cz-r > .lk-th-l section:last-child { min-height: 0; }
+.cz-r > .lk-th-l > :last-child { margin-bottom: 0; }
+.cz-rows > .setrow:last-child, .cz-rows > :last-child > .setrow:last-child { border-bottom: 0; }
+/* the pinned part: Look's name and picture (a build's tab pins its own) */
+/* (the column sits a part of a pixel off the screen's grid, and a row scrolling by showed in the one line above the pinned
+   part: a strip of its own colour above it covers that line; pinning it a pixel higher alone did not) */
+.cz-pin { position: sticky; top: -1px; z-index: 4; background: var(--box, #191919); margin: 0 -15px; padding: 12px 15px; border-bottom: 1px solid var(--g1e, #1e1e1e); box-shadow: 0 -3px 0 0 var(--box, #191919); }
+:root[data-pops="view"] .cz-pin { background: var(--tile-solid); box-shadow: 0 -3px 0 0 var(--tile-solid); }
+.cz-th { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-bottom: 10px; }
+.cz-th .cz-nm { font-size: 14px; color: #ececec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cz-th .cz-nm small { display: inline; margin-left: 12px; font-size: 13px; color: #7b7b7b; }
+.cz-pin .lk-pv.cz-sm { margin: 0 auto; }   /* (a colour's editor open: the picture smaller, in the middle) */
+/* (the pinned part at the top of the right column, the tiles scroll under it) */
+.cz-r > .cz-pin { position: static; flex: none; z-index: auto; margin: 0 10px 10px 0; padding: 0 0 12px; background: none; box-shadow: none; border-bottom: 1px solid var(--g1e, #1e1e1e); }
+:root[data-pops="view"] .cz-r > .cz-pin { background: none; box-shadow: none; }
+.cz-r > .cz-pin .lk-pv.cz-sm { margin: 0; max-width: none !important; }
+.cz-look .cz-r .lk-tg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cz-l .setrow.cz-top > div:first-child { white-space: nowrap; }
+.cz-l .bg-ed { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
+.cz-l .bg-mini { width: 100%; }
+.cz-l .cz-pin { margin-left: calc(-1 * var(--czpl)); margin-right: calc(-1 * var(--czpr)); padding-left: var(--czpl); padding-right: var(--czpr); }
+
+/* (the colour editor floating by its chip, over the rows: nothing under it moves) */
+#setbody .lk-pop.lk-float { position: absolute; z-index: 40; width: 316px; max-width: calc(100% - 16px); margin: 0; box-sizing: border-box; background: var(--pop, #151515); border: 1px solid var(--g2c, #2c2c2c); border-radius: 12px; padding: 12px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
+.cz-l .setrow.cz-top { border-bottom: 0; padding-bottom: 4px; }
+/* (its motion: a switch is drawn in its new state first; put back with the transition off, then let go, so it slides) */
+.tog2.still, .tog2.still::after { transition: none; }
+.tog2:disabled { opacity: 0.35; cursor: default; } .tog2:disabled:active { scale: none; }   /* (a switch that waits on another one: greyed out) */
+.pk-n { display: inline-block; min-width: 3ch; text-align: left; font-variant-numeric: tabular-nums; }   /* (the pick bar's count: room for 3 digits) */
+.chips .chip.zero, #chips .chip.zero { opacity: 0.45; cursor: default; }   /* (a kind the search found nothing of: kept in its place, dimmed) */
+#chips .chn { display: inline-block; text-align: left; font-variant-numeric: tabular-nums; }   /* (a chip's count: room kept while a search is typed) */

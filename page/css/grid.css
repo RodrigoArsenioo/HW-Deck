@@ -1,0 +1,25 @@
+/* ---------- Grid: HWiNFO-style tables: current, minimum, maximum, average (HWiNFO's own), lines, info ---------- */
+.gsplit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 44rem), 1fr)); gap: calc(0.92rem * var(--sp, 1)); align-items: start; }
+.gt col.c1 { width: 26%; } .gt col.c2 { width: 15%; } .gt col.c3, .gt col.c4, .gt col.c5 { width: 9%; } .gt col.c6 { width: 10%; }
+.gtable { container-type: inline-size; }
+@container (max-width: 44rem) {
+  .gt th:nth-child(6), .gt th:nth-child(7), .gt td.glines, .gt td.ginfo { display: none; }
+  .gt col.c6, .gt col.c7 { width: 0; } .gt col.c1 { width: 34%; } .gt col.c2 { width: 24%; } .gt col.c3, .gt col.c4, .gt col.c5 { width: 14%; }
+}
+.gtable { background: var(--tile, #151515); border: 1px solid var(--card-line, #232323); border-radius: var(--card-r, 0.92rem); box-shadow: var(--tile-sh, none); padding: 0.15rem 0.62rem 0.62rem; min-width: 0; }
+table.gt { width: 100%; border-collapse: collapse; font-size: 0.96rem; table-layout: fixed; }
+.gt th { color: #767676; font-weight: 500; font-size: 0.85rem; text-align: center; padding: 0.69rem 0.3rem 0.62rem; border-bottom: 1px solid var(--g24, #242424); white-space: nowrap; }
+.gt th.l { text-align: left; }
+.gt td { padding: 0.5rem 0.3rem; text-align: center; color: #a8a8a8; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 150ms; }
+.gt td.gname { text-align: left; color: #9c9c9c; }
+.gt td.gname svg { vertical-align: -0.1rem; margin-right: 0.54rem; }
+.gt td.gname .spw { vertical-align: -0.1rem; margin-right: 0.54rem; } .gt td.gname .spw svg { margin-right: 0; }
+.gt td.gval { font-weight: 600; color: #e8e8e8; transition: color var(--t-state), background 150ms; }
+.gt td.gval .v { display: inline-block; min-width: 3.3rem; text-align: right; }
+.gt td.gval .gu { display: inline-block; width: 2.3rem; margin-left: 0.3rem; text-align: left; color: #666; font-weight: 400; font-size: 0.85rem; }
+.gt td.gval.yellow { color: var(--yellow); } .gt td.gval.red { color: var(--red); } .gt td.gval.grey { color: var(--g70, #707070); } .gt td.gval.past { color: #a3a3a3; }
+.gt td.glines { font-size: 0.88rem; color: var(--g70, #707070); }
+.gt td.glines .y { color: #b39b3c; } .gt td.glines .r { color: #b4474b; }
+.gt td.ginfo { text-align: left; color: #7d7d7d; font-size: 0.85rem; padding-left: 0.77rem; transition: color 300ms, background 150ms; }
+.gt td.ginfo.y { color: #c9ad3f; } .gt td.ginfo.r { color: var(--red); }
+

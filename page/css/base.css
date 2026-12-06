@@ -1,0 +1,25 @@
+/* HW Deck. The window chrome, Storage, cell settings and popups are sized in px; the views (Tiles, Overview,
+   Grid) are sized in rem, so the live view can scale itself to fit the window. Dark only. */
+:root {
+  color-scheme: dark;
+  /* one set of timings: a state's colour, something that moves */
+  --t-state: 300ms; --t-move: 280ms; --e-move: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --bg: #0d0d0d; --panel: #151515; --side: #0f0f0f; --raise: #1c1c1c; --line: #242424; --line2: #333;
+  --fg: #e0e0e0; --hi: #fff; --muted: #8c8c8c; --dim: #737373;
+  --edit: var(--acc, #ffffff); --edit-soft: color-mix(in srgb, var(--edit) 14%, transparent);   /* (edit mode's colour is the Look's accent) */
+  --edit-hi: color-mix(in srgb, var(--edit) 40%, #fff); --edit-bg: color-mix(in srgb, var(--edit) 22%, #000); --edit-bg2: color-mix(in srgb, var(--edit) 17%, #000); --edit-line: color-mix(in srgb, var(--edit) 49%, #000);   /* (its light text, lit backgrounds and borders, mixed from black) */
+  --ok: #3fa66b; --yellow: #e6c84a; --red: #e5484d;
+  --bn-gpu: #d4d4d4; --bn-cpu: #8c8c8c; --bn-cap: #505050;   /* the bottleneck's calls: three greys well apart (no colours: those warn) */
+  --f-body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --f-num: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --f-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { font-size: 13px; }
+html, body { height: 100%; overflow: hidden; background: var(--bgi, var(--bg)); color: var(--fg); }
+body { font-family: var(--f-body); line-height: 1.4; }
+button { font-family: inherit; }
+:focus-visible { outline: none; }   /* (no rings from the keyboard: Tab doesn't walk the buttons either; fields keep their :focus border) */
+.app { height: 100%; display: flex; flex-direction: column; position: relative; font-size: 14px; }
+

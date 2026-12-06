@@ -1,0 +1,55 @@
+/* ---- a reading to pick: from the layout or Storage, one picker for a build's one place and Sessions > Customize (deck.js SP). The menu is the dropdown's (.smenu) box; its tabs the Settings seg with its sliding pill ---- */
+.sp-m { position: fixed; z-index: 106; background: var(--g1a, #1a1a1a); border: 1px solid var(--g33, #333333); border-radius: 9px; padding: 4px; box-shadow: 0 12px 30px rgba(0,0,0,0.6); display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; }
+.sp-seg { position: relative; display: flex; width: 100%; box-sizing: border-box; margin: 0 0 6px; flex: none; }
+.sp-seg > button { position: relative; z-index: 1; } .sp-seg > button.on { background: none; }
+.sp-m .search { margin: 0 0 6px; background: var(--g0f, #0f0f0f); flex: none; }
+.sp-m .chips { padding: 0 0 6px; }
+.sp-fold { overflow: hidden; flex: none; }
+.sp-box { position: relative; flex: none; height: 300px; }
+.sp-lst { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--g34, #343434) transparent; }
+.sp-lst.sp-rows { border: 1px solid var(--g26, #262626); border-radius: 9px; background: var(--g12, #121212); }
+.sp-lst .vrow { position: relative; }
+.sp-lst .vrow.r { cursor: pointer; font-size: 12.5px; transition: background-color 140ms ease-out; outline: none; }
+.sp-lst .vrow.r:hover, .sp-lst .vrow.r:focus-visible { background: var(--g17, #171717); }
+.sp-lst .vrow.r.on { background: var(--g22, #222222); } .sp-lst .vrow.r.on .lbl { color: #fff; }
+.sp-lst .vrow.r.dim { opacity: 0.4; cursor: default; } .sp-lst .vrow.r.dim:hover { background: none; }
+.sp-lst .vrow.g { cursor: pointer; background: var(--g16, #161616); }
+.sp-lst .vempty { padding: 14px 12px; color: var(--dim); font-size: 12.5px; }
+.sp-dd.smenu.dsel-m { position: absolute; inset: 0; z-index: auto; border: 0; box-shadow: none; padding: 0; background: none; min-width: 0; border-radius: 0; }
+.sp-dd.smenu.dsel-m button { align-items: center; transition: background-color 140ms ease-out; }
+.sp-tk { flex: none; display: inline-flex; width: 22px; justify-content: center; color: var(--ok); }
+.sp-tk svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.4; }
+
+/* the number switch: a digit drawn by its style over its cell (.nsx), the cell's own digit hidden meanwhile and free to reach a little past its line (a slide); Flip's halves */
+.od.nsa > .odh { visibility: hidden; } .od.nsa { overflow-clip-margin: 0.6em; }
+.nsx { position: absolute; left: 0; right: 0; top: 0; bottom: 0; text-align: center; pointer-events: none; white-space: pre; }
+.nsx.nst { clip-path: inset(0 0 50% 0); } .nsx.nsb { clip-path: inset(50% 0 0 0); }
+/* its picker in Customize > Look: Look's tiles, each a cell going 5 to 25 % and back in its style; the cell takes no hover of its own (the tile's name lights, as Look's do); greyed in Minimal / Off */
+#lkNum { flex-direction: column; align-items: stretch; gap: 12px; }
+.ns-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; --lk-gap: var(--box, #191919); }
+:root[data-pops="view"] .ns-g { --lk-gap: var(--tile-solid); }
+.ns-g .lk-sw.ns-sw { height: auto; box-shadow: none; border-radius: var(--tile-r, 0.77rem); }
+.ns-g .lk-t.on .lk-sw.ns-sw { box-shadow: 0 0 0 2px var(--lk-gap), 0 0 0 3.5px #e6e6e6; }
+.ns-sw > .tile { min-height: 0; zoom: 0.8; padding-bottom: 0.55rem; pointer-events: none; }
+.ns-sw > .tile > .tv { display: block; margin-top: 0.15rem; }
+.ns-g.ns-off { opacity: 0.35; } .ns-g .lk-t:disabled { cursor: default; }
+/* Customize rows inside a section: every row inside an opened section (Look's Cells and Background, a build's tab's sections ...) gets the Cells rows' spacing and name size: 7 px above and below, names 12.5 px, the small line under a name 11.5 px. The rows at the top of a tab (the sections' own heads, Colour, Popups ...) stay regular. Spacing only: no control changes size. The PC screen tab's rules are at the end of x-turzx.js's CSS. */
+.cz-l .lk-body .setrow:not(.hs-eqr) { padding-top: 7px; padding-bottom: 7px; }
+.cz-l .lk-body .setrow > div:first-child { font-size: 12.5px; }
+.cz-l .lk-body .setrow > div:first-child > small { font-size: 11.5px; margin-top: 1px; }
+/* (Look at 720 x 480: the Palette list gives way before its name does; the Cells sliders give way before their values do ("100%" was cut to "100"); a narrow Look column: Colour's pills a little tighter) */
+.cz-l .setrow.lk-palh > .lk-dd { flex: 0 1 260px; min-width: 120px; } .cz-l .setrow.lk-palh > .lk-dd > * { min-width: 0; }
+.cz-l .setrow.lk-palh > div:first-child > small { white-space: nowrap; overflow-wrap: normal; }   /* (the palette's line never wraps, its row keeps one height; the list gives way) */
+.cz-l .lk-row:not(.bg-side .lk-row) > .lk-rng { flex: 0 1 190px; width: auto; min-width: 60px; } .cz-l .lk-row > .lk-v { flex: none; }
+.cz-l .lk-row:not(.bg-side .lk-row):has(> .lk-rng) > .lk-name { flex-shrink: 0; }   /* (the name whole, the slider gives way: Look at 720 x 480 read "Opa...") */
+@media (max-width: 820px) { .cz-look .cz-l #sTint { width: auto; } .cz-look .cz-l #sTint > button { flex: 0 1 auto; padding-left: 7px; padding-right: 7px; } .cz-look .lk-colr .lk-cw { gap: 8px; } }   /* (by the window, not a container query: one on the column would hold its floating editors) */
+
+/* animation speed, Customize > Look: Look's thin slider and the stop's name beside it, as wide as Colour and Popups and starting where they start (the name's box as wide as "Super fast", so the slider never moves); dimmed when Animations is Off, as a slider that can't be changed elsewhere */
+.cz-l #lkSpd .lk-spd { display: inline-flex; align-items: center; gap: 10px; width: 228px; flex: none; }
+.cz-l #lkSpd .lk-rng { flex: 1 1 auto; width: auto; min-width: 0; }
+#lkSpd .lk-v { width: 5.2em; }
+#lkSpd .lk-rng:disabled { opacity: 0.4; cursor: default; } #lkSpd .lk-rng:disabled + .lk-v { opacity: 0.6; }
+
+/* a button that can't be used now keeps its words and a hover of its own, fainter than a usable one's (no fill) */
+.btn:disabled:not(.pri):not(.warn):not(.ghost):hover { color: #6e6e6e; background: var(--g18, #181818); border-color: var(--g3a, #3a3a3a); }
+.ib:disabled:not(.on):not(.spin):hover { color: #5c5c5c; background: none; }   /* (plain ones only: an accent or lit one keeps its own look) */
