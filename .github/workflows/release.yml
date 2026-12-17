@@ -1,0 +1,50 @@
+# Push a tag like v1.1.1: this builds the installer and publishes it as a release (install.ps1 downloads it from there).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false   # (the build fetches from nuget: no token left in .git/config meanwhile)
+
+      - name: Build
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pack.ps1
+
+      - name: Install test   # (11-17: install, start, page, quit, uninstall, nothing left; a broken installer is never published)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ci-install-test.ps1
+
+      - name: Upgrade test   # (12-20: a 2.x install replaced by this one as an update, its choices kept; a newer version refuses this one)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ci-upgrade-test.ps1
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            dist/HWDeck-*.msi
+
+      - name: Publish
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $notes = ((Get-Content CHANGELOG.md -Raw) -split '(?m)^## ')[1] -replace '^.*\n', ''
+          $notes = $notes.Trim() + "`n`nTo install or update without Windows' download warning, paste this into PowerShell:`n`n```````n" + 'irm https://raw.githubusercontent.com/RodrigoArsenioo/HW-Deck/main/install.ps1 | iex' + "`n```````n`nOr download HWDeck-$v.msi and run it. Downloaded with a browser, Windows warns the first time because it isn't signed: More info, then Run anyway.`n"
+          [IO.File]::WriteAllText("$PWD\dist\notes.md", $notes)
+          gh release create $env:GITHUB_REF_NAME "dist\HWDeck-$v.msi" dist\SHA256SUMS.txt --title "HW Deck $v" --notes-file dist\notes.md
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
