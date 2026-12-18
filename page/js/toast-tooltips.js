@@ -1,15 +1,17 @@
 // ---------- toast ----------
 let toastT = 0, toastDepth = -1;
-function toast(msg, withUndo, ms) {
+// ok: a thing done (Save, re-linked): a green check before the words
+function toast(msg, withUndo, ms, ok) {
   // (a new message over one still shown: the old one fades out where it is as the new one fades in at its own size, not
   // jumping to the new width in one frame)
   { const t0 = $('toast'); if (t0.classList.contains('show') && motionMode() !== 'off' && $('toastTxt').textContent !== msg) { const g = t0.cloneNode(true); g.removeAttribute('id'); for (const x of g.querySelectorAll('[id]')) x.removeAttribute('id'); g.inert = true; g.setAttribute('aria-hidden', 'true'); g.style.pointerEvents = 'none'; t0.after(g); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove(); } }   // (gone fast: never two texts readable together)
-  setText($('toastTxt'), msg); $('toastUndo').hidden = !withUndo; $('toastUndo').disabled = false; $('toastUndo').getAnimations().forEach(a => a.cancel());
+  setText($('toastTxt'), msg); $('toast').classList.toggle('ok', !!ok); $('toastUndo').hidden = !withUndo; $('toastUndo').disabled = false; $('toastUndo').getAnimations().forEach(a => a.cancel());
   toastDepth = withUndo ? undoSeq : -1;
   const t = $('toast'), was = t.classList.contains('show'); t.classList.add('show'); clearTimeout(toastT);
   if (was && motionMode() !== 'off') t.animate([{ opacity: 0, translate: '0 4px' }, { opacity: 0, translate: '0 4px', offset: 0.47, easing: EASE }, { opacity: 1, translate: '0 0' }], { duration: 300, easing: 'linear' });   // (its hold in real time, 141 ms: on the whole run's curve it would end at ~45 ms and both texts show; a new message, not the old one changing, comes in as the old one's copy goes)
   toastT = setTimeout(() => { t.classList.remove('show'); toastDepth = -1; setTimeout(() => { if (!t.classList.contains('show')) { setText($('toastTxt'), ''); $('toastUndo').hidden = true; } }, spdMs(300)); }, ms || (withUndo ? 8000 : msg.length > 60 ? 5000 : 2600));   // (its Undo goes with its text, after the fade: no narrower box while it fades)
 }
+$('toast').insertAdjacentHTML('afterbegin', '<svg class="tok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
 // ---------- tooltips: the page's own instead of Windows' ----------
 // A hint (data-tip: every title becomes one, see the top) under the pointer shows as a tip in the app's greys after a
 // short wait; a press, a key or a scroll puts it away until the pointer goes somewhere else

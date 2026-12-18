@@ -22,7 +22,7 @@ function wPeekRead(log) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wPeekSoon(1500); });
 setTimeout(() => wPeekSoon(0), 6000);
 setInterval(() => { if (!document.hidden) wPeekSoon(0); }, 120000);   // (and every 2 minutes while it shows: a build's own checks have no cell to rise)
-$('logBtn').onclick = () => { WX.W.reset(); WX.wkey = null; wSeenNow(); pkMode('w', null, true); wmodal.classList.add('open'); wShow = 300; WX.open = false; WX.cell = null; WX.menu = false; wxWait.clear(); $('wsum').innerHTML = ''; $('wlist').innerHTML = '<div class="wempty">loading...</div>'; if (host) send({ t: 'alerts' }); else renderWarnings(''); };
+$('logBtn').onclick = () => { WX.W.reset(); WX.wkey = null; wSeenNow(); pkMode('w', null, true); wmodal.classList.add('open'); wShow = 300; WX.open = false; WX.cell = null; WX.menu = false; wxWait.clear(); $('wsum').innerHTML = ''; $('wlist').innerHTML = skelRows(); if (host) send({ t: 'alerts' }); else renderWarnings(''); };
 function fmtDur(ms) { const s = Math.max(0, Math.round(ms / 1000)); if (s < 60) return s + 's'; const m = Math.round(s / 60); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; }
 // ---- the warning history in the Sessions popup's design: a summary bar (the last 7 days, the red ones, the
 // cell that warned most, a week strip split yellow and red) that opens like Sessions' to a period, one cell or all, a
@@ -143,27 +143,7 @@ function wxSum(live) {
   // (a new log waits while the pointer is on what opened or its cell list is open: a list's scroll would go with it)
   const busy = live && (WX.menu || !!gs.querySelector('.gx-sdet:hover'));
   WX.sumStale = WX.open && (!!held || busy);   // (held back: drawn once the pointer leaves)
-  if (WX.open && !held && !busy) {
-    const o = wxSumOpen(), hd = box.querySelector('.gx-xh'), bd = box.querySelector('.gx-xb'), det = box.querySelector('.gx-sdet');
-    const slide = WX.slide && box.classList.contains('open') && motionMode() !== 'off' ? WX.slide : 0;   // (a pick in the open bar)
-    if (hd._h !== o.head) {
-      const i0 = hd.querySelector('.gx-per .ind'), was = i0 ? { x: i0.style.transform, w: i0.style.width } : null;
-      hd.innerHTML = o.head; hd._h = o.head;
-      gxPill(hd, slide ? was : null);
-    }
-    if (bd._h !== o.body) {
-      const h0 = slide ? det.offsetHeight : 0;
-      if (slide) bd.innerHTML = o.body; else sumPatch(bd, o.body, box.classList.contains('open') && motionMode() !== 'off' && (!live || motionOn()));   // (as Sessions' bar)
-      bd._h = o.body;
-      if (slide) {
-        const e = EASE, h1 = det.offsetHeight;
-        bd.animate([{ transform: 'translateX(' + (slide * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: e });
-        if (Math.abs(h1 - h0) > 1) det.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300, easing: e });
-      }
-    }
-  }
-  if (box.classList.contains('open') !== WX.open) { if (WX.open) void box.offsetHeight; box.classList.toggle('open', WX.open); }
-  const srw = box.querySelector('.gx-srow'); if (srw) srw.setAttribute('aria-expanded', WX.open);
+  sumOpenDraw(box, WX, wxSumOpen, live, held || busy);   // (as Sessions' bar)
 }
 // the bar opened: the cell list and the periods, a bar a day (a week past 120 days) split yellow and red with the
 // average dashed, and each cell's part of the period (a row picks that cell; again: all cells)
@@ -272,11 +252,15 @@ function wxLines(g, w) {
   return at ? 'crossed at ' + wYN(at) : '--';
 }
 // a day's header: its name and date, and how many crossings it had (shown or further down)
-function wxDayHd(dk, n, today, yest, unit) {
+// a day header's name and date (this week's days by name; nowS: unix seconds)
+function dayLabel(dk, today, yest, nowS) {
   const [yy, mm, dd] = dk.split('-').map(Number), d = new Date(yy, mm - 1, dd);
-  const name = dk === today ? 'today' : dk === yest ? 'yesterday' : Date.now() / 1000 - d.getTime() / 1000 < 6 * 86400 ? GX_WD[d.getDay()] : '';
+  const name = dk === today ? 'today' : dk === yest ? 'yesterday' : nowS - d.getTime() / 1000 < 6 * 86400 ? GX_WD[d.getDay()] : '';
   const date = (name && name !== 'today' && name !== 'yesterday' ? '' : GX_WD[d.getDay()].slice(0, 3) + ' ') + d.getDate() + ' ' + GX_MON[d.getMonth()];   // "thursday 8 oct", "yesterday sat 10 oct"
-  return '<div class="gx-day"><div>' + (name ? name + '<span>' + date + '</span>' : date) + '</div><div class="gx-tot">' + plural(n, unit || 'warning') + '</div></div>';
+  return '<div>' + (name ? name + '<span>' + date + '</span>' : date) + '</div>';
+}
+function wxDayHd(dk, n, today, yest, unit) {
+  return '<div class="gx-day">' + dayLabel(dk, today, yest, Date.now() / 1000) + '<div class="gx-tot">' + plural(n, unit || 'warning') + '</div></div>';
 }
 // a row: the cell, from when to when, its peak in its level's colour, how long it lasted, how many times, the lines it
 // crossed, its level; what opens under it is drawn the first time it opens (a big log had 100,000+ hidden rows)
@@ -296,7 +280,7 @@ function wxRow(g, gi, bin) {
 }
 function drawWarnList(keep) {
   wxCellAt = null;   // (the view's cells as they are now)
-  const today = localDay(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const yest = localDay(y);
+  const [today, yest] = dayKeys();
   const byDay = {}; for (const g of wGroups) byDay[g.day] = (byDay[g.day] || 0) + g.eps.length;
   let hh = '', lastDay = null;
   wGroups.slice(0, wShow).forEach((g, gi) => { if (g.day !== lastDay) { lastDay = g.day; hh += wxDayHd(g.day, byDay[g.day], today, yest); } hh += wxRow(g, gi); });
@@ -316,8 +300,8 @@ function drawWarnList(keep) {
   }
   listGlide(list, fl); pkMark('w');
 }
-// a fan's crossing in words: "1422 RPM (37% under its curve, 2250 RPM at 85 °C GPU Hot Spot Temperature)" (logged
-// since 11-19: what its curve wanted then, at what temperature) reads "1,422 RPM, its curve 2,250 at 85 °C GPU Hot Spot
+// a fan's crossing in words: "1422 RPM (37% under its curve, 2250 RPM at 85 °C GPU Hot Spot Temperature)" (newer logs
+// also keep what its curve wanted then, at what temperature) reads "1,422 RPM, its curve 2,250 at 85 °C GPU Hot Spot
 // Temperature, 37% under"; an older one, "1422 RPM (37% under its curve)", "1,422 RPM, 37% under its curve"
 function wxCurveAt(d) {
   const m = /^(-?[\d.]+)\s*([^\s(]*)\s*\((\d+)% (under|over) its curve(?:, (-?[\d.]+)[^\d(),]*?(?: at (-?[\d.]+) (\S+) (.+))?)?\)$/.exec(String(d || ''));

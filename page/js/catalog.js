@@ -52,7 +52,7 @@ function setCatalog(m) {
   for (const r of READ) { const k = matchOf(r) + '|' + r.unit; BYMATCH2.set(k, BYMATCH2.has(k) ? null : r); }
   const n = relinkByName();
   for (const r of READ) seenKeys.add(r.key);
-  if (n) toast('Re-linked ' + n + (n > 1 ? ' cells' : ' cell') + ' by sensor name');
+  if (n) toast('Re-linked ' + n + (n > 1 ? ' cells' : ' cell') + ' by sensor name', false, 0, true);
 }
 let BYMATCH2 = new Map();
 // a cell whose key this PC never had (another PC, new hardware) finds its reading by sensor name, label and unit,

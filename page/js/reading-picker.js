@@ -228,7 +228,7 @@ document.addEventListener('scroll', e => { if (dselOpen && !dselOpen.m.contains(
 function tabField(ev) {
   const f = ev.target; if (!f || !f.matches || !f.matches('#insp input:not([type=checkbox]):not([type=radio]), #insp textarea, #setbody input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])')) return;
   const box = f.closest('#setbody') || insp;   // (Settings' fields too)
-  const all = [...box.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea')].filter(x => !x.disabled && x.offsetParent);
+  const all = [...box.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea')].filter(x => !x.disabled && x.offsetParent && !x.closest('[inert]'));   // (not in a shut section)
   const n = all[all.indexOf(f) + (ev.shiftKey ? -1 : 1)]; if (!n) return;
   // (within the curve table: straight there, so the table doesn't sort its points under the next value)
   if (f.closest('#cTab') && n.closest('#cTab')) { n.focus({ preventScroll: false }); if (n.select) n.select(); return; }
@@ -274,9 +274,9 @@ function renderInsp() {
   // stay instant. Its segments' picks are pills that slide, as Settings')
   const sk = sel || selCat || '', sw = segSnap(box), mo = box._sk === sk && wasOpen && c ? moSnap(box, INSP_MO) : null;   // (the same cell drawn again: its rows grow and fold)
   if (box._sk !== undefined && box._sk !== sk && wasOpen && motionMode() !== 'off') box.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: motionOn() ? 200 : 150, easing: EASE });
-  box._sk = sk;
-  if (cat) { box.innerHTML = catPanel(cat); dselUp(box); segPills(box, sw); refocus(); return; }
-  if (!c) { box.innerHTML = viewPanel(); dselUp(box); segPills(box, sw); refocus(); return; }
+  box._sk = sk; secReset(sk);
+  if (cat) { box.innerHTML = catPanel(cat); dselUp(box); segPills(box, sw); refocus(); szlAfter(); return; }
+  if (!c) { box.innerHTML = viewPanel(); dselUp(box); segPills(box, sw); refocus(); szlAfter(); return; }
   const r = c.key ? BYKEY.get(c.key) : null, sen = r ? SENS[r.s] : null;
   const g = c.gates || { mode: 'none', dir: 'above', y: NaN, r: NaN, hold: 3 };
   const unit = c.pred ? 'RPM' : unitOf(r), lk = c.pred ? 1 : gbK(r);
@@ -294,67 +294,72 @@ function renderInsp() {
   h += cellLayHtml(sel, c);
   // decimals and the graph as chips; the bottleneck is a call, not a number: no decimals, no lines
   const bn = isBneck(c);
-  h += '<div class="fgrp"><span class="lab">Display</span>' + (bn ? '' : segL('Decimals', 'dec', [['', 'Auto'], [0, '0'], [1, '1'], [2, '2'], [3, '3']], c.dec == null ? '' : c.dec, 'qs')) +
-    segL(bn ? '15 min bar' : 'Graph', 'graph', [[1, 'Show'], [0, 'Hide']], c.graph === false ? 0 : 1) + '</div>';
+  const gOn = c.graph !== false;
+  h += secH('display', 'Display', (bn ? (gOn ? '15 min bar shown' : '15 min bar hidden') : (gOn ? 'Graph shown' : 'Graph hidden') + ', decimals ' + (c.dec == null ? 'auto' : c.dec)),
+    '<div class="two">' + segL(bn ? '15 min bar' : 'Graph', 'graph', [[1, 'Show'], [0, 'Hide']], gOn ? 1 : 0) +
+    (bn ? '<span></span>' : '<label class="fld"><span>Decimals</span><select data-lay="dec">' + [['', 'Auto'], [0, '0'], [1, '1'], [2, '2'], [3, '3']].map(([v, t]) => '<option value="' + v + '"' + (String(v) === String(c.dec == null ? '' : c.dec) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>') + '</div>', false);
   if (!c.pred && !bn) {
-    h += '<div class="fgrp"><span class="lab">Lines</span><div class="seg pills" id="iMode" role="group" aria-label="Lines">' + [['none', 'None'], ['y', 'Yellow'], ['yr', 'Yellow + Red']].map(([v, t]) => '<button data-v="' + v + '" class="' + (g.mode === v ? 'on' : '') + '" aria-pressed="' + (g.mode === v) + '">' + t + '</button>').join('') + '</div>';
+    let lb = '<div class="seg pills" id="iMode" role="group" aria-label="Lines">' + [['none', 'None'], ['y', 'Yellow'], ['yr', 'Yellow + Red']].map(([v, t]) => '<button data-v="' + v + '" class="' + (g.mode === v ? 'on' : '') + '" aria-pressed="' + (g.mode === v) + '">' + t + '</button>').join('') + '</div>';
     if (g.mode !== 'none') {
-      h += '<div class="seg pills" id="iDir" role="group" aria-label="Bad when">' + [['above', 'Bad when above'], ['below', 'Bad when below']].map(([v, t]) => '<button data-v="' + v + '" class="' + (g.dir === v ? 'on' : '') + '" aria-pressed="' + (g.dir === v) + '">' + t + '</button>').join('') + '</div>';
+      lb += '<div class="seg pills" id="iDir" role="group" aria-label="Bad when">' + [['above', 'Bad when above'], ['below', 'Bad when below']].map(([v, t]) => '<button data-v="' + v + '" class="' + (g.dir === v ? 'on' : '') + '" aria-pressed="' + (g.dir === v) + '">' + t + '</button>').join('') + '</div>';
       const o = g.other && typeof g.other === 'object' ? g.other : null, osd = g.dir === 'below' ? 'above' : 'below', side = (d, t) => o ? (d === 'below' ? 'Low: ' + t.toLowerCase() : 'High: ' + t.toLowerCase()) : t;
-      h += '<div class="two"><label class="fld gate-y"><span>' + side(g.dir, 'Yellow') + ' ' + esc(unit) + '</span><input id="iY" aria-describedby="gErr" type="number" step="any" value="' + numL(g.y) + '"></label>' +
+      lb += '<div class="two"><label class="fld gate-y"><span>' + side(g.dir, 'Yellow') + ' ' + esc(unit) + '</span><input id="iY" aria-describedby="gErr" type="number" step="any" value="' + numL(g.y) + '"></label>' +
            (g.mode === 'yr' ? '<label class="fld gate-r"><span>' + side(g.dir, 'Red') + ' ' + esc(unit) + '</span><input id="iR" aria-describedby="gErr" type="number" step="any" value="' + numL(g.r) + '"></label>' : '<span></span>') + '</div>';
-      h += '<div class="err" id="gErr"></div><div class="scale" id="gScale"></div>';
+      lb += '<div class="err" id="gErr"></div><div class="scale" id="gScale"></div>';
       // hold, fade and the other side folded under one line; open while the other side or a fade is set
       const more = moreOpen.has(sel) ? moreOpen.get(sel) : !!o || Number.isFinite(g.fade);
-      h += '<button class="more' + (more ? ' open' : '') + '" id="iMore" aria-expanded="' + more + '"' + (more ? ' aria-controls="iMoreBox"' : '') + '><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>Hold, fade, also bad when ' + osd + '</button>';
+      lb += '<button class="more' + (more ? ' open' : '') + '" id="iMore" aria-expanded="' + more + '"' + (more ? ' aria-controls="iMoreBox"' : '') + '><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 2l3 3-3 3"/></svg>Hold, fade, also bad when ' + osd + '</button>';
       if (more) {
-        h += '<div class="morebox" id="iMoreBox"><label class="chk"><input type="checkbox" id="iOther"' + (o ? ' checked' : '') + '> Also bad when ' + osd + '</label>';
-        if (o) h += '<div class="two"><label class="fld gate-y"><span>' + side(osd, 'Yellow') + ' ' + esc(unit) + '</span><input id="iOY" aria-describedby="gErr" type="number" step="any" placeholder="none" value="' + numL(o.y) + '"></label>' +
+        lb += '<div class="morebox" id="iMoreBox"><label class="chk"><input type="checkbox" id="iOther"' + (o ? ' checked' : '') + '> Also bad when ' + osd + '</label>';
+        if (o) lb += '<div class="two"><label class="fld gate-y"><span>' + side(osd, 'Yellow') + ' ' + esc(unit) + '</span><input id="iOY" aria-describedby="gErr" type="number" step="any" placeholder="none" value="' + numL(o.y) + '"></label>' +
           '<label class="fld gate-r"><span>' + side(osd, 'Red') + ' ' + esc(unit) + '</span><input id="iOR" aria-describedby="gErr" type="number" step="any" placeholder="none" value="' + numL(o.r) + '"></label></div>';
-        h += '<label class="fld"><span>Hold before it changes colour, in seconds</span><input id="iHold" type="number" min="0" step="1" value="' + num(g.hold) + '"></label>';
-        h += '<label class="fld"><span>Fade in before a line ' + esc(unit) + '</span><input id="iFade" type="number" min="0" step="any" placeholder="auto" value="' + (Number.isFinite(g.fade) ? numL(g.fade) : '') + '"></label></div>';
+        lb += '<label class="fld"><span>Hold before it changes colour, in seconds</span><input id="iHold" type="number" min="0" step="1" value="' + num(g.hold) + '"></label>';
+        lb += '<label class="fld"><span>Fade in before a line ' + esc(unit) + '</span><input id="iFade" type="number" min="0" step="any" placeholder="auto" value="' + (Number.isFinite(g.fade) ? numL(g.fade) : '') + '"></label></div>';
       }
     } else if (r) {
       const pre = presetFor(r), pins = c.key === 'hwdeck.0/12v';
-      if (pre || pins) h += '<span class="hint">' + (pins ? 'Only its pins\' balance turns it yellow.' + (pre ? ' ' : '') : '') + (pre ? 'Suggestion: <button class="linkbtn" id="iPreset">' + esc(pre.txt) + '</button>' : '') + '</span>';
+      if (pre || pins) lb += '<span class="hint">' + (pins ? 'Only its pins\' balance turns it yellow.' + (pre ? ' ' : '') : '') + (pre ? 'Suggestion: <button class="linkbtn" id="iPreset">' + esc(pre.txt) + '</button>' : '') + '</span>';
     }
-    h += '</div>';
+    const lu = unit ? ' ' + unit : '', lsum = g.mode === 'none' ? 'None' : (isFinite(g.y) ? 'Yellow ' + numL(g.y) + lu : 'Yellow not set') + (g.mode === 'yr' ? (isFinite(g.r) ? ', red ' + numL(g.r) + lu : ', red not set') : '') + (g.dir === 'below' ? ', bad when below' : '');
+    h += secH('lines', 'Lines', lsum, lb, g.mode !== 'none');
   }
   if (isFanCell(c)) {
     const cv = c.curve;
-    h += '<div class="fgrp curve"><span class="lab">Fan curve</span>';
-    if (!c.pred) h += '<label class="chk"><input type="checkbox" id="iCurveOn"' + (cv ? ' checked' : '') + '> Track this fan against a curve</label>';
+    let cb = '', pts = '';
+    if (!c.pred) cb += '<label class="chk"><input type="checkbox" id="iCurveOn"' + (cv ? ' checked' : '') + '> Track this fan against a curve</label>';
     if (cv) {
       const temps = READ.filter(x => x.t === 'temp'), tu = tempUnit(BYKEY.get(cv.src));
       if (cv.src && !BYKEY.has(cv.src)) temps.unshift({ key: cv.src, label: 'missing reading', s: -1 });
       if (!cv.src) temps.unshift({ key: '', label: 'Pick a temperature', s: -1 });   // (none yet: every real one is a change)
       const optTxt = x => x.label + (SENS[x.s] ? ' on ' + SENS[x.s].short : ''), cur = temps.find(x => x.key === cv.src);
-      h += '<label class="fld"><span>Driven by</span><select id="iSrc" title="' + esc(cur ? optTxt(cur) : '') + '">' + temps.map(x => '<option value="' + esc(x.key) + '"' + (x.key === cv.src ? ' selected' : '') + '>' + esc(optTxt(x)) + '</option>').join('') + '</select></label>';
-      h += '<div id="cChart"></div>';
-      h += '<div class="ptab" id="cTab"><span class="h">Temp ' + tu + '</span><span class="h">RPM</span><span></span>' +
+      cb += '<label class="fld"><span>Driven by</span><select id="iSrc" title="' + esc(cur ? optTxt(cur) : '') + '">' + temps.map(x => '<option value="' + esc(x.key) + '"' + (x.key === cv.src ? ' selected' : '') + '>' + esc(optTxt(x)) + '</option>').join('') + '</select></label>';
+      cb += '<div id="cChart"></div>';
+      pts += '<div class="ptab" id="cTab"><span class="h">Temp ' + tu + '</span><span class="h">RPM</span><span></span>' +
         cv.pts.map((p, i) => '<input type="number" step="any" data-i="' + i + '" data-j="0" value="' + p[0] + '" aria-label="Point ' + (i + 1) + ', temp ' + tu + '"><input type="number" step="any" data-i="' + i + '" data-j="1" value="' + p[1] + '" aria-label="Point ' + (i + 1) + ', RPM"><button class="ib" data-del="' + i + '" title="Remove point" aria-label="Remove point ' + (i + 1) + '">' + ICONS.x + '</button>').join('') + '</div>';
-      h += '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button class="linkbtn" id="cAdd">+ Add point</button><button class="linkbtn" id="cPaste">Paste points</button></div>';
-      h += '<div id="cPasteBox" hidden><label class="fld"><span>Points as temp:rpm, Enter to apply</span><input id="cPasteIn" placeholder="40:500, 55:800, 65:1200"></label></div>';
+      pts += '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button class="linkbtn" id="cAdd">+ Add point</button><button class="linkbtn" id="cPaste">Paste points</button></div>';
+      pts += '<div id="cPasteBox" hidden><label class="fld"><span>Points as temp:rpm, Enter to apply</span><input id="cPasteIn" placeholder="40:500, 55:800, 65:1200"></label></div>';
       if (!c.pred) {
         const warn = cv.warn !== false;
-        h += '<label class="chk"><input type="checkbox" id="cWarn"' + (warn ? ' checked' : '') + '> Warn when it is off the curve</label>';
-        h += '<div class="two"><label class="fld"><span>Tolerance &plusmn;%</span><input id="cTol" type="number" min="1" step="1" value="' + cv.tol + '"></label>' +
+        cb += '<label class="chk"><input type="checkbox" id="cWarn"' + (warn ? ' checked' : '') + '> Warn when it is off the curve</label>';
+        cb += '<div class="two"><label class="fld"><span>Tolerance &plusmn;%</span><input id="cTol" type="number" min="1" step="1" value="' + cv.tol + '"></label>' +
           (warn ? '<label class="fld"><span>Hold, in seconds</span><input id="cHold" type="number" min="0" step="1" value="' + cv.hold + '"></label>' : '') + '</div>';
-        h += '<span class="hint" id="cHint">' + (warn ? 'Tolerance: how far from the curve still counts as on it. Hold: how long it has to stay off before it warns, since a fan takes a few seconds to catch up with the temperature.'
+        pts += '<span class="hint" id="cHint">' + (warn ? 'Tolerance: how far from the curve still counts as on it. Hold: how long it has to stay off before it warns, since a fan takes a few seconds to catch up with the temperature.'
           : 'Off the curve, it only shows how far off it is: it never turns yellow, goes in the warning history or counts as a session warning. Tolerance: how far from the curve still counts as on it.') + '</span>';
       }
-      h += '<div class="cstat" id="cStat"></div>';
+      cb += '<div class="cstat" id="cStat"></div>';
+      cb = cb.replace('<div id="cChart"></div>', '<div id="cChart"></div>' + secH('pts', 'Points as numbers', plural(cv.pts.length, 'point'), pts, false, true));
     }
-    h += '</div>';
+    const srcR = cv && BYKEY.get(cv.src);
+    h += secH('curve', 'Fan curve', cv ? 'On' + (srcR ? ', ' + srcR.label : '') : 'Off', cb, true, false, 'curve');
   }
   h += '<div class="fgrp"><div class="btnrow">' + (isMissing(c) && !isPause(c) ? '<button class="btn" id="iRelink">Re-link</button>' : '') +
     '<button class="btn" id="iOpen">Open graphs</button><button class="btn warn" id="iRemove" aria-keyshortcuts="Delete">Remove cell<span class="kb" aria-hidden="true">Del</span></button></div></div>';
   box.innerHTML = h;
-  dselUp(box); segPills(box, sw); refocus();
+  dselUp(box); segPills(box, sw); refocus(); szlAfter();
   tickInsp();
   if (mo) moReveal(box.closest('.insp'), moIn(box, mo));   // (after its numbers and chart are in: measured at their size)
 }
-const INSP_MO = '#insp > *, #insp .fgrp > *, #insp .morebox > *, #insp .two > *';   // (the fields side by side too)
+const INSP_MO = '#insp > *, #insp .fgrp > *, #insp .fsbc > *, #insp .morebox > *, #insp .two > *';   // (the fields side by side too)
 // new lines start a little past where the value is now, on its bad side, at the cell's decimals (nothing without a value)
 // Yes/No lines saved by older builds sat where a Yes/No reading never gets (2, 3; -1 below): moved onto its values
 function ynFixLines(g) {
@@ -644,4 +649,16 @@ insp.addEventListener('focusout', e => {
   }, 0);
 });
 insp.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('#cTab')) e.target.blur(); });
+// a line left wrong: the field shakes once as you leave it, and its edge takes its own colour (yellow or red, see
+// cell-settings.css), so the eye finds which one. Not while you type in it.
+insp.addEventListener('focusout', e => {
+  const t = e.target; if (!['iY', 'iR', 'iOY', 'iOR'].includes(t.id)) return;
+  setTimeout(() => {
+    if (!t.isConnected) return;
+    for (const id of ['iY', 'iR', 'iOY', 'iOR']) { const o = $(id); if (o && o !== t) o.classList.remove('left'); }
+    const bad = t.getAttribute('aria-invalid') === 'true'; t.classList.toggle('left', bad);
+    const f = t.closest('.fld'); if (!bad || !f || motionMode() === 'off') return;
+    f.animate([{ translate: '0' }, { translate: '-6px', offset: 0.2 }, { translate: '6px', offset: 0.4 }, { translate: '-4px', offset: 0.6 }, { translate: '3px', offset: 0.8 }, { translate: '0' }], { duration: spdMs(300), easing: 'ease-out' });
+  }, 0);
+});
 

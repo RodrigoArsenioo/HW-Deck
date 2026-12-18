@@ -32,6 +32,8 @@ select.dsel-n { display: none; }
 .fgrp { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
 .fgrp > .hint { font-size: 12px; color: var(--dim); }
 .err { color: #e08a8d; font-size: 12px; } .err:empty { display: none; }
+/* a line left wrong (the one you left, .left): its own colour on its own edge (it shakes once as you leave it, reading-picker.js) */
+.fld.gate-y input.left[aria-invalid="true"]:not(:focus) { border-color: var(--yellow); } .fld.gate-r input.left[aria-invalid="true"]:not(:focus) { border-color: var(--red); }
 /* the settings panels: a counts line, the rows that fill marked in the outline, the moves two by two, two toggles side by side, a row of chips with a button, the Lines fold */
 .insp .foot { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .outline .orow.fill { box-shadow: inset 2px 0 0 var(--edit); padding-left: 6px; border-radius: 2px; }
@@ -41,7 +43,6 @@ select.dsel-n { display: none; }
 .seg.tog { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: none; border: 0; padding: 0; }
 .seg.tog button { border: 1px solid var(--line2); border-radius: 7px; padding: 5px 6px; }
 .seg.tog button:disabled, .seg button:disabled { opacity: 0.4; cursor: default; }
-.segrow { display: flex; gap: 8px; align-items: stretch; } .segrow > .seg { flex: 1; min-width: 0; } .segrow > .btn { flex: none; }
 .fld > .seg { margin-top: 1px; }
 .more { display: flex; align-items: center; gap: 7px; align-self: flex-start; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; }
 .more:hover, .more:focus-visible { color: var(--fg); }
@@ -78,3 +79,41 @@ select.dsel-n { display: none; }
   .tbar { --tp: 10px; }
 }
 
+/* ---- the drawer's sections (drawer-sections.js): a header opens or shuts each, what is set in it at the right while
+   shut; its rows grow open or fold shut, 280 ms. Hover brightens the words, nothing else ---- */
+#insp .fsec { gap: 0; padding-top: 10px; }
+#insp .fsh { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; background: none; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; text-align: left; color: var(--dim); }
+#insp .fsh > svg { width: 10px; height: 10px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 180ms var(--e-move); }
+#insp .fsec.open > .fsh > svg { transform: rotate(90deg); }
+#insp .fnm { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+#insp .fsec.open > .fsh { color: var(--muted); }
+#insp .fsum { margin-left: auto; padding-left: 12px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: opacity 140ms; }
+#insp .fsec.open > .fsh .fsum { opacity: 0; }
+#insp .fsh:hover, #insp .fsh:hover .fsum, #insp .fsh:focus-visible, #insp .fsh:focus-visible .fsum { color: var(--fg); outline: none; }
+#insp .fsb { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms var(--e-move); }
+#insp .fsec.open > .fsb { grid-template-rows: 1fr; }
+#insp .fsbi { overflow: hidden; min-height: 0; }
+#insp .fsec.open:not(.mv) > .fsb > .fsbi { overflow: visible; }   /* (open and still: a size list may hang out of it) */
+#insp .fsbc { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 4px; }
+#insp .fsec:not(.open):not(.mv) > .fsb > .fsbi > .fsbc { visibility: hidden; }
+:root[data-motion="off"] #insp :is(.fsb, .fsh > svg, .fsum) { transition: none; }
+/* a fold inside a section (the fan curve's points as numbers): the .more line's look */
+#insp .fsec.fsub { border-top: 0; padding-top: 0; }
+#insp .fsub > .fsh { min-height: 0; gap: 7px; padding: 2px 0; font-size: 12.5px; color: var(--muted); }
+#insp .fsub > .fsh .fnm { font-size: inherit; letter-spacing: 0; text-transform: none; }
+#insp .fsub > .fsh .fsum { margin-left: 0; padding-left: 4px; color: var(--dim); }
+#insp .fsub.open > .fsh .fsum { opacity: 1; }
+#insp .fsub > .fsb > .fsbi > .fsbc { padding: 8px 0 0; }
+/* ---- a size box's list: the sizes it had as chips, under its field when you click into it ---- */
+.szbox { position: relative; }
+#insp .szl { position: absolute; z-index: 20; left: 0; top: 100%; margin-top: 4px; background: var(--g15, #151515); border: 1px solid var(--g2c, #2c2c2c); border-radius: 10px; padding: 4px; box-shadow: 0 10px 28px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+#insp .szl.up { top: auto; bottom: 100%; margin: 0 0 4px; }
+#insp .szl[hidden] { display: none; }
+#insp .szl button { display: flex; align-items: center; gap: 8px; flex: none; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: #cfcfcf; font: inherit; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }
+#insp .szl button:hover { color: #fff; }
+#insp .szl button.on { background: var(--g26, #262626); color: #fff; }
+#insp .szl button svg { margin-left: auto; width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#insp .szl button[data-off] { color: #5c5c5c; cursor: default; }
+/* a category's moves, one row; Level the rows and Apply look to all side by side */
+.seg.mvseg button { padding: 5px 4px; }
+.btnrow.lvl2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .btnrow.lvl2 .btn { padding: 6px 8px; font-size: 12.5px; }

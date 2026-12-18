@@ -2,6 +2,13 @@
 const $ = id => document.getElementById(id);
 const app = $('app'), sectionsEl = $('sections'), dropmark = $('dropmark');
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// a list on its way: grey stand-in rows in a list's rhythm instead of the word loading (role status says it to a reader)
+function skelRows(n = 5) {
+  const a = [64, 52, 70, 58, 66], b = [46, 38, 55, 42, 50], c = [40, 48, 36, 44, 40];
+  let h = '<div class="skel" role="status" aria-label="Loading">';
+  for (let i = 0; i < n; i++) h += '<div class="skr"><i style="width:' + a[i % 5] + 'px"></i><i style="width:' + b[i % 5] + '%"></i><i style="width:' + c[i % 5] + 'px"></i></div>';
+  return h + '</div>';
+}
 function setText(el, s) { s = s === null || s === undefined ? '' : String(s); if (el && el._t !== s) { el.textContent = s; el._t = s; } }
 
 const ICONS = {

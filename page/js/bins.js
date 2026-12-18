@@ -19,7 +19,7 @@ const pkKey = (k, x) => k === 'g' ? x._raw : x.name + '|' + x.first.when.getTime
 const pkLines = (k, x) => k === 'g' ? (x._raw ? [x._raw] : []) : x.eps.flatMap(ep => (ep._raw || []).concat(ep.closer ? [ep.closer] : []));   // (closer: the bin's mark that ended it)
 const pkItemOf = (k, el) => pkAll(k)[+el.dataset.g];
 const pkWhat = (k, n) => k === 'g' ? plural(n, 'session') : plural(n, 'row');
-// (to the bin and back: the list stays until the bin's rows come, "loading..." only
+// (to the bin and back: the list stays until the bin's rows come, grey stand-in rows only
 // if they take a while, then they slide in from the right; Back slides the log in from the left, as a period picked
 // does. Only on the switch: never on Show older rows or a list drawn again)
 const pkSlide = (k, dir, sum) => {   // (sum: the bar above it (and REC) come back with it, in the same move)
@@ -34,7 +34,7 @@ function pkMode(k, mode, quiet) {
   if (k === 'g' && gxCmp && mode) { gxCmp = null; gmodal.classList.remove('cmp'); if (mode !== 'bin') renderGames(gxText); }   // (picking or the bin: the comparison ends)
   const P = PK[k], E = pkEls(k), was = P.mode;
   P.mode = mode; P.pick.clear(); pkArrived(k);
-  if (k === 'g' && (was === 'cmp') !== (mode === 'cmp')) { const o = E.bar; o._h = null; pkSink(o, () => pkEls('g').bar !== o || !PK.g.mode || PK.g.wait); }   // (Pick's bar and Compare's: the one it leaves sinks)
+  if (k === 'g' && (was === 'cmp') !== (mode === 'cmp')) pkRetireBar(E, k);   // (Pick's bar and Compare's: the one it leaves sinks)
   E.modal.classList.toggle('binning', mode === 'bin' && (quiet || was === 'bin'));   // (into the bin: the bar goes when its rows come, gbRender / wbRender)
   E.modal.classList.toggle('pking', !!mode); E.sel.classList.toggle('on', mode === 'sel'); E.bin.classList.toggle('on', mode === 'bin'); E.sel.setAttribute('aria-pressed', mode === 'sel'); E.bin.setAttribute('aria-pressed', mode === 'bin');
   if (k === 'g') { const c = $('gcmpBtn'); c.classList.toggle('on', mode === 'cmp'); c.setAttribute('aria-pressed', mode === 'cmp'); }
@@ -43,8 +43,8 @@ function pkMode(k, mode, quiet) {
       if (k === 'w') wbShow = 300;
       // (the old rows stay, out of reach, until the bin's come)
       P.wait = true; E.list.classList.add('pkwait'); for (const el of E.list.querySelectorAll('.gx-sess.pk, .gx-sess.cqa, .gx-sess.cqb')) el.classList.remove('pk', 'cqa', 'cqb'); E.list.classList.remove('cqmode');   // (from Compare too: its A and B go with it)
-      { const o = E.bar; pkSink(o, () => pkEls(k).bar !== o || !PK[k].mode || PK[k].wait); } E.bar._h = null;   // (judged by the mode as it is when it has sunk, so a quick second switch can't leave it up; its buttons too: they would act on the bin's rows before they are here; it rises in with them)
-      P.waitT = setTimeout(() => { if (P.wait) E.list.innerHTML = '<div class="wempty">loading...</div>'; }, 150);
+      pkRetireBar(E, k);   // (judged by the mode as it is when it has sunk, so a quick second switch can't leave it up; its buttons too: they would act on the bin's rows before they are here; it rises in with them)
+      P.waitT = setTimeout(() => { if (P.wait) E.list.innerHTML = skelRows(); }, 150);
       send({ t: k === 'g' ? 'games:bin' : 'alerts:bin' });
     }
     else if (was === 'bin') { flipHold++; try { if (k === 'g') renderGames(gxText); else renderWarnings(wxText); } finally { flipHold--; } pkSlide(k, -1, true); }   // (back: the list as it is now)
@@ -80,6 +80,7 @@ function pkSink(bar, still) {
   bar._out = true; bar.style.pointerEvents = 'none';
   bar.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 8px' }], { duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)' }).onfinish = () => { if (!bar._out) return; bar._out = false; bar.style.pointerEvents = ''; if (still()) bar.hidden = true; };
 }
+function pkRetireBar(E, k) { const o = E.bar; o._h = null; pkSink(o, () => pkEls(k).bar !== o || !PK[k].mode || PK[k].wait); }   // (the bar it leaves sinks, judged by the mode once it has sunk: a quick second switch can't leave it up)
 function pkBar(k) {
   const P = PK[k], E = pkEls(k), n = P.pick.size, all = pkItems(k).length, bin = P.mode === 'bin', tot = bin ? pkAll(k).length : all;
   const shown = !E.bar.hidden && !E.bar._out;
@@ -103,12 +104,19 @@ function pkBar(k) {
     '<button class="btn' + (bin ? ' pk-go' : ' warn') + '" data-pk="' + (bin ? 'restore' : 'del') + '"' + (n ? '' : ' disabled') + '>' + (bin ? 'Restore' : 'Move to the bin') + ' <span class="pk-n">' + (n || '') + '</span></button>';   // (the count in room kept for 3 digits: the buttons beside it never slide as it grows)
   if (E.bar._h !== h) { E.bar.innerHTML = h; E.bar._h = h; }
 }
+function cmpSwap(k) {   // (A and B trade places; the swap button keeps a key's focus and spins)
+  const a = document.activeElement, had = !!a && !!a.closest && !!a.closest('#gcbar .cq-sw');
+  [CQ.a, CQ.b] = [CQ.b, CQ.a]; pkMark(k);
+  if (had) { const w = $('gcbar').querySelector('.cq-sw'); if (w) w.focus({ preventScroll: true }); }
+  const s = $('gcbar').querySelector('.cq-sw svg');
+  if (s && motionMode() !== 'off') s.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 300, easing: SUM_E });
+}
 let pkStep = null;   // (the last move's undo step: the host's answer says whether anything moved)
 function pkAct(k, a) {
   const P = PK[k], items = pkItems(k);
   if (a === 'all') { if (P.pick.size && P.pick.size === items.length) P.pick.clear(); else for (const x of items) P.pick.add(pkKey(k, x)); pkMark(k); pkBar(k); return; }
   if (a === 'back') { pkMode(k, null); return; }
-  if (a === 'swap') { const had = !!document.activeElement && !!document.activeElement.closest && !!document.activeElement.closest('#gcbar .cq-sw'); [CQ.a, CQ.b] = [CQ.b, CQ.a]; pkMark(k); if (had) { const w = $('gcbar').querySelector('.cq-sw'); if (w) w.focus({ preventScroll: true }); } const s = $('gcbar').querySelector('.cq-sw svg'); if (s && motionMode() !== 'off') s.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 300, easing: SUM_E }); return; }
+  if (a === 'swap') { cmpSwap(k); return; }
   if (a === 'cmpgo') { const had = $('gcbar').contains(document.activeElement), A = gxSs.find(x => gxKey(x) === CQ.a), B = gxSs.find(x => gxKey(x) === CQ.b); if (A && B) { gxCmpStart([A, B], true); const f = had && document.querySelector('#glist .gx-cmpb'); if (f) f.focus({ preventScroll: true }); } return; }   // (the focus a key gave the bar goes to the comparison's Back)
   const lines = [...new Set(items.filter(x => P.pick.has(pkKey(k, x))).flatMap(x => pkLines(k, x)))]; if (!lines.length) return;   // (once each: a mark can end crossings of several rows)
   const log = k === 'g' ? 'games' : 'alerts', to = a === 'restore' ? 'log' : 'bak';
@@ -146,7 +154,7 @@ function gbRender(text) {
   const ss = [];
   for (const line of (text || '').split(/\r?\n/)) { try { const x = line.trim() ? JSON.parse(line) : null; if (x && typeof x === 'object' && Number.isFinite(x.start) && Number.isFinite(x.end) && x.end >= x.start) { x._raw = line; ss.push(x); } } catch (e) { } }
   ss.sort((a, b) => b.start - a.start); PK.g.bin = ss;
-  const today = localDay(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const yest = localDay(y), dk = u => localDay(new Date(u * 1000)), per = {};
+  const [today, yest] = dayKeys(), dk = u => localDay(new Date(u * 1000)), per = {};
   for (const x of ss) per[dk(x.start)] = (per[dk(x.start)] || 0) + 1;
   let h = '', last = null;
   ss.forEach((x, i) => { const d = dk(x.start); if (d !== last) { last = d; h += wxDayHd(d, per[d], today, yest, 'session'); } h += gxSessHtml(x, i, false, true); });
@@ -167,7 +175,7 @@ function wbRender(text) {
   const lines = wbText.split(/\r?\n/).concat(marks).filter(l => l.trim()).map((l, i) => [at(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   const groups = wxGroups(wxParse(lines.join('\n'), new Set(marks))).reverse(); for (const g of groups) g.ongoing = false;
   PK.w.bin = groups;
-  const today = localDay(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const yest = localDay(y), per = {};
+  const [today, yest] = dayKeys(), per = {};
   for (const g of groups) per[g.day] = (per[g.day] || 0) + g.eps.length;
   wxCellAt = null;
   let h = '', last = null;
@@ -178,13 +186,14 @@ function wbRender(text) {
     : '<div class="wempty ico pad">The bin is empty: what Keep or a move sets aside waits here.</div>';
   listGlide($('wlist'), fl); pkMark('w'); pkBar('w'); if (slide) pkSlide('w', 1);
 }
+const onBar = k => e => { const b = e.target.closest('[data-pk]'); if (b && !b.disabled) pkAct(k, b.dataset.pk); };
 for (const k of ['g', 'w']) {
   const E = pkEls(k);
   E.sel.onclick = () => pkMode(k, PK[k].mode === 'sel' ? null : 'sel');
   E.bin.onclick = () => pkMode(k, PK[k].mode === 'bin' ? null : 'bin');
-  E.bar.addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (b && !b.disabled) pkAct(k, b.dataset.pk); });
+  E.bar.addEventListener('click', onBar(k));
 }
-$('gcbar').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (b && !b.disabled) pkAct('g', b.dataset.pk); });
+$('gcbar').addEventListener('click', onBar('g'));
 $('gcmpBtn').onclick = () => {   // (on in the comparison too: a click there ends both)
   if (PK.g.mode === 'cmp') { pkMode('g', null); return; }
   if (gxCmp && gxCmp.cq) { gxCmp.cq = false; gxCmpEnd(); return; }

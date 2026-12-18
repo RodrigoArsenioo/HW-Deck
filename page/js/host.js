@@ -63,7 +63,7 @@ function onHost(m) {
     { const f = st && st.setFold && typeof st.setFold === 'object' ? st.setFold : {}; S.setFold = { look: f.look === true }; }
     // (a view that came in late, state.json held at the start: the readings are known already, so its cells are linked
     // by sensor name here, as a Load does)
-    if (READ.length) { const n = relinkByName(); if (ynFixAll()) saveState(); if (n) toast('Re-linked ' + plural(n, 'cell') + ' by sensor name'); }
+    if (READ.length) { const n = relinkByName(); if (ynFixAll()) saveState(); if (n) toast('Re-linked ' + plural(n, 'cell') + ' by sensor name', false, 0, true); }
     applyMotion();
     if (st && Array.isArray(st.pins)) { DR.L.pinned = st.pins[0] === true; DR.R.pinned = st.pins[1] === true; }
     // (placed only when its swap button put it there, a flag of its own, so a side saved every time doesn't read as

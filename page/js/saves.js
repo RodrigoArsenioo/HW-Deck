@@ -124,7 +124,7 @@ function saveTo(i) {
   // (only the newest run of steps linked to it, back to the Load or Clear that started it)
   const was = S.active, move = st => { for (let k = st.length - 1; k >= 0; k--) { const o = JSON.parse(st[k]); if (o.host) continue; if (o.active !== was) break; o.active = i; st[k] = JSON.stringify(o); } };   // (a bin move is no view's: passed over)
   if (was !== i && was != null) { move(undoStack); move(redoStack); }   // (a view linked to no slot: its history isn't that slot's)
-  S.active = i; saveSlot(i); saveState(); syncSaves(); toast('Saved to ' + slotName(i));
+  S.active = i; saveSlot(i); saveState(); syncSaves(); toast('Saved to ' + slotName(i), false, 0, true);
 }
 function onSave() {
   if (S.active != null) { saveTo(S.active); return; }

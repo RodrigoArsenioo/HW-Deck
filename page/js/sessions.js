@@ -26,7 +26,7 @@ new MutationObserver(() => {
 }).observe(gmodal, { attributes: true, attributeFilter: ['class'] });
 new MutationObserver(() => { if (!$('wmodal').classList.contains('open')) afterFade($('wmodal'), () => { if ($('wlist').firstChild) { $('wlist').innerHTML = ''; wGroups = []; for (const k in WXC) delete WXC[k]; } }); }).observe($('wmodal'), { attributes: true, attributeFilter: ['class'] });
 let lastGameCount = 0;
-$('gamesBtn').onclick = () => { gxTlW.clear(); GX.W.reset(); GX.wkey = null; gxCmp = null; gmodal.classList.remove('cmp'); pkMode('g', null, true); gmodal.classList.add('open'); $('glist').innerHTML = '<div class="wempty">loading...</div>'; recKey = null; gxLoaded = false; renderRec(); if (host) { send({ t: 'games' }); gxLive.on = true; send({ t: 'gamesLive', on: true }); } else renderGames(''); };
+$('gamesBtn').onclick = () => { gxTlW.clear(); GX.W.reset(); GX.wkey = null; gxCmp = null; gmodal.classList.remove('cmp'); pkMode('g', null, true); gmodal.classList.add('open'); $('glist').innerHTML = skelRows(); recKey = null; gxLoaded = false; renderRec(); if (host) { send({ t: 'games' }); gxLive.on = true; send({ t: 'gamesLive', on: true }); } else renderGames(''); };
 let gxLoaded = false;   // the log is in since the popup opened (Start names the next "Session n" from it)
 // ---- sessions of your own: Start records one (the host follows it like a game's, beside any game), each running one
 // shows on top with its name (change it there), its time so far and Stop ----
@@ -80,7 +80,7 @@ $('grun').addEventListener('change', e => {
   else { const r = (feed.rec || []).find(x => x[0] === start); if (r) e.target.value = r[1]; }   // (left empty: its name back)
 });
 $('grun').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.gx-rn')) e.target.blur(); });
-// layout A, the tailored dashboard's popup: a week strip, columns that line up down the list, a session opens into
+// layout A of the popup: a week strip, columns that line up down the list, a session opens into
 // avg / max bars against its lines and a minute by minute timeline
 const GX_CHEV = '<svg class="gx-chev" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3"/></svg>';
 const GX_WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -197,6 +197,22 @@ function gxMinutes(x) {
   return { N, fv, lv, sh, one };
 }
 const gxHasTl = D => D.N >= 2 && (D.sh.some(Boolean) || D.fv.some(v => v !== null));
+// an fps chart's scale for these values over N minutes: round steps, about 4 of them, from a little under the lowest 1%
+// low to a little over the highest fps; its grid lines and y labels, and its lines and the band between fps and 1% low
+// (runs of minutes with a value; a minute on its own between gaps is a short dash)
+function fpsChart(all, N) {
+  const mn = Math.min(...all), mx = Math.max(...all), sp0 = Math.max(1, mx - mn);
+  const raw = Math.max(5, sp0 * 1.25 / 4), pw = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(s => s * pw).find(s => s >= raw);
+  let lo = Math.max(0, Math.floor((mn - sp0 * 0.08) / step) * step), top = Math.ceil((mx + sp0 * 0.08) / step) * step;
+  if (top - lo < 2 * step) { top += step; lo = Math.max(0, lo - step); }
+  const H = 140, X = m => ((m + 0.5) * 10).toFixed(1), Y = v => (H - (Math.max(lo, Math.min(top, v)) - lo) / (top - lo) * H).toFixed(1);
+  const runs = arr => { const out = []; let cur = null; arr.forEach((v, m) => { if (v === null) { cur = null; return; } if (!cur) out.push(cur = []); cur.push(m); }); return out; };
+  const line = (arr, cls) => runs(arr).map(r => '<polyline class="' + cls + '" points="' + (r.length > 1 ? r.map(m => X(m) + ',' + Y(arr[m])).join(' ') : (+X(r[0]) - 3) + ',' + Y(arr[r[0]]) + ' ' + (+X(r[0]) + 3) + ',' + Y(arr[r[0]])) + '"/>').join('');
+  let grid = '', yl = '';
+  for (let v = lo; v <= top + 1e-9; v += step) { grid += '<line x1="0" x2="' + N * 10 + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>'; yl += '<span style="top:' + (+Y(v) / H * 100).toFixed(2) + '%">' + +v.toFixed(1) + '</span>'; }
+  const band = (fv, lv) => { let b = ''; for (const r of runs(fv)) if (r.length > 1 && r.every(m => lv[m] !== null)) b += '<polygon points="' + r.map(m => X(m) + ',' + Y(fv[m])).join(' ') + ' ' + r.slice().reverse().map(m => X(m) + ',' + Y(lv[m])).join(' ') + '"/>'; return b; };
+  return { lo, top, H, grid, yl, band, line };
+}
 function gxTimeline(x, sp, gi) {
   const D = gxMinutes(x), N = D.N;
   if (!gxHasTl(D)) return '';
@@ -208,20 +224,9 @@ function gxTimeline(x, sp, gi) {
   let h = '<div class="gx-tl" data-g="' + gi + '"' + (fc ? ' style="--fc:' + fc + '"' : '') + '><div class="gx-ch">over time<span>' + (cut ? 'the first 24 hours, ' : '') + (x.custom ? 'per minute' : 'per minute, a gap is time the game was closed or not in front, or HW Deck was closed') + '</span></div><div class="gx-hz">';
   const have = D.fv.filter(v => v !== null);
   if (have.length) {
-    // round steps, about 4 of them, from a little under the lowest 1% low to a little over the highest fps
-    const all = have.concat(D.lv.filter(v => v !== null)), mn = Math.min(...all), mx = Math.max(...all), sp0 = Math.max(1, mx - mn);
-    const raw = Math.max(5, sp0 * 1.25 / 4), pw = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(s => s * pw).find(s => s >= raw);
-    let lo = Math.max(0, Math.floor((mn - sp0 * 0.08) / step) * step), top = Math.ceil((mx + sp0 * 0.08) / step) * step;
-    if (top - lo < 2 * step) { top += step; lo = Math.max(0, lo - step); }
+    const { lo, top, H, grid, yl, band, line } = fpsChart(have.concat(D.lv.filter(v => v !== null)), N);
     T.lo = lo; T.top = top;
-    const W = N * 10, H = 140, X = m => ((m + 0.5) * 10).toFixed(1), Y = v => (H - (Math.max(lo, Math.min(top, v)) - lo) / (top - lo) * H).toFixed(1);
-    let grid = '', band = '', yl = '';
-    for (let v = lo; v <= top + 1e-9; v += step) { grid += '<line x1="0" x2="' + W + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>'; yl += '<span style="top:' + (+Y(v) / H * 100).toFixed(2) + '%">' + +v.toFixed(1) + '</span>'; }
-    // runs of minutes with a value; a minute on its own between gaps is a short dash
-    const runs = arr => { const out = []; let cur = null; arr.forEach((v, m) => { if (v === null) { cur = null; return; } if (!cur) out.push(cur = []); cur.push(m); }); return out; };
-    const line = (arr, cls) => runs(arr).map(r => '<polyline class="' + cls + '" points="' + (r.length > 1 ? r.map(m => X(m) + ',' + Y(arr[m])).join(' ') : (+X(r[0]) - 3) + ',' + Y(arr[r[0]]) + ' ' + (+X(r[0]) + 3) + ',' + Y(arr[r[0]])) + '"/>').join('');
-    for (const r of runs(D.fv)) if (r.length > 1 && r.every(m => D.lv[m] !== null)) band += '<polygon points="' + r.map(m => X(m) + ',' + Y(D.fv[m])).join(' ') + ' ' + r.slice().reverse().map(m => X(m) + ',' + Y(D.lv[m])).join(' ') + '"/>';
-    h += '<div class="gx-tr f"><span class="l">fps</span><span class="gx-plot"><svg class="gx-fpsc" viewBox="' + vb(H) + '" preserveAspectRatio="none">' + grid + band + line(D.lv, 'lo') + line(D.fv, 'fp') + '</svg>' +
+    h += '<div class="gx-tr f"><span class="l">fps</span><span class="gx-plot"><svg class="gx-fpsc" viewBox="' + vb(H) + '" preserveAspectRatio="none">' + grid + band(D.fv, D.lv) + line(D.lv, 'lo') + line(D.fv, 'fp') + '</svg>' +
          '<i class="gx-gd"></i><i class="gx-dot lo"></i><i class="gx-dot fp"></i></span><span class="gx-yax">' + yl + '</span></div>';
   }
   if (D.sh.some(Boolean)) {

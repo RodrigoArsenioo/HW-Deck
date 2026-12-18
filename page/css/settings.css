@@ -47,6 +47,8 @@
 .toast { position: absolute; left: 50%; bottom: 18px; transform: translate(-50%, 20px); opacity: 0; background: var(--g1d, #1d1d1d); border: 1px solid var(--line2);
          border-radius: 10px; padding: 8px 12px; display: flex; gap: 12px; align-items: center; font-size: 13px; z-index: 130; pointer-events: none; max-width: calc(100% - 32px);
          visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1), visibility 0s 150ms; }
+.toast .tok { width: 15px; height: 15px; flex: none; margin-right: -4px; stroke: var(--ok); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.toast:not(.ok) .tok { display: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; visibility: visible; transition: opacity 220ms var(--e-move), transform 220ms var(--e-move), visibility 0s; }
 /* the page's own tooltips: the greys, a short fade, under what they name (over it without room) */
 .tip { position: fixed; left: 0; top: 0; z-index: 200; max-width: min(360px, calc(100vw - 16px)); background: var(--g1f, #1f1f1f); border: 1px solid var(--g33, #333333); color: #d6d6d6; font-size: 12px; line-height: 1.45;
