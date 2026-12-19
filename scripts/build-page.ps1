@@ -11,7 +11,7 @@ $js = @(
   'base', 'connector', 'internet', 'dom', 'catalog', 'history', 'format', 'state', 'arrangements', 'speed',
   'colours', 'themes', 'tints', 'undo', 'stream', 'cell-state', 'odometer', 'number-switch', 'popup-grow', 'fan-icons',
   'graphs', 'render', 'fit', 'title-bar', 'layout-pass', 'view-switch', 'storage', 'add-remove', 'drag', 'arrange',
-  'tile-sizes', 'move-category', 'view-events', 'edit-mode', 'panel', 'reading-picker', 'panel-category', 'select',
+  'tile-sizes', 'move-category', 'view-events', 'edit-mode', 'panel', 'reading-picker', 'panel-category', 'drawer-sections', 'select',
   'chart-window', 'popup', 'hover', 'saves', 'starter', 'update-notes', 'warnings', 'bins', 'sessions', 'session-details',
   'sessions-list', 'compare', 'settings', 'customize-motion', 'look', 'own-looks', 'toast-tooltips', 'keys',
   'window-chrome', 'host'

@@ -54,31 +54,37 @@ function catPanel(cat) {
   const vn = S.screen, V = VNAME[vn], lk = catLook(cat.id), ids = cellsOf(cat);
   const leadOpts = '<option value="">' + (ids.length ? 'The first one, ' + esc(nameIn(ids[0])) : 'The first one') + '</option>' +
     ids.slice(1).map(id => '<option value="' + esc(id) + '"' + (lk.lead === id ? ' selected' : '') + '>' + esc(nameIn(id)) + '</option>').join('');
-  let h = '<label class="fld"><span>Name</span><input id="lName" maxlength="' + NAME_MAX + '" value="' + esc(cat.name) + '"></label><div class="fgrp"><span class="sub">In ' + V + '</span>';
+  let h = '<label class="fld"><span>Name</span><input id="lName" maxlength="' + NAME_MAX + '" value="' + esc(cat.name) + '"></label>', ph = '', psum = '';
   if (vn !== 'grid') {
     const v = stored(vn), rows = rowsNow(vn), p = posIn(rows, cat.id), alone = !p || p.row.cols.length < 2;
-    if (p) h += '<span class="row3">Row ' + (p.ri + 1) + ' of ' + rows.length + (alone ? ', alone' : ', column ' + (p.ci + 1) + ' of ' + p.row.cols.length) + stackTxt(p.col.stack, p.k) + '</span>';
-    // its column's width: a % field and % chips; the chips that can't fit are off
+    if (p) ph += '<span class="row3">Row ' + (p.ri + 1) + ' of ' + rows.length + (alone ? ', alone' : ', column ' + (p.ci + 1) + ' of ' + p.row.cols.length) + stackTxt(p.col.stack, p.k) + '</span>';
+    // its column's width: a % size box, its list Auto and the shares; the ones that can't fit are greyed, with why
     const mine = !alone && p.row.cols.every(c => c.w), b = mine ? p.row.cols.map(c => c.w) : [1];
     const blk = document.querySelector('#view .dcat[data-cat="' + CSS.escape(cat.id) + '"]'), col = blk && blk.closest('.lcol'), row = col && col.closest('.lrow');
     const folded = !alone && !!row && row.classList.contains('fold') && (!mine || foldStuck(p.ri)), cs = row ? [...row.children].filter(e => e.classList.contains('lcol')) : [], cw = cs.reduce((a, c) => a + c.getBoundingClientRect().width, 0);   // (folded: one under the other, each the row's whole width)
     const tw = alone ? '' : mine ? (folded ? '' : Math.round(b[p.ci] / b.reduce((x, y) => x + y, 0) * 1200) / 100) : 'auto';
     const mt = alone || folded ? null : minTwelfths(p.ri), ok = !!mt && mt.length === p.row.cols.length, lo = ok ? mt[p.ci] : 1, hi = ok ? 12 - mt.reduce((a, x, i) => i === p.ci ? a : a + x, 0) : alone ? 12 : 12 - (p.row.cols.length - 1);   // (only widths that leave every column at its narrowest)
     const pct = alone || folded ? 100 : mine ? Math.round(b[p.ci] / b.reduce((x, y) => x + y, 0) * 1000) / 10 : col && cw ? Math.round(col.getBoundingClientRect().width / cw * 1000) / 10 : '';   // (an Auto row: its columns without the gaps, two equal ones 50)
-    h += '<div class="fld"><span>Column width</span><div class="szin"><label class="spin"><input type="number" data-cw="1" data-lo="' + lo + '" data-hi="' + hi + '" aria-label="Column width, %" value="' + pct + '" step="' + 100 / 12 + '" min="' + 100 / 12 + '" max="100"' + (alone || folded ? ' disabled' : '') + '><i>%</i>' + SPIN_UD + '</label></div>' +
-      chipsH('width', [['auto', 'Auto'], [3, '25%'], [4, '33%'], [6, '50%'], [8, '67%'], [9, '75%']].map(([x, t]) => [x, t, alone || (x === 'auto' ? folded && !mine : folded || x < lo || x > hi)]), x => String(x) === String(tw), 'qs', 'Column width') + '</div>';
-    if (vn === 'tiles') h += segL('Its row', 'rowh', [[0, 'Fit'], [1, 'Fill']], (v && v.fill) || (v && v.rows && p && p.row.h) ? 1 : 0);
+    const why = x => alone ? 'Alone in its row: it takes the whole width' : x === 'auto' ? folded && !mine && 'Its row is one under the other at this window size' : folded ? 'Its row is one under the other at this window size' : x < lo ? 'Too narrow for what is in it' : x > hi ? 'Leaves the columns beside it too narrow' : false;
+    ph += '<div class="fld"><span>Column width</span>' + szBoxH('width', '<label class="spin"><input type="number" data-cw="1" data-lo="' + lo + '" data-hi="' + hi + '" data-now="' + pct + '" aria-label="Column width, %" value="' + (tw === 'auto' ? '' : pct) + '" placeholder="Auto" step="' + 100 / 12 + '" min="' + 100 / 12 + '" max="100"' + (alone || folded ? ' disabled' : '') + '><i>%</i>' + SPIN_UD + '</label>',
+      [['auto', 'Auto'], [3, '25%'], [4, '33%'], [6, '50%'], [8, '67%'], [9, '75%']].map(([x, t]) => [x, t, why(x)]), x => String(x) === String(tw), 'Column width') + '</div>';
+    if (vn === 'tiles') ph += segL('Its row', 'rowh', [[0, 'Fit'], [1, 'Fill']], (v && v.fill) || (v && v.rows && p && p.row.h) ? 1 : 0);
     // the four moves always there, off where they can't go, each with its key
     const mo = moveOptions(cat.id);
-    h += '<div class="fld"><span>Move</span><div class="btnrow mv">' + [['row', 'Own row', 'R'], ['beside', 'Beside above', 'B'], ['stack', 'Stack left', 'S'], ['unstack', 'Unstack', 'U']].map(m =>
-      '<button class="btn' + (m[0] === 'beside' && mo.besideOn ? ' on' : '') + '" data-lay="move" data-v="' + m[0] + '" aria-keyshortcuts="' + m[2] + '"' + (m[0] === 'beside' && mo.besideOn ? ' aria-pressed="true"' : '') + (mo[m[0]] ? '' : ' disabled') + '>' + m[1] + '<span class="kb" aria-hidden="true">' + m[2] + '</span></button>').join('') + '</div></div>';
+    ph += '<div class="fld"><span>Move</span><div class="seg mvseg" role="group" aria-label="Move">' + [['row', 'Own row', 'R'], ['beside', 'Beside', 'B'], ['stack', 'Stack', 'S'], ['unstack', 'Unstack', 'U']].map(m =>
+      '<button class="' + (m[0] === 'beside' && mo.besideOn ? 'on' : '') + '" data-lay="move" data-v="' + m[0] + '" title="' + (m[0] === 'row' ? 'Own row' : m[0] === 'beside' ? 'Beside the one above' : m[0] === 'stack' ? 'Stack on the one at its left' : 'Unstack') + ', ' + m[2] + '" aria-keyshortcuts="' + m[2] + '"' + (m[0] === 'beside' && mo.besideOn ? ' aria-pressed="true"' : '') + (mo[m[0]] ? '' : ' disabled') + '>' + m[1] + '</button>').join('') + '</div></div>';
+    psum = !p ? '' : (alone ? 'Own row' : 'Column ' + (p.ci + 1) + ' of ' + p.row.cols.length) + (alone ? '' : ', ' + (tw === 'auto' || tw === '' ? 'auto width' : Math.round(pct) + '% wide'));
   } else {
     const rows = rowsNow('grid'), p = posIn(rows, cat.id), n = rows.length ? rows[0].cols.length : 1;
-    h += segL('Table', 'table', [...Array(Math.min(3, n + 1))].map((_, i) => [i, i < n ? String(i + 1) : 'New table', i >= n && !!p && p.ci === n - 1 && p.col.stack.length === 1]), p ? p.ci : 0);   // (alone in the last table: a new one would be the same)
+    ph += segL('Table', 'table', [...Array(Math.min(3, n + 1))].map((_, i) => [i, i < n ? String(i + 1) : 'New table', i >= n && !!p && p.ci === n - 1 && p.col.stack.length === 1]), p ? p.ci : 0);   // (alone in the last table: a new one would be the same)
+    psum = 'Table ' + ((p ? p.ci : 0) + 1);
   }
-  h += '</div>';
+  h += secH('place', 'Place', psum, ph, false);
   if (vn === 'tiles')   // (a cell's own First)
-    h += '<div class="fgrp"><span class="lab">Its tiles</span><div class="two">' + segL('Style', 'size', [['', 'Normal'], ['short', 'Short']], lk.size || '') + segL('Title', 'title', [['', 'Show'], ['hide', 'Hide']], lk.title || '') + '</div>' + lookAllBtn(vn, cat.id) + catSizeHtml(cat, ids) + '</div>';
+    h += secH('tiles', 'Its tiles', [lk.size === 'short' ? 'Short' : 'Normal', lk.title === 'hide' ? 'title hidden' : 'title shown', catSizeSum(ids)].join(', '),
+      '<div class="two">' + segL('Style', 'size', [['', 'Normal'], ['short', 'Short']], lk.size || '') + segL('Title', 'title', [['', 'Show'], ['hide', 'Hide']], lk.title || '') + '</div>' + catSizeHtml(cat, ids) +
+      '<div class="btnrow lvl2"><button class="btn" data-lay="fitrow"' + (ids.length && (() => { const bk = document.querySelector('#view .blk[data-cat="' + CSS.escape(cat.id) + '"]'); return bk && colEnds(bk).cols.length; })() ? '' : ' disabled title="Nothing beside it to line up with"') + '>Level the rows</button>' +
+      '<button class="btn" data-lay="lookall"' + (lookAllSame(vn, cat.id) ? ' disabled title="Every category already looks like this"' : '') + '>Apply look to all</button></div>', true);
   else if (vn === 'overview') {
     const st = lk.style || '';
     h += '<div class="fgrp"><span class="lab">Look in Overview</span><div class="looks" data-lay="style" role="group" aria-label="Look">' + LOOKS.map(([k, t, rects]) => '<button class="look' + (st === k ? ' on' : '') + '" data-v="' + k + '" aria-pressed="' + (st === k) + '"><span class="pic" aria-hidden="true">' +
@@ -89,37 +95,56 @@ function catPanel(cat) {
     '<button class="btn warn" data-lay="remove" aria-keyshortcuts="Delete">Remove category<span class="kb" aria-hidden="true">Del</span></button></div></div>';
   return h;
 }
+// a category's tiles' sizes: Auto when none is set (an old 'tall' tile is Auto wide), and the one share or height they
+// all have (null: none set, or mixed). A share as drawn, as each tile's Width says
+function catSizeState(ids) {
+  const zs = ids.map(cellSize), pc = ids.map(cellPct), fAuto = zs.every(z => !z.f && z.w === 1), hAuto = zs.every(z => Math.abs(z.h - 1) < 0.01);
+  return { zs, fAuto, hAuto, fAll: !fAuto && pc.every(x => x != null && Math.abs(x - pc[0]) < 0.5) ? pc[0] : null, hAll: !hAuto && zs.every(z => Math.abs(z.h - zs[0].h) < 0.01) ? zs[0].h : null };
+}
+// the share chips for a tile's width (off: a share too narrow here, greyed)
+function pctChips(off) { return [['auto', 'Auto']].concat(PCTS.map(x => [r4(x), Math.round(x) + '%', off(x) && 'Too narrow for its readings at this window size'])); }
 // Tiles: one width or height for every tile of a category (Auto: none set), and Level: its tiles a little taller or
 // shorter, so its column ends level with the tallest beside it
 function catSizeHtml(cat, ids) {
   if (!ids.length) return '';
-  const t = stored('tiles'), le = id => (t && t.cell && t.cell[id]) || {}, zs = ids.map(cellSize), blk = document.querySelector('#view .blk[data-cat="' + CSS.escape(cat.id) + '"]');
-  const pc = ids.map(cellPct), fAuto = zs.every(z => !z.f && z.w === 1), fAll = !fAuto && pc.every(x => x != null && Math.abs(x - pc[0]) < 0.5) ? pc[0] : null;   // (Auto as drawn: an old 'tall' tile is Auto wide; a share as drawn, as each tile's Width says)
+  const { fAuto, fAll, hAuto, hAll } = catSizeState(ids), blk = document.querySelector('#view .blk[data-cat="' + CSS.escape(cat.id) + '"]');
   const G = blk ? tileGeo(blk.querySelector('.tg.pk > .tile')) : null, awOff = x => !!G && x < 100 - PE && (x / 100 * G.k) * G.p - G.g < G.min - 0.5;   // (a share its tiles can't be drawn at here: greyed)
-  const hAuto = zs.every(z => Math.abs(z.h - 1) < 0.01), hAll = !hAuto && zs.every(z => Math.abs(z.h - zs[0].h) < 0.01) ? zs[0].h : null;
-  return '<div class="fld"><span>Width of all</span>' + chipsH('aw', [['auto', 'Auto']].concat(PCTS.map(x => [r4(x), Math.round(x) + '%', awOff(x)])), x => x === 'auto' ? fAuto : fAll != null && Math.abs(x - fAll) < 0.5, 'qs', 'Width of all') + '</div>' +
-    '<div class="fld"><span>Height of all</span><div class="segrow">' + chipsH('ah', [['auto', 'Auto'], [1.5, '1.5'], [2, '2']], x => x === 'auto' ? hAuto : hAll != null && Math.abs(x - hAll) < 0.01, 'qs', 'Height of all') +
-    '<button class="btn" data-lay="fitrow"' + (blk && colEnds(blk).cols.length ? '' : ' disabled') + '>Level</button></div></div>';
+  const box = (k, v, u, ph, lab) => '<label class="spin"><input type="number" data-csz="' + k + '" aria-label="' + lab + '" value="' + v + '" placeholder="' + ph + '" step="any" min="0"><i>' + u + '</i>' + SPIN_UD + '</label>';
+  return '<div class="two"><div class="fld"><span>Tile width</span>' + szBoxH('aw', box('f', fAll == null ? '' : Math.round(fAll * 10) / 10, '%', fAuto ? 'Auto' : 'Mixed', 'Tile width, %'),
+      pctChips(awOff), x => x === 'auto' ? fAuto : fAll != null && Math.abs(x - fAll) < 0.5, 'Tile width') + '</div>' +
+    '<div class="fld"><span>Tile height</span>' + szBoxH('ah', box('h', hAll == null ? '' : fmtSz(hAll), 'x', hAuto ? 'Auto' : 'Mixed', 'Tile height'),
+      [['auto', 'Auto'], [1.5, '1.5'], [2, '2']], x => x === 'auto' ? hAuto : hAll != null && Math.abs(x - hAll) < 0.01, 'Tile height') + '</div></div>';
+}
+// (what Its tiles says while shut: the tiles' size)
+function catSizeSum(ids) {
+  if (!ids.length) return 'no tiles';
+  const { fAuto, hAuto, fAll, hAll } = catSizeState(ids);
+  if (fAuto && hAuto) return 'auto size';
+  return (fAll != null ? Math.round(fAll) + '% wide' : fAuto ? 'auto width' : 'mixed widths') + (hAuto ? '' : ', ' + (hAll != null ? fmtSz(hAll) + ' high' : 'mixed heights'));
 }
 function cellLayHtml(cid, c) {
   const vn = S.screen, V = VNAME[vn], cl = cellLook(cid), cat = catOf(cid), lk = cat ? catLook(cat.id) : {};
-  let h = '<div class="fgrp"><span class="sub">In ' + V + '</span>';
+  let h = '', sum = [];
   if (vn === 'tiles') {
     // (the share it is drawn at: a row of tiles you haven't sized spreads out to fill its width, three of 25% drawn at a
     // third each; one you size is drawn as you set it. Auto: none set)
-    const z = cellSize(cid), pct = cellPct(cid), off = cfOff(cid);
+    const z = cellSize(cid), pct = cellPct(cid), off = cfOff(cid), auto = !z.f && z.w === 1;
     const num = (k, v, u, lab) => '<label class="spin"><input type="number" data-sz="' + k + '" aria-label="' + lab + '" value="' + v + '" step="any" min="0"><i>' + u + '</i>' + SPIN_UD + '</label>';
-    h += '<div class="fld"><span>Width</span><div class="szin">' + num('f', pct == null ? '' : Math.round(pct * 10) / 10, '%', 'Width, %') + '</div>' +
-      chipsH('cf', [['auto', 'Auto']].concat(PCTS.map(x => [r4(x), Math.round(x) + '%', off(x)])), x => x === 'auto' ? !z.f && z.w === 1 : !(!z.f && z.w === 1) && pct != null && Math.abs(x - pct) < 0.5, 'qs', 'Width') + '</div>' +
-      '<div class="fld"><span>Height</span><div class="szin">' + num('h', r4(z.h), 'x', 'Height') + '</div>' + chipsH('ch', RQ.map(x => [x, String(x)]), x => Math.abs(x - z.h) < 0.01, 'qs', 'Height') + '</div>';
+    h += '<div class="two"><div class="fld"><span>Width</span>' + szBoxH('cf', num('f', pct == null ? '' : Math.round(pct * 10) / 10, '%', 'Width, %'),
+      pctChips(off), x => x === 'auto' ? auto : !auto && pct != null && Math.abs(x - pct) < 0.5, 'Width') + '</div>' +
+      '<div class="fld"><span>Height</span>' + szBoxH('ch', num('h', r4(z.h), 'x', 'Height'), RQ.map(x => [x, String(x)]), x => Math.abs(x - z.h) < 0.01, 'Height') + '</div></div>';
+    sum.push(auto || pct == null ? 'auto width' : Math.round(pct) + '% wide', fmtSz(z.h) + ' high');
   }
   // First (the category's lead) and New row as two toggles
   if (cat) {
     const first = idsIn(cat)[0] === cid, natural = cellsOf(cat)[0] === cid && !lk.lead, big = vn === 'overview' && lk.style !== 'list' && lk.style !== 'band', nl = !!cl.nl && !first;
     h += '<div class="seg tog" role="group" aria-label="In its category"><button data-lay="lead-me" class="' + (first ? 'on' : '') + '" aria-pressed="' + first + '"' + (first && natural ? ' disabled' : '') + '>' + (big ? 'Big reading' : 'First') + '</button>' +
       (vn === 'tiles' ? '<button data-lay="nl" class="' + (nl ? 'on' : '') + '" aria-pressed="' + nl + '"' + (first ? ' disabled' : '') + '>New row</button>' : '') + '</div>';
+    if (first && !natural) sum.push(big ? 'big reading' : 'first'); else if (nl) sum.push('new row');
   }
-  return h + '</div>';
+  if (!h) return '';
+  const s0 = sum.join(', ');
+  return secH('place', vn === 'tiles' ? 'Size and place' : 'Place', s0 ? s0.charAt(0).toUpperCase() + s0.slice(1) : 'In order', h, vn === 'tiles');
 }
 function removeCat(id) {
   const c = catById(id); if (!c) return;

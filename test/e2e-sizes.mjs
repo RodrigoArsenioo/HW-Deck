@@ -16,7 +16,7 @@ const errs = await p.errors();
 const { ok, done } = checks();
 const E = x => p.evaluate(x);
 const J = x => E('JSON.stringify(' + x + ')').then(s => s === undefined ? undefined : JSON.parse(s));
-const until = async (expr, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await E(expr)) return true; await p.sleep(150); } return false; };
+const until = p.until;
 const click = async sel => { const c = await p.center(sel); if (!c) throw new Error('nothing at ' + sel); await p.click(c.x, c.y); await p.sleep(300); };
 const box = cid => E(`(() => { const e = document.querySelector('#view .tile[data-cid="${cid}"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; })()`);
 const mouse = (type, x, y, buttons = 0, modifiers = 0) => p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1, modifiers });
@@ -157,15 +157,15 @@ ok('undo brings the size back', (await look('a0')).h === 1.5, JSON.stringify(awa
 
 // ---- quick sizes: the shares and the heights in rows ----
 await click('#view .tile[data-cid="a0"]');
-ok('quick sizes: Auto 25 33 50 67 75 100% and 0.5 0.75 1 1.5 2 3 (11-06: Auto and 0.75 added; 11-11: 3)', await E(`[...document.querySelectorAll('#insp .seg.qs[data-lay="cf"] button')].map(b => b.textContent).join(' ') === 'Auto 25% 33% 50% 67% 75% 100%' && [...document.querySelectorAll('#insp .seg.qs[data-lay="ch"] button')].map(b => b.textContent).join(' ') === '0.5 0.75 1 1.5 2 3' && document.querySelector('#insp .seg[data-lay="cf"] button.on').dataset.v === '50'`));
-await click('#insp .seg[data-lay="cf"] button[data-v="25"]'); await click('#insp .seg[data-lay="ch"] button[data-v="0.5"]');
-ok('one click each: 25% by 0.5 rows, its buttons on', JSON.stringify(await look('a0')) === '{"f":0.25,"h":0.5,"fx":true}' && await E(`document.querySelector('#insp .seg[data-lay="ch"] button.on').dataset.v === '0.5' && document.querySelector('#insp .seg[data-lay="cf"] button.on').dataset.v === '25'`), JSON.stringify(await look('a0')));
-await click('#insp .seg[data-lay="ch"] button[data-v="1"]');
+ok('quick sizes: Auto 25 33 50 67 75 100% and 0.5 0.75 1 1.5 2 3', await E(`[...document.querySelectorAll('#insp .szl[data-lay="cf"] button')].map(b => b.textContent).join(' ') === 'Auto 25% 33% 50% 67% 75% 100%' && [...document.querySelectorAll('#insp .szl[data-lay="ch"] button')].map(b => b.textContent).join(' ') === '0.5 0.75 1 1.5 2 3' && document.querySelector('#insp .szl[data-lay="cf"] button.on').dataset.v === '50'`));
+await click('#insp .szl[data-lay="cf"] button[data-v="25"]'); await click('#insp .szl[data-lay="ch"] button[data-v="0.5"]');
+ok('one click each: 25% by 0.5 rows, its buttons on', JSON.stringify(await look('a0')) === '{"f":0.25,"h":0.5,"fx":true}' && await E(`document.querySelector('#insp .szl[data-lay="ch"] button.on').dataset.v === '0.5' && document.querySelector('#insp .szl[data-lay="cf"] button.on').dataset.v === '25'`), JSON.stringify(await look('a0')));
+await click('#insp .szl[data-lay="ch"] button[data-v="1"]');
 ok('1 row: no height kept, its share stays', JSON.stringify(await look('a0')) === '{"f":0.25,"fx":true}', JSON.stringify(await look('a0')));
 await E(`handleDblclick(document.querySelector('#view .tile[data-cid="a0"] .corner'))`); await p.sleep(500);
 ok('a double-click on its corner: a normal tile again (nothing kept)', JSON.stringify(await look('a0')) === '{}', JSON.stringify(await look('a0')));
 await E(`selectCell('a0')`); await p.sleep(300);
-await click('#insp .seg[data-lay="cf"] button[data-v="33.3333"]');
+await click('#insp .szl[data-lay="cf"] button[data-v="33.3333"]');
 ok('33%: exactly a third (33.33%), as its neighbours', (await look('a0')).f === 0.3333, JSON.stringify(await look('a0')));
 
 // ---- the corner: the shares, Alt for any size ----
@@ -173,10 +173,9 @@ const one = await box('a0');
 let seen = await dragCorner('a0', Math.round((aw + g) * 0.13), 0);
 ok('the corner snaps to a share (46% becomes 50%)', (await look('a0')).f === 0.5, JSON.stringify(await look('a0')) + ' ' + seen.pill);
 ok('the size shows while dragging, as a % and rows', /^50% x 1 rows/.test(seen.pill), seen.pill);
-// (11-10, his "the menu should also hide when resizing a cell")
+// (the menu hides too while a cell is resized)
 ok('the tile\'s settings are out before, away while its corner is held, and back when it is let go', seen.insp0 === true && seen.insp === false && seen.insp1 === true, JSON.stringify([seen.insp0, seen.insp, seen.insp1]));
-// (and Storage, pinned out: away too while a corner is held, back after; his 11-11 "it should hide storage too,
-// obviously since move hides it". A tile clear of both drawers: Storage on the left, the settings on the other side)
+// (and Storage, pinned out: away too while a corner is held, back after, as a move does. A tile clear of both drawers: Storage on the left, the settings on the other side)
 {
   const pin0 = await E('DR.L.pinned'), snap0 = await E('snapOf()');
   await E(`(() => { DR.L.pinned = true; syncDrawers(); return 1; })()`); await p.sleep(450);
@@ -196,7 +195,7 @@ ok('the tile\'s settings are out before, away while its corner is held, and back
   }
   await E(`(() => { DR.L.pinned = ${pin0 ? 'true' : 'false'}; DR.L.hover = false; syncDrawers(); return 1; })()`); await p.sleep(450);
 }
-// (11-11, his "all cells move to adapt the window but only when I'm done dragging": the view was fitted only when the
+// (the cells move to fit the window while the corner is dragged, not only when it is let go: the view was fitted only when the
 // corner was let go. It is fitted while the corner is held; letting go moves nothing more; Undo goes back to the size
 // the view had before, Redo to the one it was let go at)
 {
@@ -220,7 +219,7 @@ ok('the tile\'s settings are out before, away while its corner is held, and back
   ok('Redo: the size and the place it was let go at', Math.abs(re.fs - after.fs) < 1e-6 && JSON.stringify(re.box) === JSON.stringify(after.box), JSON.stringify([after, re]));
   await E('undo()'); await p.sleep(700);
 }
-// (11-11: a tile is up to 3 rows tall, 2 before: the layout he picked for his dashboard has two)
+// (a tile is up to 3 rows tall, 2 before)
 {
   const snap0 = await E('snapOf()');
   await E(`(sizeInput('a0', 'h', 3), 1)`); await p.sleep(600);
@@ -239,7 +238,7 @@ ok('Alt: nothing snapped', seen.lines === 0, JSON.stringify(seen));
 seen = await dragCorner('a0', -Math.round(aw), 0);
 ok('never narrower than the minimum', (await box('a0')).w >= 11.6 * (await E('parseFloat(document.documentElement.style.fontSize)')) - 1, JSON.stringify(await box('a0')) + ' ' + seen.pill);
 await E(`selectCell('a0')`); await p.sleep(300);
-await click('#insp .seg[data-lay="cf"] button[data-v="33.3333"]'); await click('#insp .seg[data-lay="ch"] button[data-v="1"]');
+await click('#insp .szl[data-lay="cf"] button[data-v="33.3333"]'); await click('#insp .szl[data-lay="ch"] button[data-v="1"]');
 
 // ---- level with the column beside it: Right (one row) is shorter than Left (two rows) ----
 let cb = await colBottoms();
@@ -253,7 +252,7 @@ await E('undo()'); await p.sleep(500);
 cb = await colBottoms();
 ok('undo: the column back where it was', cb[1] < cb[0] - 50, JSON.stringify(cb));
 
-// (11-11, his recording: the big cell's corner let go a few px under a whole row took the TOP of the next row of the
+// (a big cell's corner let go a few px under a whole row took the TOP of the next row of the
 // category beside it, 2.06 rows, and the row under it was two half rows a gap apart that read as one. A bottom edge
 // snaps to the other tiles' bottoms only: let go 2 px past the top of Left's second row, Right's first tile is one row)
 {
@@ -265,11 +264,11 @@ ok('undo: the column back where it was', cb[1] < cb[0] - 50, JSON.stringify(cb))
   ok('a corner let go 2 px past the top of the next row beside it: a whole row as it was, not a gap taller', lk.h === undefined && near(b1.h, b0.h, 1), JSON.stringify([lk, Math.round(t2 - b0.b), b0.h, b1.h]) + ' ' + seen.pill);
   await E('(() => { while (snapOf() !== ' + JSON.stringify(snap0) + ' && undoStack.length) undo(); return 1; })()'); await p.sleep(500);
 }
-// (11-11: where a column ends does not rise all the way with a tile's height, so it can be level with the one beside it
-// at two heights; the corner held at one of them jumped to the other, his big cell from 2 rows to 0.97. The height
+// (where a column ends does not rise all the way with a tile's height, so it can be level with the one beside it
+// at two heights; the corner held at one of them jumped to the other, a big cell from 2 rows to 0.97. The height
 // is looked for around where the pointer is)
 ok('a height looked for between two limits is the one there, not another where the same holds further off', await E(`(() => { const f = h => h < 1.5 ? 3 - h : h; return solveSize(f, 2) < 1.5 && Math.abs(solveSize(f, 2, undefined, 1.75, 2.25) - 2) < 1e-3; })()`));
-// (11-11, his "wdym?" and the same recording: a cell held at the end of a full row. The white line showed there, where
+// (a cell held at the end of a full row. The white line showed there, where
 // nothing more fits, and the cell let go landed at the start of the next row, or flew back to the place it had. The
 // line is where it lands; where that is its own place there is no line, and nothing changes)
 {
@@ -301,12 +300,12 @@ ok('a height looked for between two limits is the one there, not another where t
 
 // ---- a category: all its tiles at once, and Fit the row ----
 await click('#view .dcat[data-cat="b"] .cn');
-ok('a category: no tiles per row, Width of all 50% lit, Height of all Auto lit (chips, 11-06)', await E(`!document.querySelector('#insp select[data-lay="per"]') && document.querySelector('#insp [data-lay="aw"] button[data-v="50"]').classList.contains('on') && document.querySelector('#insp [data-lay="ah"] button[data-v="auto"]').classList.contains('on')`));
-await click('#insp .seg[data-lay="ah"] button[data-v="1.5"]'); await p.sleep(400);
+ok('a category: no tiles per row, Width of all 50% lit, Height of all Auto lit (chips)', await E(`!document.querySelector('#insp select[data-lay="per"]') && document.querySelector('#insp [data-lay="aw"] button[data-v="50"]').classList.contains('on') && document.querySelector('#insp [data-lay="ah"] button[data-v="auto"]').classList.contains('on')`));
+await click('#insp .szl[data-lay="ah"] button[data-v="1.5"]'); await p.sleep(400);
 ok('Height of all 1.5: each tile, its share kept', JSON.stringify(await look('b0')) === '{"f":0.5,"h":1.5}' && JSON.stringify(await look('b1')) === '{"f":0.5,"h":1.5}' && await E(`document.querySelector('#insp [data-lay="ah"] button[data-v="1.5"]').classList.contains('on')`), JSON.stringify([await look('b0'), await look('b1')]));
 await E('undo()'); await p.sleep(500);
 await E(`catSizeInput('b', 'h', 0.8)`); await p.sleep(600);
-ok('height 0.8 for all its tiles, their share kept (and whether it was set by hand: a height alone pins no width, 11-06)', JSON.stringify(await look('b0')) === '{"f":0.5,"h":0.8}' && JSON.stringify(await look('b1')) === '{"f":0.5,"h":0.8}', JSON.stringify([await look('b0'), await look('b1')]));
+ok('height 0.8 for all its tiles, their share kept (and whether it was set by hand: a height alone pins no width)', JSON.stringify(await look('b0')) === '{"f":0.5,"h":0.8}' && JSON.stringify(await look('b1')) === '{"f":0.5,"h":0.8}', JSON.stringify([await look('b0'), await look('b1')]));
 await click('#view .dcat[data-cat="b"] .cn');
 await click('#insp button[data-lay="fitrow"]'); await p.sleep(500);
 cb = await colBottoms();
@@ -314,7 +313,7 @@ ok('Fit the row: Right now ends level with Left', near(cb[0], cb[1], 1), JSON.st
 const fb = await J('[cellSize("b0"), cellSize("b1")]');
 ok('Fit the row: its tiles got taller, the same for both, their share kept', fb[0].h > 1 && fb[0].h === fb[1].h && fb[0].f === 0.5, JSON.stringify(fb));
 await click('#view .dcat[data-cat="b"] .cn');
-await click('#insp .seg[data-lay="aw"] button[data-v="100"]'); await p.sleep(600);
+await click('#insp .szl[data-lay="aw"] button[data-v="100"]'); await p.sleep(600);
 ok('width 100% for all its tiles: one under the other', (await look('b0')).f === 1 && (await look('b1')).f === 1 && near((await box('b0')).l, (await box('b1')).l, 1), JSON.stringify([await look('b0'), await look('b1')]));
 await E('undo()'); await p.sleep(500);
 
@@ -356,7 +355,7 @@ await p.sleep(800);
 const st = JSON.parse(readFileSync(join(data, 'state.json'), 'utf8'));
 ok('saved: the sizes are in state.json as shares and rows', st.L.views.tiles.cell.a3.f === 0.6667 && st.L.views.tiles.cell.a3.h === 1.3, JSON.stringify(st.L.views.tiles.cell.a3));
 
-// ---- New row, from a tile's settings (a toggle since 11-06): kept, drawn, undone ----
+// ---- New row, from a tile's settings (a toggle): kept, drawn, undone ----
 await E(`(() => { setEdit(true); showScreen('tiles', true); return 1; })()`); await p.sleep(900); await E('selectCell("a3")'); await p.sleep(400);
 await click('#insp button[data-lay="nl"]'); await p.sleep(300);
 await mouse('mouseMoved', await E('innerWidth / 2'), 12); await p.sleep(600);   // (the pointer off the settings, so they tuck away for what follows)
@@ -427,7 +426,7 @@ ok('a caption in a cell with padding (a Grid cell): cut when its text is wider t
 const subS = await E(`(() => { for (const id in S.L.cells) { const c = S.L.cells[id], r = c.key ? BYKEY.get(c.key) : null; if (!r || isBneck(c) || c.key === GTIME || gfKind(r) || isYN(r) || c.curve || c.pred) continue; const e = evalCell(id, c, true, false); if (/^15 min max /.test(e.sub || '')) return [e.sub, e.subS && e.subS.of, e.subS && e.subS.s]; } return null; })()`);
 ok('a reading\'s "15 min max" caption carries its shorter words, "max ..." (2.1.2)', !!subS && subS[1] === subS[0] && subS[2] === subS[0].replace(/^15 min /, ''), JSON.stringify(subS));
 ok('a missing reading\'s words have shorter ones (2.2)', await E(`missingShort({ key: 'x.none/none' }).length < 20`));
-// (11-10) a tile's narrow wording stands in for a cut caption only when it is shorter: a last session's fps says "avg,
+// a tile's narrow wording stands in for a cut caption only when it is shorter: a last session's fps says "avg,
 // <game>" on a wide tile and "last avg, <game>" on a narrow one, so a long game name cut on the wide tile keeps "avg, "
 const capS = await E(`(() => { const g = 'The Elder Scrolls V: Skyrim Special Edition', fps = { tsub: 'avg, ' + g, tsubS: 'last avg, ' + g, sub: 'last session avg, ' + g }; fps.subS = { of: fps.sub, s: fps.tsubS };
   const gt = { tsub: g + ', ended 2h ago', tsubS: 'ended 2h ago', sub: g + ', ended 2h ago, 3h in 24 h' }; gt.subS = { of: gt.sub, s: gt.tsubS };

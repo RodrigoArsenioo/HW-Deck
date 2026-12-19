@@ -15,7 +15,7 @@ const errs = await p.errors();
 const { ok, done } = checks();
 const E = x => p.evaluate(x);
 const J = x => E('JSON.stringify(' + x + ')').then(s => s === undefined ? undefined : JSON.parse(s));
-const until = async (expr, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await E(expr)) return true; await p.sleep(150); } return false; };
+const until = p.until;
 const click = async sel => { const c = await p.center(sel); if (!c) throw new Error('nothing at ' + sel); await p.click(c.x, c.y); await p.sleep(250); };
 const rect = sel => E(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
 const grip = id => `#view .dcat[data-cat="${id}"] .grip`;
@@ -39,7 +39,7 @@ ok('catalog arrives', await until('READ.length > 200 && feed.got'), await E('REA
 const VIEWPORT = { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false };
 await p.cmd('Emulation.setDeviceMetricsOverride', VIEWPORT); await p.sleep(400); await E('window.dispatchEvent(new Event("resize"))'); await p.sleep(500);
 
-// ---- the layout the checks work on: seven categories like the tailored dashboard's, all Automatic ----
+// ---- the layout the checks work on: seven categories, all Automatic ----
 const BUILD = `(() => {
   const temps = READ.filter(r => r.t === 'temp').map(r => r.key), fans = READ.filter(r => r.t === 'fan').map(r => r.key), pw = READ.filter(r => r.t === 'power').map(r => r.key), use = READ.filter(r => r.t === 'usage').map(r => r.key);
   const L = { v: 1, cats: [], cells: {} };
@@ -95,7 +95,7 @@ await E('undo()'); await p.sleep(300);
 ok('Undo: Automatic again', !(await rows('tiles')) && await E('!!document.querySelector("#view.arr.auto")'));
 
 // a swap in Automatic: the two trade the places drawn; Automatic is kept when it draws them traded, else the view
-// becomes your own (11-08 audit: only the list order changed, so often nothing moved)
+// becomes your own (only the list order changed, so often nothing moved)
 const order0 = await J('S.L.cats.map(c => c.id)'), placesOf = () => J(`['home', 'gpu'].map(id => { const q = posIn(rowsNow('tiles'), id); return q && [q.ri, q.ci, q.k]; })`), pl0 = await placesOf();
 a = await p.center(grip('home')); b = await rect(cat('gpu'));
 await p.drag(a, { x: b.x, y: b.y }); await p.sleep(450);
@@ -125,7 +125,7 @@ await p.shot(join(out, 'layout-tiles-edit.png'));
 await click(`${cat('cpu')} .cn`);
 ok('clicking a category\'s name selects it: the panel says its name, a category to a screen reader', await E(`selCat === "cpu" && $("inspTitle").querySelector(".sr").textContent === "Category, " && $("inspTitle").textContent === "Category, " + catById("cpu").name && document.querySelector(${JSON.stringify(cat('cpu'))}).classList.contains("csel")`));
 ok('its place is described', (await E('document.querySelector("#insp .row3").textContent')).startsWith('Row 1 of 4, column 2 of 2'), await E('document.querySelector("#insp .row3").textContent'));
-await click('#insp .seg[data-lay="width"] button[data-v="4"]');
+await click('#insp .szl[data-lay="width"] button[data-v="4"]');
 r = await rows('tiles');
 ok('Width 1/3: its column gets 4 of 12, the other 8', JSON.stringify(r[0].cols.map(c => c.w)) === '[8,4]', JSON.stringify(r[0].cols));
 // the line between the columns
@@ -151,12 +151,12 @@ ok('double-click on the strip: the row fits again', (await rows('tiles'))[3].h =
 const bs = await J(`(() => { const c = S.L.cats.filter(x => cellsOf(x).length > 1).sort((a, b) => cellsOf(b).length - cellsOf(a).length); return [c[0].id, c[c.length - 1].id, cellsOf(c[0]).length, cellsOf(c[c.length - 1]).length]; })()`);
 await E(`mutate(() => { S.L.views.tiles = { rows: [{ cols: [{ stack: ['${bs[1]}'] }, { stack: ['${bs[0]}'] }] }] }; })`); await p.sleep(600);
 const aw = await E(`(() => [...document.querySelectorAll('#view .lrow')[0].querySelectorAll(':scope > .lcol')].map(c => [Math.round(c.getBoundingClientRect().width), Math.round(c.querySelector('.tile').getBoundingClientRect().width)]))()`);
-// (his pick 11-08, "stable split": the tracks are counted at the full text size, so the column with more tiles no longer
+// (a stable split: the tracks are counted at the full text size, so the column with more tiles no longer
 // has to be the wider one; a row's split doesn't move when an edit elsewhere fits the text a little smaller)
 ok('Auto widths: the tiles in both columns are one width (the split counted at the full text size)', Math.abs(aw[0][1] - aw[1][1]) <= 2 && aw[1][0] >= aw[0][0] - 2, JSON.stringify(bs) + ' ' + JSON.stringify(aw));
 await E('undo()'); await p.sleep(500);
 
-// drops on a custom arrangement (nothing selected first: the settings stay out while something is, his 11-06, and would
+// drops on a custom arrangement (nothing selected first: the settings stay out while something is, and would
 // cover the categories these drag)
 await p.key('Escape', 'Escape', 27); await p.sleep(500);
 a = await p.center(grip('home')); b = await rect(cat('fans'));
@@ -193,7 +193,7 @@ await E('undo()'); await p.sleep(300);
 ok('two quick key presses are one undo step', JSON.stringify((await rows('tiles'))[0].cols.map(c => c.w ?? null)) === JSON.stringify(w0.map(x => x ?? null)), JSON.stringify((await rows('tiles'))[0].cols));
 await p.key('ArrowRight', 'ArrowRight', 39, 1); await p.sleep(400);
 ok('Alt+Right swaps it with the category on its right', flat(await rows('tiles')).startsWith('sys | gpu'), flat(await rows('tiles')));
-// (his 11-07 "move it to stay next to memory but still side by side") B on a stacked category: beside the one above it
+// (it stays next to the one it was beside, still side by side) B on a stacked category: beside the one above it
 // in its column, on one line; B again: back under it
 {
   const f0 = flat(await rows('tiles'));
@@ -205,7 +205,7 @@ ok('Alt+Right swaps it with the category on its right', flat(await rows('tiles')
   ok('B: GPU beside the one above it, kept as beside, one line drawn', !!col && col.stack.some(x => x && x.id === 'gpu' && x.b === 1) && await E(`!!document.querySelector('#view .lcol > .lsub > .dcat[data-cat="gpu"]')`), JSON.stringify(col));
   ok('the two side by side: tops level, GPU on the right, neither past the column', await E(`(() => { const s = document.querySelector('#view .lsub'), c = s && s.closest('.lcol').getBoundingClientRect(), a = s && s.children[0].getBoundingClientRect(), b = s && s.children[1].getBoundingClientRect(); return !!s && Math.abs(a.top - b.top) < 2 && b.left >= a.right - 1 && s.children[1].dataset.cat === 'gpu' && a.left >= c.left - 1 && b.right <= c.right + 1; })()`));
   ok('its settings: Beside above pressed, and where it is says beside', await E(`(() => { const b = document.querySelector('#insp [data-lay=move][data-v=beside]'), t = document.querySelector('#insp .row3'); return !!b && b.classList.contains('on') && !b.disabled && !!t && / beside 2 of 2/.test(t.textContent); })()`), await E(`(document.querySelector('#insp .row3') || {}).textContent`));
-  ok('the outline draws the line too', await E(`(() => { const d = document.createElement('div'); d.innerHTML = outlineHtml(rowsNow('tiles'), 'tiles'); return !!d.querySelector('.oline [data-ocat="gpu"]') && !!d.querySelector('.oline [data-ocat="sys"]'); })()`));   // (no outline on the page while a category is selected: its drawing, 11-07 audit)
+  ok('the outline draws the line too', await E(`(() => { const d = document.createElement('div'); d.innerHTML = outlineHtml(rowsNow('tiles'), 'tiles'); return !!d.querySelector('.oline [data-ocat="gpu"]') && !!d.querySelector('.oline [data-ocat="sys"]'); })()`));   // (no outline on the page while a category is selected: its drawing)
   await p.key('b', 'KeyB', 66); await p.sleep(600);
   const r3 = await rows('tiles');
   ok('B again: back under it, no line left', flat(r3) === f1 && !r3.flatMap(x => x.cols).some(c => c.stack.some(x => x && x.b)) && await E(`!document.querySelector('#view .lsub')`), flat(r3));
@@ -216,28 +216,27 @@ ok('Alt+Right swaps it with the category on its right', flat(await rows('tiles')
 // looks in the panel
 await click(`${cat('gpu')} .cn`);
 // (GPU moved to the right: the settings slide across to the left, under the pointer resting on GPU's name, and stay;
-// 11-03, they went away once past it, as if the pointer had been in them and left)
+// before, they went away once past it, as if the pointer had been in them and left)
 await p.sleep(800);
 ok('the settings slide across under a pointer at rest and stay open', await E('DR.R.el.classList.contains("open") && DR.R.el.classList.contains("left")'), await E('DR.R.el.className'));
-ok('no Tiles per row in the panel (2.2: a tile\'s width is a share of its row); Width of all as chips (11-06)', await E('!document.querySelector("#insp select[data-lay=per]") && !!document.querySelector("#insp [data-lay=aw]") && !!document.querySelector("#insp [data-lay=ah]")'));
+ok('no Tiles per row in the panel (2.2: a tile\'s width is a share of its row); Width of all as chips', await E('!document.querySelector("#insp select[data-lay=per]") && !!document.querySelector("#insp [data-lay=aw]") && !!document.querySelector("#insp [data-lay=ah]")'));
 await click('#insp .seg[data-lay="size"] button[data-v="short"]');
 ok('Tile style Short from the panel', await until('!!S.L.views.tiles.cat && !!S.L.views.tiles.cat.gpu && S.L.views.tiles.cat.gpu.size === "short"', 3000) && await until(`document.querySelector('${cat('gpu')} .tile').classList.contains('short')`, 3000));
 await click('#insp .seg[data-lay="title"] button[data-v="hide"]');
 const gpuSz = await E('JSON.stringify(cellsOf(catById("gpu")).map(id => [id, S.L.views.tiles.cell && S.L.views.tiles.cell[id] || null]))');
 await click('#insp button[data-lay="reset"]');
 ok('Reset its look', await until('!(S.L.views.tiles.cat && S.L.views.tiles.cat.gpu)', 3000));
-// (11-06: it also takes back the sizes of its tiles, shown in the same group; put back after, for the steps below)
+// (it also takes back the sizes of its tiles, shown in the same group; put back after, for the steps below)
 ok('Reset its look in Tiles: its tiles back to their own size too', /"f"/.test(gpuSz) && await E('cellsOf(catById("gpu")).every(id => { const e = S.L.views.tiles.cell && S.L.views.tiles.cell[id]; return !e || (e.f === undefined && e.size === undefined && e.h === undefined); })'), gpuSz);
 await E(`(() => { const v = S.L.views.tiles, c = v.cell || (v.cell = {}); for (const [id, e] of ${gpuSz}) if (e) c[id] = e; renderView(false); return 1; })()`); await p.sleep(400);
 // a tile's size and its corner
 await click('#view .dc[data-cid="gpu1"]');
-await click('#insp .seg[data-lay="cf"] button[data-v="50"]'); await click('#insp .seg[data-lay="ch"] button[data-v="2"]');
+await click('#insp .szl[data-lay="cf"] button[data-v="50"]'); await click('#insp .szl[data-lay="ch"] button[data-v="2"]');
 const cz = await J('S.L.views.tiles.cell.gpu1');
 ok('a cell\'s size from its settings: 50% of its row, 2 rows', cz.f === 0.5 && cz.h === 2, JSON.stringify(cz));
 await click('#view .dc[data-cid="gpu1"]');
 const cn = await rect('#view .dc[data-cid="gpu1"] .corner'), tile = await rect('#view .dc[data-cid="gpu1"]');
 await p.drag({ x: cn.x, y: cn.y }, { x: cn.x, y: cn.y - tile.h * 0.5 }); await p.sleep(400);
-if ((await J('S.L.views.tiles.cell.gpu1')).f !== 0.5) console.log('corner debug', JSON.stringify({ cn, tile, sel: await E('sel'), hit: await E(`(() => { const e = document.elementFromPoint(${cn.x}, ${cn.y}); return e && (e.className.baseVal !== undefined ? 'svg ' + e.closest('[class]').className : e.className); })()`) }));
 // (Wide, or as tall as ends level with a column beside it, which wins a near tie: which one depends on the window's
 // size, so on the screen the test runs on)
 const c1 = await J('S.L.views.tiles.cell.gpu1');
@@ -316,7 +315,7 @@ ok('Overview: every card ends at what it holds (its rows keep their own height)'
 ok('Overview: the rows of a card are all one height', await E(`(() => { const hs = [...document.querySelectorAll('#view .card:not(.band) .dgrid > .row')].map(r => r.offsetHeight); return hs.length > 2 && Math.max(...hs) - Math.min(...hs) <= 2; })()`));
 ok('a hidden title is hidden outside edit mode (it keeps its height, so the next card lines up)', await E(`getComputedStyle(document.querySelector('${cat('gpu')} .ch')).visibility === 'hidden'`));
 await p.shot(join(out, 'layout-overview.png'));
-// (420, not 640: since 11-13 Overview goes down to 7 px before it scrolls, and at 640 its three cards fit side by side)
+// (420, not 640: Overview goes down to 7 px before it scrolls, and at 640 its three cards fit side by side)
 await p.cmd('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: false }); await p.sleep(900);
 await E('window.dispatchEvent(new Event("resize"))'); await p.sleep(700);
 ok('a narrow window folds a row that doesn\'t fit (and keeps the arrangement)', await E('document.querySelector("#view .lrow").classList.contains("fold")') && (await rows('overview'))[0].cols.length === 3);
@@ -327,7 +326,7 @@ ok('wide again: side by side again', await E('!document.querySelector("#view .lr
 // ---- Grid: your tables ----
 await E(`(() => { setEdit(true); showScreen('grid'); })()`); await p.sleep(700);
 await E('clearSel()'); await p.sleep(200);
-await E('(() => { DR.R.pinned = true; syncDrawers(); return 1; })()'); await p.sleep(900);   // the settings pinned open for the Grid checks (slid all the way in: its Tables row has 4 chips since 11-06)
+await E('(() => { DR.R.pinned = true; syncDrawers(); return 1; })()'); await p.sleep(900);   // the settings pinned open for the Grid checks (slid all the way in: its Tables row has 4 chips)
 await click('#insp .seg[data-lay="tables"] button[data-v="3"]');
 r = await rows('grid');
 ok('Grid: Tables 3 cuts the categories into three tables', r && r[0].cols.length === 3 && await E('document.querySelectorAll("#view .gtable").length') === 3, flat(r));
@@ -380,7 +379,7 @@ ok('swapped back: Storage on the left, both shut', await E('DR.L.side === "l" &&
 await click('#ebSel'); await p.sleep(400);
 await click('#swapR'); await p.sleep(400);
 ok('the settings\' swap moves them to the left, pinned, kept there', await E('document.querySelector(".insp").classList.contains("left") && DR.R.placed && DR.R.pinned'));
-await click('#ebSel'); await p.sleep(300);   // (Selected off unpins them: the settings' own pin went 11-06, his pick)
+await click('#ebSel'); await p.sleep(300);   // (Selected off unpins them: the settings have no pin of their own)
 await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 300 }); await p.sleep(900);   // (the pointer on them keeps them out)
 ok('unpinned: the side set by hand ends, they tuck away once the pointer leaves', await E('!DR.R.placed && !DR.R.pinned && !document.querySelector(".insp").classList.contains("open")'));
 await E('(() => { DR.L.side = "l"; DR.R.side = "r"; syncDrawers(); saveState(); return 1; })()'); await p.sleep(300);   // (the sides as they were, for what follows)
@@ -388,21 +387,20 @@ await click(`${cat('cpu')} .cn`);
 ok('selecting something opens the settings drawer', await E('document.querySelector(".insp").classList.contains("open")'));
 await p.key('Escape', 'Escape', 27); await p.sleep(500);
 ok('Esc: nothing selected, the drawer goes', await E('!selCat && !document.querySelector(".insp").classList.contains("open")'));
-// the settings sliding across to stop under a pointer at rest (11-03): a pointer still in them as they stop counts as come
+// the settings sliding across to stop under a pointer at rest: a pointer still in them as they stop counts as come
 // in, so once it leaves they go, the selection kept (the pointer waits where they will stop; the swap clicked from the page)
 await click(`${cat('cpu')} .cn`); await p.sleep(500);
 const landX = await E('document.querySelector(".insp").classList.contains("left") ? innerWidth - 150 : 150');
 await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: landX, y: 500 }); await p.sleep(500);
 await E('$("swapR").click()'); await p.sleep(800);
 ok('the settings stopping under a pointer at rest: it counts as in them', await E('document.querySelector(".insp").classList.contains("open") && DR.R.hover === true && !DR.R.ghost'), await E('JSON.stringify({ cls: DR.R.el.className, hover: DR.R.hover, ghost: DR.R.ghost })'));
-await E('$("ebSel").click()'); await p.sleep(300);   // (no pin since 11-06: Selected off shuts them and selects nothing)
+await E('$("ebSel").click()'); await p.sleep(300);   // (no pin: Selected off shuts them and selects nothing)
 await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 300 }); await p.sleep(900);
 ok('Selected off: once the pointer leaves they go, nothing selected', await E('!document.querySelector(".insp").classList.contains("open") && !selCat && !DR.R.pinned'), await E('DR.R.el.className + " " + selCat'));
 await p.key('Escape', 'Escape', 27); await p.sleep(400);
 await E('(() => { DR.L.side = "l"; DR.R.side = "r"; syncDrawers(); saveState(); return 1; })()'); await p.sleep(300);
 
-// ---- edit mode moves nothing (his 11-09: "the edit mode changes position of stuff (by pixels) making them off
-// centered"): every tile and every category's name, in each view, before and after edit mode turns on. (Empty
+// ---- edit mode moves nothing (not even by a few pixels, which left things off centre): every tile and every category's name, in each view, before and after edit mode turns on. (Empty
 // categories show in edit mode on purpose, room to drop into: measured on the layout without them)
 { const L0 = await E('JSON.stringify(S.L)');
   await E(`(() => { const L = JSON.parse(JSON.stringify(S.L)); L.cats = L.cats.filter(c => c.cells && c.cells.length); S.L = cleanLayout(L); sel = null; selCat = null; return 1; })()`);
@@ -418,7 +416,7 @@ await E('(() => { DR.L.side = "l"; DR.R.side = "r"; syncDrawers(); saveState(); 
   }
   await E(`(() => { S.L = cleanLayout(${L0}); sel = null; selCat = null; setEdit(true); showScreen('tiles', true); return 1; })()`); await p.sleep(700); }
 
-// ---- a move inside a category is fitted for itself (11-10, his recording: the remembered size was kept per count of
+// ---- a move inside a category is fitted for itself (the remembered size was kept per count of
 // cells, so a move that needed another row left every other order of the same cells at its smaller size: a blank band
 // under the view after a drop or an undo, kept across restarts). Four 25% tiles and three 33% ones in a view whose
 // height sets the text size: in two rows, in three, in two again ----
@@ -460,7 +458,7 @@ await E('(() => { DR.L.side = "l"; DR.R.side = "r"; syncDrawers(); saveState(); 
   const u = await at();
   ok('undone from the title bar, not in edit mode: the first order back at its own size', u.rows === 2 && Math.abs(u.fs - a.fs) < 0.35 && u.band < a.band + 25 && await E('undoStack.length') === 0, JSON.stringify(u) + ' start ' + JSON.stringify(a));
   ok('right after that draw every caption shows the words its fitted box calls for', cap.bad === 0 && cap.had > 0, JSON.stringify(cap));
-  // (11-10, the stress test at seeds 7112 and 7113) a step's size put back by an undo holds through a second draw of the
+  // (the stress test at seeds 7112 and 7113) a step's size put back by an undo holds through a second draw of the
   // same view, which comes without the pin: the size is remembered for it, also when a fresh fit would give another.
   // And it goes back when the room is as it was when the step was taken, whatever room the last fit started in
   const two = JSON.parse(await E(`(() => { const n0 = fitNow(), small = +(n0.fs - 0.9).toFixed(3), fsNow = () => parseFloat(document.documentElement.style.fontSize), k0 = fitKey(cssScale());

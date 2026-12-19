@@ -22,15 +22,20 @@ export async function connect(port = 9230, at = 'hwdeck.example') {   // at: wha
   };
   const mouse = (type, x, y, buttons = 0, clickCount = 1) => cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount });
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // the center of the element a page expression picks, in CSS pixels (shown first if it is in a shut section), or null
+  const centerBy = expr => evaluate(`(() => { const e = (${expr}); if (!e) return null; if (window.ctlReveal) ctlReveal(e); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; })()`);
   return {
     cmd, evaluate, sleep,
+    // true once a page expression is truthy (asked every 150 ms), false after ms
+    async until(expr, ms = 8000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await evaluate(expr)) return true; await sleep(150); } return false; },
     on(f) { listeners.push(f); },
     // page errors from here on (call once, before reloading the page if errors at start-up matter)
     async errors() { const list = []; listeners.push(m => { if (m.method === 'Runtime.exceptionThrown') list.push(m.params.exceptionDetails.exception ? m.params.exceptionDetails.exception.description : m.params.exceptionDetails.text); }); await cmd('Runtime.enable'); return list; },
-    // the center of the first element matching a selector, in CSS pixels
-    async center(sel) { return evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; })()`); },
+    // the center of the first element matching a selector, in CSS pixels (one in a shut section or a size box's list:
+    // shown first, as a person would open it)
+    async center(sel) { return centerBy(`document.querySelector(${JSON.stringify(sel)})`); },
     // the same for an element picked by a page expression, e.g. [...document.querySelectorAll('.x')][3]
-    async centerOf(expr) { return evaluate(`(() => { const e = (${expr}); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; })()`); },
+    async centerOf(expr) { return centerBy(expr); },
     async click(x, y) { await mouse('mouseMoved', x, y); await mouse('mousePressed', x, y, 1); await mouse('mouseReleased', x, y, 0); },
     async dblclick(x, y) { await mouse('mousePressed', x, y, 1, 1); await mouse('mouseReleased', x, y, 0, 1); await mouse('mousePressed', x, y, 1, 2); await mouse('mouseReleased', x, y, 0, 2); },
     // a real pointer drag in small steps, so the page sees pointerdown, moves past its 5 px threshold, pointerup

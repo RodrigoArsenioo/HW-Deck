@@ -16,14 +16,17 @@ document.addEventListener('keydown', e => {
   if (i.closest('.szin') && (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey)) return;   // (Ctrl+arrows in a size box nudge the tile)
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); (i.closest('.szin') ? szStep : spinStep)(i, e.key === 'ArrowUp' ? 1 : -1); }
 }, true);
-// the edit panel's size boxes (Settings' arrows on them): Width to the next or the last share it is drawn at (the
-// chips not greyed), Height a quarter row, a column a twelfth, within what it can take; each step goes in as a typed number
+// the edit panel's size boxes (Settings' arrows on them): to the next or the last size its list has, the greyed ones
+// skipped; each step goes in as a typed number
 function szStep(i, d) {
   if (i.disabled) return;
-  const t = parseFloat(i.value); let n = null;
-  if (i.dataset.sz === 'f') { if (!isFinite(t)) return; const off = sel ? cfOff(sel) : () => false, ok = PCTS.filter(x => !off(x)), x = d > 0 ? ok.find(x => x > t + 0.5) : [...ok].reverse().find(x => x < t - 0.5); if (x != null) n = Math.round(x * 10) / 10; }
-  else if (i.dataset.sz === 'h') { const cur = isFinite(t) ? t : 1, x = Math.min(H_MAX, Math.max(0.25, (d > 0 ? Math.floor(cur * 4 + PE) + 1 : Math.ceil(cur * 4 - PE) - 1) / 4)); if (Math.abs(x - cur) > 1e-9) n = x; }
-  else if (i.dataset.cw) { const cur = isFinite(t) ? Math.round(t * 12 / 100) : 12, w = Math.max(+i.dataset.lo || 1, Math.min(+i.dataset.hi || 12, cur + d)); if (w !== cur) n = Math.round(w * 10000 / 12) / 100; }
+  const t = parseFloat(i.value), nx = (list, cur) => d > 0 ? list.find(x => x > cur + 0.05) : [...list].reverse().find(x => x < cur - 0.05);
+  let n = null;
+  if (i.dataset.sz === 'f') { if (!isFinite(t)) return; const off = sel ? cfOff(sel) : () => false, x = nx(PCTS.filter(x => !off(x)), t); if (x != null) n = Math.round(x * 10) / 10; }
+  else if (i.dataset.sz === 'h') { const x = nx(RQ, isFinite(t) ? t : 1); if (x != null) n = x; }
+  else if (i.dataset.cw) { const lo = +i.dataset.lo || 1, hi = +i.dataset.hi || 12, cur = isFinite(t) ? t : parseFloat(i.dataset.now), x = nx([3, 4, 6, 8, 9].filter(w => w >= lo && w <= hi).map(w => w * 100 / 12), isFinite(cur) ? cur : 50); if (x != null) n = Math.round(x * 100) / 100; }   // (from Auto: from the width it is drawn at)
+  else if (i.dataset.csz === 'f') { const x = nx(PCTS, isFinite(t) ? t : 100); if (x != null) n = Math.round(x * 10) / 10; }
+  else if (i.dataset.csz === 'h') { const x = nx([1, 1.5, 2], isFinite(t) ? t : 1); if (x != null) n = x; }
   if (n == null) return;
   i.value = n; i.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -133,9 +136,14 @@ function gxSum(ss, live) {
   // (a live update waits while the pointer is on what opened, the focus is in the bar or its game list is open: a
   // read-out, a row in focus or the list's scroll would go with the redraw; the next update after)
   const busy = live && (GX.menu || gs.contains(document.activeElement) || !!gs.querySelector('.gx-sdet:hover'));
-  if (GX.open && !held && !busy) {
-    const o = gxSumOpen(ss), hd = box.querySelector('.gx-xh'), bd = box.querySelector('.gx-xb'), det = box.querySelector('.gx-sdet');
-    const slide = GX.slide && box.classList.contains('open') && motionMode() !== 'off' ? GX.slide : 0;   // (a pick in the open bar)
+  sumOpenDraw(box, GX, () => gxSumOpen(ss), live, held || busy);
+}
+// a summary bar's open part (Sessions' and Warnings'), drawn unless skip (text picked in it, or busy), then the bar
+// opened or shut to match st.open. st: GX or WX; mkO: its open part, { head, body }
+function sumOpenDraw(box, st, mkO, live, skip) {
+  if (st.open && !skip) {
+    const o = mkO(), hd = box.querySelector('.gx-xh'), bd = box.querySelector('.gx-xb'), det = box.querySelector('.gx-sdet');
+    const slide = st.slide && box.classList.contains('open') && motionMode() !== 'off' ? st.slide : 0;   // (a pick in the open bar)
     if (hd._h !== o.head) {
       // (the period's pill glides from where it was to the one picked)
       const i0 = hd.querySelector('.gx-per .ind'), was = i0 ? { x: i0.style.transform, w: i0.style.width } : null;
@@ -156,8 +164,8 @@ function gxSum(ss, live) {
   }
   // (shutting keeps what it showed, so it folds away instead of vanishing; the open state goes on once the details
   // are in, so they unfold from nothing)
-  if (box.classList.contains('open') !== GX.open) { if (GX.open) void box.offsetHeight; box.classList.toggle('open', GX.open); }
-  { const s = box.querySelector('.gx-srow'); if (s) s.setAttribute('aria-expanded', GX.open); }
+  if (box.classList.contains('open') !== st.open) { if (st.open) void box.offsetHeight; box.classList.toggle('open', st.open); }
+  { const s = box.querySelector('.gx-srow'); if (s) s.setAttribute('aria-expanded', st.open); }
 }
 // the period pill under the picked period: moved at once (a new bar), or from where it was (a pick)
 function gxPill(hd, was) {
@@ -409,15 +417,9 @@ function renderGames(text, keep) {
   gxSs = ss;
   if (gxCmp) { gxCmpDraw(); return; }   // (two compared: they stay on show)
   const byDay = gxByDay(ss), now = Date.now() / 1000, dayKey = u => localDay(new Date(u * 1000));
-  const today = localDay(new Date()), yd = new Date(); yd.setDate(yd.getDate() - 1);
-  const yest = localDay(yd);
+  const [today, yest] = dayKeys();
   // a day's header: its sessions and their time (the week strip and the chart count a session past midnight on both days)
-  const dayHd = dk => {
-    const [yy, mm, dd] = dk.split('-').map(Number), d = new Date(yy, mm - 1, dd);
-    const name = dk === today ? 'today' : dk === yest ? 'yesterday' : now - d.getTime() / 1000 < 6 * 86400 ? GX_WD[d.getDay()] : '';
-    const date = (name && name !== 'today' && name !== 'yesterday' ? '' : GX_WD[d.getDay()].slice(0, 3) + ' ') + d.getDate() + ' ' + GX_MON[d.getMonth()];   // "thursday 8 oct", "yesterday sat 10 oct"
-    return '<div class="gx-day" data-day="' + dk + '"><div>' + (name ? name + '<span>' + date + '</span>' : date) + '</div><div class="gx-tot">' + gxDayTot(byDay[dk]) + '</div></div>';
-  };
+  const dayHd = dk => '<div class="gx-day" data-day="' + dk + '">' + dayLabel(dk, today, yest, now) + '<div class="gx-tot">' + gxDayTot(byDay[dk]) + '</div></div>';
   // each day: its header, the sessions that started on it (a session past midnight stays whole under its first day)
   let h = '', last = null;
   ss.forEach((x, i) => { const dk = dayKey(x.start); if (dk !== last) { last = dk; h += dayHd(dk); } h += gxSessHtml(x, i, false); });
@@ -446,7 +448,7 @@ function gxSessHtml(x, i, full, bin) {
     const sp = gxSplit(x), away = typeof x.front === 'number' && typeof x.secs === 'number' ? x.secs - x.front : 0, nb = Array.isArray(x.gaps) ? x.gaps.length : 0;
     const wn = Math.max(0, +x.warns || 0), wl = Array.isArray(x.wl) ? x.wl.filter(w => Array.isArray(w) && w.length >= 3) : [];
     const wt = wl.length ? ' title="' + esc(wl.map(gxWarn).join(', ')) + '"' : '', wv = wn ? '<span class="gx-wv"' + wt + '>' + wn + (wn === 1 ? ' warning' : ' warnings') + '</span>' : '<span class="gx-ok">none</span>';
-    const when = hhmm(x.start) + ' to ' + (x.live ? 'now' : hhmm(x.end)) + (!x.custom && x.from - x.start > 90 ? ', tracked from ' + hhmm(x.from) : '')   /* (a session of your own says nothing more: his call 11-02) */ + (nb ? ', ' + (nb === 1 ? '1 break' : nb + ' breaks') : '');
+    const when = hhmm(x.start) + ' to ' + (x.live ? 'now' : hhmm(x.end)) + (!x.custom && x.from - x.start > 90 ? ', tracked from ' + hhmm(x.from) : '')   /* (a session of your own says nothing more) */ + (nb ? ', ' + (nb === 1 ? '1 break' : nb + ' breaks') : '');
     const len = durS(gxPlay(x)), lenT = x.live ? ' title="so far"' : !x.custom && away >= 60 ? ' title="' + durTxt(away) + ' not in front"' : '';
     const nm = '<span class="gx-gn' + (x.live ? ' lv"><span class="gx-gt">' + esc(x.game) + '</span><span class="gx-now">now playing</span>' : '">' + esc(x.game)) + '</span>';
     const lim = sp.n ? gxNbar(sp) + '<span class="gx-sub">' + sp.top[0] + ' ' + sp.top[1] + '%</span>' : '<span class="gx-sub">--</span>';
