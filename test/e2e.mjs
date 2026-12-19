@@ -13,7 +13,7 @@ const p = await connect(port);
 const errs = await p.errors();
 const { ok, done } = checks();
 const E = x => p.evaluate(x);
-const until = async (expr, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await E(expr)) return true; await p.sleep(150); } return false; };
+const until = p.until;
 const click = async sel => { const c = await p.center(sel); if (!c) throw new Error('nothing at ' + sel); await p.click(c.x, c.y); await p.sleep(220); };
 // Storage and the settings are drawers over the view in edit mode: this test opens Storage when it uses it and shuts both
 // when it works in the view (the drawers themselves are checked in e2e-layout.mjs)
@@ -26,7 +26,7 @@ ok('5 empty slots', await E('S.slots.every(s => !s)'));
 ok('no extras in HW Deck itself: no extras.js, its own title, its readings have no kind (but its own Download now and Upload now)', await E(`!EXT.loaded && !document.querySelector('script[src="extras.js"]') && document.title === "HW Deck" && READ.every(r => r.kind === null || (r.key === NETD && r.kind === "net") || (r.key === NETU && r.kind === "netup"))`));
 ok('the status is only a dot (its tooltip says demo data)', (await E('$("dot").title')).includes('Demo data') && !(await E('!!document.getElementById("stat")')), await E('$("dot").title'));
 ok('Storage draws only the rows in sight', await E('document.querySelectorAll("#vspace .vrow").length < 50 && rows.length > 300'), await E('[document.querySelectorAll("#vspace .vrow").length, rows.length]'));
-ok('the type filters wrap instead of hiding (Other and the last chip, Hidden, are visible)', await E('(() => { const cs = [...document.querySelectorAll("#chips .chip")], o = cs.find(b => b.textContent.startsWith("Other")), b = cs[cs.length - 1], s = document.querySelector(".storage").getBoundingClientRect(); return !!o && o.getBoundingClientRect().right <= s.right && b.getBoundingClientRect().right <= s.right && b.textContent.startsWith("Hidden"); })()'));   // (11-17: Hidden is always last since 11-15, F3)
+ok('the type filters wrap instead of hiding (Other and the last chip, Hidden, are visible)', await E('(() => { const cs = [...document.querySelectorAll("#chips .chip")], o = cs.find(b => b.textContent.startsWith("Other")), b = cs[cs.length - 1], s = document.querySelector(".storage").getBoundingClientRect(); return !!o && o.getBoundingClientRect().right <= s.right && b.getBoundingClientRect().right <= s.right && b.textContent.startsWith("Hidden"); })()'));   // (Hidden is always last)
 
 // ---- adding ----
 await storage(true);
@@ -50,14 +50,14 @@ const at = sel => E(`(() => { const r = document.querySelector(${JSON.stringify(
 let a = await at(`#view .dc[data-cid="${moving}"]`), b = await at(`#view .dcat[data-cat="${cat0}"] .dc`);
 await p.drag(a, { x: b.x - b.w / 2 + 6, y: b.y }); await p.sleep(300);
 ok('Tiles: a cell dragged into another category, before its first cell', await E(`S.L.cats[0].cells[0] === "${moving}"`), await E('S.L.cats.map(c => c.cells.length)'));
-// (11-10, his "after a successful drag, you simply open the menu again and then close when dragging": before, a drag
-// selected the cell but never opened its settings)
+// (after a drag the cell's settings open again, and close while dragging: before, a drag selected the cell but never
+// opened its settings)
 ok('the dragged cell stays selected and its settings come out again, no popup', await E(`sel === "${moving}" && document.querySelector(".insp").classList.contains("open") && !$("modal").classList.contains("open")`),
   await E('JSON.stringify([sel, DR.R.byPick, document.querySelector(".insp").className])'));
 a = await at(`#view .dc[data-cid="${moving}"]`);
 await p.click(a.x, a.y); await p.sleep(400);
 ok('a click on it keeps its settings out', await E(`sel === "${moving}" && document.querySelector(".insp").classList.contains("open")`));
-// (his recording 11-10: one cell's settings out, another cell dragged: the settings went and stayed away through every
+// (one cell's settings out, another cell dragged: the settings went and stayed away through every
 // later drag, the selected cell's own too)
 {
   const other = await E(`(S.L.cats[0].cells.find(id => id !== "${moving}" && document.querySelector('#view .dc[data-cid="' + id + '"]')) || '')`);
@@ -68,7 +68,7 @@ ok('a click on it keeps its settings out', await E(`sel === "${moving}" && docum
   ok('a cell that wasn\'t the selected one dragged: it is selected and the settings are out, for it', await E(`sel === "${other}" && document.querySelector(".insp").classList.contains("open") && $("inspTitle")._k === "Cell|" + nameIn("${other}")`), await state());
   await nudgeIt();
   ok('dragged again, now the selected one: its settings are still out', await E(`sel === "${other}" && document.querySelector(".insp").classList.contains("open")`), await state());
-  // (the review, 11-10: the settings out for a cell on the left half, a cell on the right half dragged: they came out
+  // (the settings out for a cell on the left half, a cell on the right half dragged: they came out
   // on the first one's side and swept across the view to the other side. They open once, from their own edge)
   const ends = JSON.parse(await E(`JSON.stringify((() => { const t = [...document.querySelectorAll('#view .tile')].map(e => { const r = e.getBoundingClientRect(); return { cid: e.dataset.cid, x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, rt: r.right, top: r.top, bot: r.bottom }; }).filter(q => q.top > 60 && q.bot < innerHeight - 20);
     return [t.filter(q => q.rt < innerWidth / 2).sort((a, b) => a.l - b.l)[0] || null, t.filter(q => q.l > innerWidth / 2 && q.l + 24 < innerWidth - 330).sort((a, b) => a.l - b.l).map(q => Object.assign(q, { x: q.l + 24 }))[0] || null]; })())`));
@@ -91,9 +91,9 @@ await p.drag({ x: a.x - a.w / 4, y: a.y }, { x: a.x + a.w / 4, y: a.y }); await 
 ok('not editing: a drag across a cell opens no popup', await E('!$("modal").classList.contains("open")'));
 await p.click(a.x, a.y); await p.sleep(500);
 ok('not editing: a click on it still opens its popup', await E('$("modal").classList.contains("open")'));
-// (11-11, his "i can't drag the window when a pop up is open": the popup's dim lies over the title bar. A press on it
+// (the window can be dragged while a popup is open: the popup's dim lies over the title bar. A press on it
 // there, the buttons and tabs aside, asks the host to move the window and how that ended: moved, the popup stays; let
-// go where it was, a click, the popup closes as his 11-04 bug asked. Over a title bar button and anywhere else on the
+// go where it was, a click, the popup closes. Over a title bar button and anywhere else on the
 // dim the press closes the popup at once, as before)
 {
   const open = async () => { if (!(await E('$("modal").classList.contains("open")'))) { const q = await at(`#view .dc[data-cid="${moving}"]`); await p.click(q.x, q.y); await p.sleep(600); } };
@@ -133,7 +133,7 @@ const placesOf = () => E(`JSON.stringify([${JSON.stringify(cat1)}, ${JSON.string
 a = await p.center(`#view .dcat[data-cat="${cat1}"] .grip`); b = await p.center(`#view .dcat[data-cat="${cat0}"]`);
 await p.drag(a, { x: b.x, y: b.y }); await p.sleep(300);
 const pl1 = await placesOf();
-ok('Tiles: a category dropped on the middle of another: the two trade places (Automatic kept when it draws that, 11-08)', JSON.stringify(pl1) === JSON.stringify([pl0[1], pl0[0]]), JSON.stringify([pl0, pl1]));
+ok('Tiles: a category dropped on the middle of another: the two trade places (Automatic kept when it draws that)', JSON.stringify(pl1) === JSON.stringify([pl0[1], pl0[0]]), JSON.stringify([pl0, pl1]));
 // "+ New category" shows up over the bottom of the view while a reading is dragged (Storage open for it)
 await storage(true);
 a = await p.centerOf('[...document.querySelectorAll("#vspace .vrow.r")][8]'); b = await E('(() => { const r = document.querySelector(".viewwrap").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom - 40 }; })()');
@@ -177,7 +177,7 @@ await setv('iY', Math.floor(v) + 50); await setv('iR', Math.floor(v) + 40);
 ok('red on the wrong side of yellow is refused', (await E('$("gErr").textContent')).includes('above yellow'), await E('$("gErr").textContent'));
 const m = Math.max(20, Math.round(Math.abs(v) * 0.2));   // made-up readings wander (a clock moves 100+ MHz a second)
 await setv('iY', Math.floor(v) - 2 * m); await setv('iR', Math.floor(v) + 2 * m);
-await E('(() => { const b = $("iMore"); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); return 1; })()'); await p.sleep(200);   // (Hold sits in the fold since 11-06)
+await E('(() => { const b = $("iMore"); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); return 1; })()'); await p.sleep(200);   // (Hold sits in the fold)
 await setv('iHold', 1);
 ok('past yellow (after the hold) the cell turns yellow', await until(`document.querySelector('#view .dc[data-cid="${k1}"]').classList.contains('yellow')`, 5000));
 await setv('iR', Math.floor(v) - m);
@@ -203,12 +203,12 @@ await p.drag(a, { x: a.x + 20, y: a.y - 25 }, 8); await p.sleep(200);
 ok('dragging a curve point moves it', await E(`JSON.stringify(S.L.cells["${fanCid}"].curve.pts[1])`) !== pt0);
 // the points go in order (by temperature, a tie by rpm) once you leave the table, not while you type; the line follows them
 const n0 = await E(`S.L.cells["${fanCid}"].curve.pts.length`);
-await E(`(() => { const ins = document.querySelectorAll('#cTab input[data-j="0"]'), last = ins[ins.length - 1]; last.focus(); last.value = '10'; last.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+await E(`(() => { const ins = document.querySelectorAll('#cTab input[data-j="0"]'), last = ins[ins.length - 1]; if (window.ctlReveal) ctlReveal(last); last.focus();   /* (3.0: the points fold open first) */ last.value = '10'; last.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
 ok('while you type in the points the rows stay where they are', await E(`S.L.cells["${fanCid}"].curve.pts[${n0 - 1}][0] === 10`));
 await E('document.activeElement.blur()'); await p.sleep(250);
 ok('leaving the table puts the points in order, the lowest temperature first', await E(`(() => { const q = S.L.cells["${fanCid}"].curve.pts; return q[0][0] === 10 && q.every((x, i) => !i || x[0] >= q[i - 1][0]) && +document.querySelector('#cTab input[data-i="0"][data-j="0"]').value === 10; })()`),
   await E(`JSON.stringify(S.L.cells["${fanCid}"].curve.pts)`));
-await E(`(() => { const c = S.L.cells["${fanCid}"]; c.curve.pts = [[50, 1200], [30, 600], [50, 400]]; saveState(); renderInsp(); const i = document.querySelector('#cTab input'); i.focus(); i.blur(); return 1; })()`); await p.sleep(250);
+await E(`(() => { const c = S.L.cells["${fanCid}"]; c.curve.pts = [[50, 1200], [30, 600], [50, 400]]; saveState(); renderInsp(); const i = document.querySelector('#cTab input'); if (window.ctlReveal) ctlReveal(i); i.focus(); i.blur(); return 1; })()`); await p.sleep(250);
 ok('a tie in temperature goes by rpm, the lower first', await E(`JSON.stringify(S.L.cells["${fanCid}"].curve.pts) === '[[30,600],[50,400],[50,1200]]'`), await E(`JSON.stringify(S.L.cells["${fanCid}"].curve.pts)`));
 ok('the line runs through the points in that order (a step up at 50)', await E(`(() => { const pl = document.querySelector('#cSvg polyline').getAttribute('points').trim().split(/\\s+/).map(s => s.split(',').map(Number)); return pl.length === 3 && pl[1][0] === pl[2][0] && pl[1][1] > pl[2][1]; })()`),
   await E(`document.querySelector('#cSvg polyline').getAttribute('points')`));
@@ -228,7 +228,7 @@ await E(`document.querySelector('#mrng button[data-r="7d"]').click()`);
 ok('7 days comes from the host', await until('bigHist && bigHist.range === "7d" && bigHist.avg.length === 1008', 3000));
 await p.key('Escape', 'Escape', 27); await p.sleep(200);
 ok('Esc closes it', await E('!$("modal").classList.contains("open")'));
-await click('#editDone'); await p.sleep(450);   // (the drawers slide out as edit mode ends, 320 ms: 11-08)
+await click('#editDone'); await p.sleep(450);   // (the drawers slide out as edit mode ends, 320 ms)
 ok('pencil off: Storage and the settings go, the view fits itself', await E('!S.edit && getComputedStyle(document.querySelector(".storage")).display === "none" && parseFloat(document.documentElement.style.fontSize) > 9'));
 await p.sleep(700);   // (the view settles first: a cell redrawn under a still pointer gets no hover until it moves)
 c = await p.center('#view .dc'); await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x, y: c.y }); await p.sleep(800);
@@ -247,18 +247,18 @@ c = await p.center('#view .dc'); await p.sleep(300);
 await press('mousePressed', c.x, c.y); await press('mouseReleased', c.x, c.y); await p.sleep(80);
 ok('(it opened)', await open());
 await press('mousePressed', c.x, c.y, 2); await press('mouseReleased', c.x, c.y, 2); await p.sleep(300);
-ok('a second press right away on the same spot (as his video: open, then click again where the cell was) closes it', !(await open()));
+ok('a second press right away on the same spot (open, then click again where the cell was) closes it', !(await open()));
 c = await p.center('#view .dc'); await p.sleep(300);
 await press('mousePressed', c.x, c.y); await E('renderView(false)'); await p.sleep(50); await press('mouseReleased', c.x, c.y); await p.sleep(200);
 ok('a cell redrawn between the press and the release still opens (a fresh window redraws while it settles)', await open() && await E('modalCid !== null'));
 await p.key('Escape', 'Escape', 27); await p.sleep(400);
 await p.shot(join(out, 'live.png'));
-await click('#editBtn');
+await click('#moreBtn'); await click('#moreMenu [data-for="editBtn"]');
 
 // ---- saves ----
 await p.key('s', 'KeyS', 83, 2); await p.sleep(500);
 ok('Ctrl+S saves into the first empty slot', await E('S.active === 0 && !!S.slots[0]') && existsSync(join(data, 'slots', 'slot1.json')));
-await click('#savesBtn');
+await click('#moreBtn'); await click('#moreMenu [data-for="savesBtn"]');
 c = await p.center('#slist .srow2[data-slot="0"] .st'); await p.dblclick(c.x, c.y); await p.sleep(150);
 await p.key('a', 'KeyA', 65, 2); await p.type('Gaming'); await p.key('Enter', 'Enter', 13); await p.sleep(300);
 ok('double-click renames a slot', await E('S.slots[0].name === "Gaming"') && JSON.parse(readFileSync(join(data, 'slots', 'slot1.json'), 'utf8')).name === 'Gaming');
@@ -271,7 +271,7 @@ await p.key('z', 'KeyZ', 90, 2); await p.sleep(300);
 ok('Ctrl+Z brings it back, slot and all', await E(`Object.keys(S.L.cells).length === ${cellsBefore} && S.active === 1 && !isDirty()`));
 await E('removeCell(S.L.cats.find(c => c.cells.length).cells[0])'); await p.sleep(200);
 ok('a change puts the dot on the save button, not on Saves', await E('$("saveDot").classList.contains("on") && !$("savesBtn").querySelector(".bdot") && /unsaved changes/.test($("qsaveBtn").title)'));
-await click('#savesBtn'); await click('#slist .srow2[data-slot="0"] [data-a="load"]');
+await click('#moreBtn'); await click('#moreMenu [data-for="savesBtn"]'); await click('#slist .srow2[data-slot="0"] [data-a="load"]');
 ok('loading over unsaved changes asks first', await E('$("cmodal").classList.contains("open")'));
 await click('#cyes'); await p.sleep(200);
 ok('then loads the slot', await E(`S.active === 0 && Object.keys(S.L.cells).length === ${cellsBefore} && !isDirty()`));

@@ -11,7 +11,7 @@ mkdirSync('test/out', { recursive: true });
 const p = await connect(port);
 const { ok, done } = checks();
 const E = x => p.evaluate(x);
-const until = async (expr, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await E(expr)) return true; await p.sleep(150); } return false; };
+const until = p.until;
 const click = async sel => { const c = await p.center(sel); if (!c) throw new Error('nothing at ' + sel); await p.click(c.x, c.y); await p.sleep(250); };
 
 ok('catalog arrives', await until('READ.length === 304 && feed.got'));
@@ -31,7 +31,7 @@ ok('a cell added now gets its past from the host straight away', await until(`se
    await E(`series(${JSON.stringify(fresh)}, 900).filter(isFinite).length`) + ' points');
 
 // slot 3: one cell with an unknown key but a known sensor name + label, one with nothing to go on
-await click('#savesBtn');
+await click('#moreBtn'); await click('#moreMenu [data-for="savesBtn"]');
 await click('#slist .srow2[data-slot="2"] [data-a="load"]');
 if (await E('$("cmodal").classList.contains("open")')) await click('#cyes');
 ok('slot 3 loads', await E('S.active === 2 && S.L.cats[0].name === "Imported"'));
@@ -42,7 +42,7 @@ ok('Re-link filters Storage to the label', await E('!$("relinkBar").hidden && $(
 await E('(() => { const e = $("q"); e.value = ""; e.dispatchEvent(new Event("input")); })()'); await p.sleep(150);
 await click('#vspace .vrow.r .add.link');
 ok('picking a reading re-links the cell', await E('BYKEY.has(S.L.cells.m2.key) && !document.querySelector("#view .dc.missing")'), await E('S.L.cells.m2.key'));
-// readings that come and go (his pick E, 11-08): a reading HWiNFO drops while its sensor stays (the battery's time left
+// readings that come and go: a reading HWiNFO drops while its sensor stays (the battery's time left
 // while plugged in) is a pause: "not available now" outside edit mode, the note only in edit mode, no Re-link; one the
 // history has had no value for in 7 days counts as gone and gets Re-link back
 const pz = await E(`(() => { endRelink(true); const key = READ.find(r => !/^(hwdeck|x)\\./.test(r.key)).key.split('/')[0] + '/ffff0001'; mutate(() => { S.L.cells.pz = { key, name: 'Time left', graph: true }; S.L.cats[0].cells.push('pz'); }); setEdit(false); return key; })()`);

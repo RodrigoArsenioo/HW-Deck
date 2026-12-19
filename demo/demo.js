@@ -31,6 +31,7 @@
     if (hash(91, day) < 0.25) return null;
     return { from: 19 + Math.floor(hash(92, day) * 4) * 0.5, len: 1.4 + hash(93, day) * 2.4 };
   }
+  const eveningGame = day => GAMES[1 + Math.floor(hash(94, day) * 4)];   // (the game a day's evening plays)
   function gameAt(t) {
     if (t >= RECENT) {
       const k = Math.floor((t - FIRST) / CYCLE), s = FIRST + k * CYCLE, o = t - s;
@@ -39,19 +40,19 @@
     const day = Math.floor((t + tzOff) / 86400), ev = eveningOf(day); if (!ev) return null;
     const into = (t + tzOff) - day * 86400 - ev.from * 3600; if (into < 0 || into > ev.len * 3600) return null;
     const blk = Math.floor(into / 3000), off = into - blk * 3000; if (off >= 2640) return null;
-    return { start: t - off, k: day * 10 + blk, name: GAMES[1 + Math.floor(hash(94, day) * 4)] };
+    return { start: t - off, k: day * 10 + blk, name: eveningGame(day) };
   }
 
   // ---- sessions, as the app makes them: the same game started again within Settings' Same game again (30 minutes
   // unless set, 0 never) goes on with its session, its breaks kept apart ----
-  const mergeS = () => { const v = load('gameMerge'); return (Number.isFinite(v) ? Math.max(0, Math.min(240, v)) : 30) * 60; };
+  const mergeS = () => { const v = load('gameMerge'); return (Number.isFinite(v) ? clamp(v, 0, 240) : 30) * 60; };
   // every run that overlaps [a, b], oldest first, as gameAt plays them: the evening blocks (each ending at its midnight,
   // where gameAt goes on to the next day, and at RECENT), then the recent pairs
   function runsIn(a, b) {
     const out = [];
     for (let day = Math.floor((a + tzOff) / 86400) - 1; day <= Math.floor((b + tzOff) / 86400); day++) {
       const ev = eveningOf(day); if (!ev) continue;
-      const t0 = day * 86400 - tzOff + ev.from * 3600, mid = (day + 1) * 86400 - tzOff, name = GAMES[1 + Math.floor(hash(94, day) * 4)];
+      const t0 = day * 86400 - tzOff + ev.from * 3600, mid = (day + 1) * 86400 - tzOff, name = eveningGame(day);
       for (let n = 0; n * 3000 < ev.len * 3600; n++) {
         const st = Math.round(t0 + n * 3000), en = Math.round(Math.min(st + 2640, t0 + Math.floor(ev.len * 3600) + 1, mid, RECENT));   // (gameAt plays its last second too)
         if (en > st && en > a && st <= b) out.push({ start: st, end: en, name });
@@ -122,13 +123,12 @@
   const ram = t => { const c = core(t); return c.g ? 23800 + 900 * smooth(31, t, 70) : 15200 + 700 * smooth(31, t, 120); };
   const io = (seed, t) => { const b = smooth(seed, t, 9); return b > 0.8 ? (b - 0.8) * 5 * (300 + 2400 * hash(seed, Math.floor(t / 9))) : 0.4 * hash(seed + 1, t); };
   // (the internet's speed test in the demo: on, with made-up results; Test now plays a made-up test of about 15 s)
-  const NOW0 = Math.floor(Date.now() / 1000);
-  const NET = { on: true, every: 8, link: 'Ethernet, connected at 1 Gbit/s', last: { d: 938, u: 412, ping: 9, at: NOW0 - 4 * 3600 - 23 * 60 }, run: null,
-    tests: [[NOW0 - 4 * 3600 - 23 * 60, '938 down, 412 up, 9 ms, Frankfurt'], [NOW0 - 12 * 3600 - 23 * 60, '941 down, 409 up, 8 ms, Frankfurt'], [NOW0 - 20 * 3600 - 23 * 60 + 1800, '936 down, 411 up, 9 ms, Frankfurt'], [NOW0 - 20 * 3600 - 23 * 60, 'skipped, game running']] };
+  const NET = { on: true, every: 8, link: 'Ethernet, connected at 1 Gbit/s', last: { d: 938, u: 412, ping: 9, at: T0 - 4 * 3600 - 23 * 60 }, run: null,
+    tests: [[T0 - 4 * 3600 - 23 * 60, '938 down, 412 up, 9 ms, Frankfurt'], [T0 - 12 * 3600 - 23 * 60, '941 down, 409 up, 8 ms, Frankfurt'], [T0 - 20 * 3600 - 23 * 60 + 1800, '936 down, 411 up, 9 ms, Frankfurt'], [T0 - 20 * 3600 - 23 * 60, 'skipped, game running']] };
   function netState() {
     const o = { on: NET.on, link: NET.link, every: NET.every, tests: NET.tests.slice(0, 12) };
     if (NET.last) o.last = NET.last;
-    if (NET.on && NET.every > 0) o.next = (NET.last ? NET.last.at : NOW0) + NET.every * 3600;
+    if (NET.on && NET.every > 0) o.next = (NET.last ? NET.last.at : T0) + NET.every * 3600;
     if (NET.run) {
       const T = (Date.now() - NET.run.t0) / 1000, p = T < 1 ? 'ping' : T < 8.5 ? 'down' : 'up';
       if (T >= 16) { const d = 905 + Math.round(Math.random() * 30), u = 398 + Math.round(Math.random() * 18); NET.last = { d, u, ping: 8, at: NET.run.at }; NET.tests.unshift([NET.run.at, d + ' down, ' + u + ' up, 8 ms, Frankfurt']); NET.run = null; return netState(); }
@@ -267,12 +267,14 @@
   function report(s) {
     const mins = Math.ceil((s.end - s.start) / 60), tf = [], tl = [], tc = []; let tb = '', g = 0, c = 0, f = 0, fs = 0, fn = 0, ls = 0, fr = 0;
     const acc = {};   // name: [sum, n, max]
+    const bump = (o, k, v) => { const a = o[k] || (o[k] = [0, 0, -1e9]); a[0] += v; a[1]++; a[2] = Math.max(a[2], v); };   // (one more sample into o[k])
     const brk = t => !!s.gaps && s.gaps.some(q => t >= q[0] && t < q[1]);   // (a merged session's break: no samples, as the app's)
-    const want = [['GPU temp', '°C', t => gpuT(t), 80, 88, 1], ['GPU hotspot', '°C', t => val(BYKEY.get(key(1, 'GPU Hot Spot Temperature')), t), 92, 100, 1],
-      ['GPU memory', '°C', t => val(BYKEY.get(key(1, 'GPU Memory Junction Temperature')), t), 95, 105, 1], ['GPU power', 'W', t => val(BYKEY.get(key(1, 'GPU Power')), t), null, null, 1],
-      ['GPU usage', '%', t => core(t).gpu, null, null, 1], ['CPU temp', '°C', cpuT, 85, 95, 1], ['CPU power', 'W', t => val(BYKEY.get(key(0, 'CPU Package Power')), t), null, null, 1],
+    const rd = (s, label) => t => val(BYKEY.get(key(s, label)), t);   // (a made-up reading by its sensor and label)
+    const want = [['GPU temp', '°C', t => gpuT(t), 80, 88, 1], ['GPU hotspot', '°C', rd(1, 'GPU Hot Spot Temperature'), 92, 100, 1],
+      ['GPU memory', '°C', rd(1, 'GPU Memory Junction Temperature'), 95, 105, 1], ['GPU power', 'W', rd(1, 'GPU Power'), null, null, 1],
+      ['GPU usage', '%', t => core(t).gpu, null, null, 1], ['CPU temp', '°C', cpuT, 85, 95, 1], ['CPU power', 'W', rd(0, 'CPU Package Power'), null, null, 1],
       ['CPU usage', '%', t => core(t).cpu, null, null, 1], ['VRAM', 'MB', vram, null, null, 1, VRAM], ['RAM', 'MB', ram, null, null, 1, RAM],
-      ['Samsung 990 PRO', '°C', t => val(BYKEY.get(key(3, 'Drive Temperature')), t), 65, 70, 0], ['WD SN850X', '°C', t => val(BYKEY.get(key(4, 'Drive Temperature')), t), 65, 70, 0]];
+      ['Samsung 990 PRO', '°C', rd(3, 'Drive Temperature'), 65, 70, 0], ['WD SN850X', '°C', rd(4, 'Drive Temperature'), 65, 70, 0]];
     for (let m = 0; m < mins; m++) {
       let mg = 0, mc = 0, mf = 0, ff = 0, fl = 0, n = 0, nf = 0;
       for (let q = 0; q < 60; q += 10) {
@@ -282,7 +284,7 @@
         if (call === 1) mg += 10; else if (call === 2) mc += 10; else if (call === 3) mf += 10;
         if (k.fps != null) { ff += k.fps; fl += k.low; nf++; }
         if (k.g) fr += 10;
-        if (!brk(t)) for (const w of want) { const v = w[2](t), a = acc[w[0]] || (acc[w[0]] = [0, 0, -1e9]); a[0] += v; a[1]++; a[2] = Math.max(a[2], v); }
+        if (!brk(t)) for (const w of want) bump(acc, w[0], w[2](t));
       }
       if (!n) break;
       g += mg; c += mc; f += mf; fs += ff; ls += fl; fn += nf;
@@ -292,7 +294,7 @@
     // the readings the session details were set up with (Customize), by key
     const st = load('state') || DEMO_STATE, gs = st && st.L && st.L.games && Array.isArray(st.L.games.secs) ? st.L.games.secs : [];
     const tk = [...new Set(gs.flatMap(x => Array.isArray(x.cells) ? x.cells.map(c => c && c.key).filter(k => typeof k === 'string' && BYKEY.has(k)) : []))], ta = {};
-    for (let t = s.start; t < s.end; t += 60) if (!brk(t)) for (const k of tk) { const v = val(BYKEY.get(k), t); if (v == null) continue; const a = ta[k] || (ta[k] = [0, 0, -1e9]); a[0] += v; a[1]++; a[2] = Math.max(a[2], v); }
+    for (let t = s.start; t < s.end; t += 60) if (!brk(t)) for (const k of tk) { const v = val(BYKEY.get(k), t); if (v == null) continue; bump(ta, k, v); }
     const warn = !s.custom && s.start <= HOT_AT && HOT_AT < s.end && !brk(HOT_AT);   // (the session the warning was in)
     const items = want.filter(w => acc[w[0]]).map(w => { const a = acc[w[0]]; return [w[0], w[1], Math.round(a[0] / a[1] * 10) / 10, warn && w[0] === 'CPU temp' ? 86.1 : Math.round(a[2] * 10) / 10, w[3], w[4], w[5], w[6] || null, 0]; })
       .concat(tk.filter(k => ta[k]).map(k => { const r = BYKEY.get(k), a = ta[k]; return [r.label, r.unit, Math.round(a[0] / a[1] * 10) / 10, Math.round(a[2] * 10) / 10, null, null, 0, null, 0, k]; }));
@@ -319,6 +321,7 @@
 
   // ---- the long history a popup asks for: 1 h to 24 h as minutes, 7 days as 10-minute blocks, 30 days, 90 days and
   // All (here 120 days) as hours, as the app keeps them ----
+  const samplesSoFar = (b, step, q) => { let n = 0; for (let j = 0; j < q; j++) if (b + Math.floor((j + 0.5) * step / q) <= nowS()) n++; return n; };   // (the samples of the block so far)
   function hist(k, range) {
     const week = range === '7d', hours = range === '30d' || range === '90d' || range === 'all';
     const step = hours ? 3600 : week ? 600 : 60, n = hours ? (range === '30d' ? 720 : range === '90d' ? 2160 : 2880) : week ? 1008 : range === '1h' ? 60 : range === '6h' ? 360 : range === '12h' ? 720 : 1440;
@@ -330,7 +333,7 @@
         const v = r ? val(r, t) : null; if (v != null) { s += v; c++; m = Math.max(m, v); }
         const call = core(t).call; if (call === 1) cg++; else if (call === 2) cc++; else if (call === 3) cf++;
       }
-      const seen = Math.max(1, j0(b, step, q));
+      const seen = Math.max(1, samplesSoFar(b, step, q));
       avg.push(c ? Math.round(s / c * 1000) / 1000 : null); max.push(c ? m : null);
       sg.push(cg / seen); sc.push(cc / seen); sf.push(cf / seen);
     }
@@ -338,7 +341,6 @@
     if (k === 'hwdeck.0/bneck') Object.assign(h, { sg, sc, sf });
     return h;
   }
-  const j0 = (b, step, q) => { let n = 0; for (let j = 0; j < q; j++) if (b + Math.floor((j + 0.5) * step / q) <= nowS()) n++; return n; };   // (the samples of the block so far)
 
   // ---- the host: what the app answers, here ----
   const listeners = [];
@@ -415,7 +417,7 @@
       case 'games:bin': post({ t: 'gamesBin', log: '' }); break;
       case 'alerts:bin': post({ t: 'alertsBin', log: '' }); break;
       case 'log:move': post({ t: 'toast', text: IN_APP, ms: 4000, moved: 0 }); if (m.log === 'games') post({ t: 'games', log: gamesLog() }); else post({ t: 'alerts', log: load('alertsCleared') ? '' : alertsLog }); break;
-      case 'log:purge': post({ t: 'toast', text: IN_APP, ms: 4000 }); post({ t: m.log === 'games' ? 'gamesBin' : 'alertsBin', log: '' }); break;
+      case 'log:purge': toast(IN_APP); post({ t: m.log === 'games' ? 'gamesBin' : 'alertsBin', log: '' }); break;
       case 'games:clear': clears.push(nowS()); keep('gamesCleared', clears.slice(-20)); keep('own', []); post({ t: 'games', log: '' }); break;
       case 'rec': {   // your own sessions, recorded from the made-up readings
         const rec = load('rec') || [], at = rec.findIndex(x => x[0] === m.start), t = nowS();
@@ -438,13 +440,13 @@
       }
       case 'gameMerge': {   // (Same game again: here every made-up session is grouped by it again; the app keeps the ones it wrote)
         const v = Math.round(Number(m.min));
-        if (Number.isFinite(v)) keep('gameMerge', Math.max(0, Math.min(240, v)));
+        if (Number.isFinite(v)) keep('gameMerge', clamp(v, 0, 240));
         post(settingsMsg());
         if (liveOn) { post({ t: 'gameNow', s: liveLine(nowS()) }); post({ t: 'games', log: gamesLog() }); }
         break;
       }
       case 'keep': {
-        const d = x => { const v = Math.round(+x); return Number.isFinite(v) ? Math.max(0, Math.min(3650, v)) : 30; };   // (0: forever)
+        const d = x => { const v = Math.round(+x); return Number.isFinite(v) ? clamp(v, 0, 3650) : 30; };   // (0: forever)
         if (m.games != null) keep('gameDays', d(m.games)); if (m.warns != null) keep('warnDays', d(m.warns));
         post(settingsMsg()); post({ t: 'games', log: gamesLog() });
         break;
@@ -466,7 +468,7 @@
       case 'autostart': case 'keepSharing': case 'gameFps': toast(IN_APP); post(settingsMsg()); break;
       case 'updates': case 'openData': case 'restartHwinfo': toast(IN_APP); break;
       case 'netTest': NET.on = !!m.on; break;   // (the speed test's switch: in the tab only)
-      case 'net': if (m.do === 'test' && NET.on && !NET.run) NET.run = { t0: Date.now(), at: Math.floor(Date.now() / 1000) }; else if (m.every != null) NET.every = +m.every; break;   // (a made-up test, nothing is sent)
+      case 'net': if (m.do === 'test' && NET.on && !NET.run) NET.run = { t0: Date.now(), at: nowS() }; else if (m.every != null) NET.every = +m.every; break;   // (a made-up test, nothing is sent)
       default: break;   // win, drag: there is no window to move here
     }
   }
@@ -475,7 +477,7 @@
 
   // ---- around the page: the window buttons go, a bar at the bottom says what this is ----
   const css = document.createElement('style');
-  css.textContent = '#wmin, #wmax, #wclose, .winbtns, #rstBtn { display: none !important; }\n' +   // (no window, no HWiNFO to restart)
+  css.textContent = '#wmin, #wmax, #wclose, .winbtns, #rstBtn, #moreMenu [data-for="rstBtn"], #moreMenu i[role=separator] { display: none !important; }\n' +   // (no window, no HWiNFO to restart)
     '@media (max-width: 520px) { .tbar { gap: 2px !important; padding-left: 10px !important; } .tbar .name { display: none !important; } #screens button { padding-left: 8px !important; padding-right: 8px !important; } }\n' +
     'body[style*="resize"] { cursor: auto !important; }\n' +   // (the page's window edges mean nothing here)
     'html.demo .app { height: calc(100% - 38px); }\n' +

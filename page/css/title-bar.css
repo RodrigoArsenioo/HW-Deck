@@ -93,3 +93,15 @@ nav#screens .ind { left: 0; }
 .linkbtn { background: none; border: 0; color: var(--edit); font-size: 12px; cursor: pointer; padding: 0; }
 .linkbtn:hover { text-decoration: underline; }
 
+/* the bar's rarer buttons, kept for their handlers and state, open from the "..." menu (title-bar.js) */
+.tbar .tbx { display: none; }
+/* the "..." menu: the Saves menu's box (.smenu), each item with its button's icon */
+.smenu.tmenu { position: fixed; z-index: 140; min-width: 196px; display: flex; flex-direction: column; gap: 2px; }
+.smenu.tmenu[hidden] { display: none; }
+.smenu.tmenu button { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 7px 10px; border-radius: 7px; }
+.smenu.tmenu button:focus-visible { background: var(--g26, #262626); outline: none; }
+.smenu.tmenu svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: #8a8a8a; }
+.smenu.tmenu kbd { margin-left: auto; padding-left: 16px; font: inherit; font-size: 11.5px; color: var(--dim); }
+.smenu.tmenu button.off { color: #5c5c5c; cursor: default; } .smenu.tmenu button.off:hover { background: none; }
+.smenu.tmenu i { height: 1px; background: var(--line); margin: 3px 6px; }
+.ib#moreBtn.open { color: var(--hi); background: var(--g26, #262626); }

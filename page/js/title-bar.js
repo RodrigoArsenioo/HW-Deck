@@ -109,3 +109,39 @@ function titleFit() {
   bar.classList.remove('e1', 'e2', 'e3', 'e4', 'e5', 'tbt', 'tbi');   // (older step classes: none left on it)
   tbSolve(bar, tt, sig, bw, smooth, ed);
 }
+// ---------- the "..." menu: the title bar keeps the everyday buttons; Edit layout, Save, Saves, Customize and Restart
+// HWiNFO open from here (Edit layout not while editing: the edit bar's Done leaves it). Their own buttons stay in the
+// bar, hidden (.tbx), so each keeps its handler, its tip and its state: a menu item presses its button. The dot on "..." is Save's (unsaved changes, undo.js)
+const tmenu = document.createElement('div'); tmenu.className = 'smenu tmenu'; tmenu.id = 'moreMenu'; tmenu.setAttribute('role', 'menu'); tmenu.hidden = true;
+document.body.appendChild(tmenu);
+const TM_ITEMS = [['editBtn', 'Edit layout', 'E'], ['qsaveBtn', 'Save', 'Ctrl+S'], ['savesBtn', 'Saves'], ['czBtn', 'Customize'], null, ['rstBtn', 'Restart HWiNFO']];
+function tmenuOpen() {
+  const b = $('moreBtn'), r = b.getBoundingClientRect();
+  tmenu.innerHTML = TM_ITEMS.filter(it => !(it && it[0] === 'editBtn' && S.edit)).map(it => {
+    if (!it) return '<i role="separator"></i>';
+    const src = $(it[0]), ic = src && src.querySelector('svg') ? src.querySelector('svg').outerHTML : '';
+    const dis = src && src.disabled, tip = dis && src.title ? ' data-tip="' + esc(src.title) + '"' : '';
+    return '<button role="menuitem" data-for="' + it[0] + '"' + (dis ? ' aria-disabled="true" class="off"' : '') + tip + '>' + ic + '<span>' + it[1] + '</span>' + (it[2] ? '<kbd>' + it[2] + '</kbd>' : '') + '</button>';
+  }).join('');
+  tmenu.hidden = false; b.classList.add('open'); b.setAttribute('aria-expanded', 'true');
+  const w = tmenu.offsetWidth; tmenu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; tmenu.style.top = (r.bottom + 6) + 'px';
+  if (motionMode() !== 'off') tmenu.animate([{ opacity: 0, translate: '0 -4px' }, { opacity: 1, translate: '0 0' }], { duration: 140, easing: EASE });
+}
+function tmenuClose(focusBtn) {
+  if (tmenu.hidden) return;
+  tmenu.hidden = true; const b = $('moreBtn'); b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus();
+}
+$('moreBtn').onclick = e => { e.stopPropagation(); if (tmenu.hidden) { tmenuOpen(); if (e.detail === 0) { const f = tmenu.querySelector('button:not(.off)'); if (f) f.focus(); } } else tmenuClose(); };
+tmenu.addEventListener('click', e => {
+  const it = e.target.closest('button[data-for]'); if (!it || it.classList.contains('off')) return;
+  tmenuClose(true); const src = $(it.dataset.for); if (src && !src.disabled) src.click();   // (the focus on "..." first: a popup opened from it gives it back there)
+});
+document.addEventListener('pointerdown', e => { if (!tmenu.hidden && !tmenu.contains(e.target) && !e.target.closest('#moreBtn')) tmenuClose(); }, true);
+tmenu.addEventListener('keydown', e => {
+  const its = [...tmenu.querySelectorAll('button:not(.off)')], i = its.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tmenuClose(true); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = its.length; if (n) its[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n].focus(); }
+  else if (e.key === 'Tab') tmenuClose();
+});
+addEventListener('resize', () => tmenuClose());
+addEventListener('blur', () => tmenuClose());

@@ -82,19 +82,20 @@ try {
   await E('document.getElementById("demoReset").click()'); await sleep(300); await until('feed.got && S.L.cats.length > 0', 8000);
   ok('Reset demo brings the demo layout back', await E('S.L.cats[0].name === "GPU" && !S.edit && !sessionStorage.getItem("hwdeck-demo:state")'));
 
-  // round 2's fix 6 (11-07 audit): Saves, Settings, Sessions and Warning history take the focus, Escape gives it back
+  // Saves, Settings, Sessions and Warning history take the focus, Escape gives it back
   await E('(setEdit(false), 1)').catch(() => {}); await sleep(300);
   for (const [btn, mod] of [['savesBtn', 'smodal'], ['setBtn', 'setmodal'], ['gamesBtn', 'gmodal'], ['logBtn', 'wmodal']]) {
-    await E(`($('${btn}').focus(), $('${btn}').click(), 1)`); await sleep(600);
+    const opener = btn === 'savesBtn' ? 'moreBtn' : btn;   // (3.0: Saves opens from the title bar's "..." menu)
+    await E(`($('${opener}').focus(), $('${btn}').click(), 1)`); await sleep(600);
     const inside = await E(`$('${mod}').classList.contains('open') && $('${mod}').contains(document.activeElement)`);
     await p.key('Escape', 'Escape', 27); await sleep(600);
     const back = await E(`[$('${mod}').classList.contains('open'), document.activeElement && document.activeElement.id]`);
-    ok(btn + ': its popup takes the focus, Escape closes it and gives the focus back', inside && !back[0] && back[1] === btn, [inside, back]);
+    ok(btn + ': its popup takes the focus, Escape closes it and gives the focus back', inside && !back[0] && back[1] === opener, [inside, back]);
   }
-  // the popup's grow (2.4.5 the morph, his pick 11-09; since 11-10 without the cell's copy on top): a cell's popup grows
+  // the popup's grow (without the cell's copy on top): a cell's popup grows
   // out of the cell and goes back into it. Turned around mid-way (closed while it grows, another cell or the same one
   // clicked while it closes, what opened it gone) it leaves no piece behind, a press on its box reaches the card, and
-  // it opens clean after (the fresh review's findings, 11-09)
+  // it opens clean after
   {
     const click = async (x, y) => { await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 }); await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 }); };
     await E(`(() => { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); S.motion = 'full'; if (typeof applyMotion === 'function') applyMotion(); window.__prev = showPrev; showPrev = function () {};
@@ -112,7 +113,7 @@ try {
     ok('popup morph: open, the card as the page draws it, no pieces left', s.open && clean(s) && s.tf === 'none' && s.op === '1' && s.kid === '1' && s.src === A[2], JSON.stringify(s));
     let x = await closeBtn(); await click(x[0], x[1]); s = await settle();
     ok('popup morph: closed, hidden, no pieces left', !s.open && !s.zout && !s.inert && clean(s) && s.vis === 'hidden', JSON.stringify(s));
-    // (11-10, his "i can almost see the small cell in the big pop up window": no picture of the cell rides on the box any
+    // (the small cell must not show through the growing popup: no picture of the cell rides on the box any
     // more. The box is empty while it grows, the content comes in at the end, and on the way home it goes first)
     await click(A[0], A[1]); await sleep(40);
     const emp = JSON.parse(await E(`JSON.stringify((() => { const m = document.getElementById('modal'), c = m.querySelector(':scope > .mcard'), as = m.getAnimations({ subtree: true });

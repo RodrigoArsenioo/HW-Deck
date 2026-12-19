@@ -1,4 +1,4 @@
-// The bins (11-02): Sessions and Warning history each pick rows (Select) and move them to their bin, the log's .bak, or
+// The bins: Sessions and Warning history each pick rows (Select) and move them to their bin, the log's .bak, or
 // bring them back from it (the Bin icon), exactly the lines they were, in time order; undo and redo take a move back
 // and forth. What can't be picked: the session in progress, a warning still going on, and in the bin a row older than
 // the days you keep (back in the log the next trim would set it aside again, and it wouldn't show: the host holds it
@@ -18,7 +18,7 @@ const p = await connect(port);
 const errs = await p.errors();
 const { ok, done } = checks();
 const E = x => p.evaluate(x);
-const until = async (expr, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await E(expr)) return true; await p.sleep(150); } return false; };
+const until = p.until;
 const text = f => existsSync(join(data, f)) ? readFileSync(join(data, f), 'utf8') : '';
 const lines = f => text(f).split(/\r?\n/).filter(l => l.trim());
 const untilFile = async (test, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (test()) return true; await p.sleep(200); } return false; };
@@ -29,7 +29,7 @@ const pickRow = async (list, name, n = 0) => { const c = await p.centerOf(row(li
 const names = list => E(`[...document.querySelectorAll('${list} .gx-sess .gx-gn')].map(x => x.textContent)`);
 const bar = id => E(`$(${JSON.stringify(id)}).textContent`);
 const toastTxt = () => E('$("toastTxt").textContent');
-// a bin row's Delete permanently button (11-03), clicked
+// a bin row's Delete permanently button, clicked
 const purgeOf = (list, name, n = 0) => row(list, name, n) + ".querySelector('.gx-purge')";
 const clickPurge = async (list, name, n = 0) => { const c = await p.centerOf(purgeOf(list, name, n)); if (!c) throw new Error('no Delete permanently on ' + name); await p.click(c.x, c.y); await p.sleep(350); };
 const untilNot = async (fn, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (!(await fn())) return true; await p.sleep(200); } return false; };
@@ -103,7 +103,7 @@ await click('#gbar [data-pk="restore"]');
 ok('Restore: back in the log in time order, the old ones still in the bin', await untilFile(() => { const l = lines('games.log'); return l.length === 3 && l[0] === G.a1 && l[2] === G.b1; }) && /Old A/.test(text('games.log.bak')) && !text('games.log.bak').includes(G.a1), text('games.log'));
 ok('the bin list follows: the old two', await until('document.querySelectorAll("#glist .gx-sess").length === 2', 4000));
 
-// ---- Delete permanently (11-03, his "a button in each row to delete permanently, like it was before"): on every bin row,
+// ---- Delete permanently, a button in each row: on every bin row,
 // the old ones too; it asks first, picks nothing, takes exactly that line out of the bin, has no undo ----
 ok('every bin row has its Delete permanently, the old ones at full strength', await E('(() => { const s = [...document.querySelectorAll("#glist .gx-sess")]; return s.length === 2 && s.every(x => !!x.querySelector(".gx-row > .gx-purge") && getComputedStyle(x).opacity === "1"); })()'));
 ok('it sits right of the last column, which lines up with its title', await E('(() => { const r = document.querySelector("#glist .gx-sess .gx-row"), st = r.querySelector(".gx-st").getBoundingClientRect(), b = r.querySelector(".gx-purge").getBoundingClientRect(), h = document.querySelector("#glist .gx-cols").lastElementChild.getBoundingClientRect(); return b.left >= st.right && b.right <= r.getBoundingClientRect().right && Math.abs(h.right - st.right) < 1.5; })()'),
@@ -169,7 +169,7 @@ ok('Ctrl+Z takes the Restore back: in the bin again', await untilFile(() => !/CP
 await p.key('y', 'KeyY', 89, 2);
 ok('Ctrl+Y: back in the log', await untilFile(() => text('alerts.log').includes(A.v2) && text('alerts.log').includes(A.c1)), text('alerts.log'));
 // a crossing a mark ended (the app's exit), set aside with its mark (Keep and Clear move whole stretches of the log): it
-// comes back with the mark, ended where it was, not running on to a later one (11-02: his real bin had 251 such marks)
+// comes back with the mark, ended where it was, not running on to a later one (a real bin can hold hundreds of such marks)
 const L1 = M(300) + '  YELLOW  Lag: 1 (over its line)', LX = M(299) + '  MARK    app exit', L2 = M(200) + '  YELLOW  Lag: 2 (over its line)', L3 = M(199) + '  OK      Lag: back to normal (peak 2)';
 writeFileSync(join(data, 'alerts.log.bak'), text('alerts.log.bak') + [L1, LX, L2, L3].join('\r\n') + '\r\n');
 await click('#wbar [data-pk="back"]');
@@ -233,7 +233,7 @@ await click('#undoE');
 ok('its undo takes the change back, its redo on', await E('S.L.cats[0].name') === name0 && await E('!$("redoE").disabled'));
 await click('#redoE');
 ok('its redo brings it again', await E('S.L.cats[0].name === "Renamed"'));
-await click('#qsaveBtn');
+await click('#moreBtn'); await click('#moreMenu [data-for="qsaveBtn"]');
 ok('quick save, no slot yet: into the first free one, nothing unsaved', await until('S.active === 0 && !!S.slots[0] && !isDirty()', 3000) && await untilFile(() => existsSync(join(data, 'slots', 'slot1.json'))), await E('[S.active, isDirty()]'));
 await E('setEdit(false)'); await p.sleep(300);
 

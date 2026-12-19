@@ -1,11 +1,11 @@
-// The look (Settings > Look, 11-02; the themes 11-05): a theme to start from (Classic, OLED: true black with the cells
+// The look (Settings > Look): a theme to start from (Classic, OLED: true black with the cells
 // as lines only, Soft, and five with colour), the background (a base, a fade on any edge or corner), the cells (fill,
 // opacity, outline, corners) and the colour (Mono, Accent, Spectrum; Match from the background), switched live, saved,
 // kept after a reload; a look saved before the themes opens as its theme. Accent's colour is yours (a
 // swatch or any colour); Spectrum gives each category its part's colour (a mix stays grey) or yours (kept with the
 // layout, undone like any change, Auto takes it back), on its name, icons and graphs, in all three views; a warning
 // still shows through every look. Also: Tab walks nothing, no focus rings, and every hover text is the page's own tip
-// (no title left for Windows to show). The colours (11-09, no fold): a row of chips, the accent's then each category's,
+// (no title left for Windows to show). The colours (no fold): a row of chips, the accent's then each category's,
 // each opening 24 tones under it, a hex field and the full picker, Auto for a category; under Spectrum the palettes as
 // cards above them. On Starter's layout (loaded here), a fresh folder:
 //   set WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9238
@@ -21,7 +21,7 @@ let p = await connect(port);
 let errs = await p.errors();
 const { ok, done } = checks();
 const ev = x => p.evaluate(x);
-const until = async (expr, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(expr)) return true; await p.sleep(150); } return false; };
+const until = (x, ms) => p.until(x, ms);
 const BOM = String.fromCharCode(0xfeff);
 const state = () => { try { const t = readFileSync(join(data, 'state.json'), 'utf8'); return JSON.parse(t.startsWith(BOM) ? t.slice(1) : t); } catch (e) { return null; } };
 const click = async sel => { const c = await p.center(sel); if (!c) return false; await p.click(c.x, c.y); await p.sleep(350); return true; };
@@ -51,10 +51,10 @@ const ccOf = i => ev(`(() => { const c = S.L.cats[${i}], e = c && document.query
 const graphsIn = `S.L.cats.map((c, i) => [...document.querySelectorAll('#view .dcat[data-cat="' + c.id + '"] canvas')].map(cv => graphs.get(cv)).filter(G => G && G.col).map(G => G.col))`;
 const graphsOf = (i, col) => until(`(${graphsIn})[${i}].length === 0 || (${graphsIn})[${i}].some(x => x === ${JSON.stringify(col)})`, 4000);
 // a colour's chip in Colours (the accent's: 'acc', a category's: its id), its colour, and its tones opened
-const chip = k => 'document.querySelector(' + JSON.stringify(k === 'acc' ? '#setbody .lk-acc' : ['base', 'cell', 'fade'].includes(k) ? '#setbody .lk-chip[data-k="' + k + '"]' : '#setbody .lk-hx[data-k="' + k + '"]') + ')';   // (11-09: the accent's box, a category's swatch on its row)
+const chip = k => 'document.querySelector(' + JSON.stringify(k === 'acc' ? '#setbody .lk-acc' : ['base', 'cell', 'fade'].includes(k) ? '#setbody .lk-chip[data-k="' + k + '"]' : '#setbody .lk-hx[data-k="' + k + '"]') + ')';   // (the accent's box, a category's swatch on its row)
 const chipC = k => ev('(() => { const c = ' + chip(k) + ', i = c && (c.classList.contains("lk-chip") ? c : c.querySelector("i")); return i ? i.style.getPropertyValue("--c") : null; })()');
 const openChip = async k => { await clickAt(chip(k)); return until('!!document.querySelector("#setbody .lk-pop")', 2000); };
-const tonesIn = 'document.querySelectorAll("#setbody .lk-pop .lk-g:not(.lk-svg):not(.lk-rec) button")';   // (the tones: not the saved and the recent colours' rows under them, 11-13)
+const tonesIn = 'document.querySelectorAll("#setbody .lk-pop .lk-g:not(.lk-svg):not(.lk-rec) button")';   // (the tones: not the saved and the recent colours' rows under them)
 const ccList = 'S.L.cats.map(c => { const e = document.querySelector(\'#view .dcat[data-cat="\' + c.id + \'"]\'); return e ? e.style.getPropertyValue("--cc") : "?"; }).join()';
 const clickAt = async expr => { const c = await p.centerOf(expr); if (!c) return false; await p.click(c.x, c.y); await p.sleep(350); return true; };
 
@@ -65,7 +65,7 @@ ok('a new view: Classic, Mono, nothing saved for it', await look() === 'classic/
 const r0 = parseFloat(await css('#view .tile', 'borderTopLeftRadius'));
 
 // ---- Settings: Look, its rows ----
-await click('#czBtn');
+await click('#moreBtn'); await click('#moreMenu [data-for="czBtn"]');
 ok('Settings has Look: Theme (every one there is, Classic on), Background and Cells folded, Colour (Mono, Accent, Spectrum), no Cards', await ev('[...document.querySelectorAll("#setbody .lk-t[data-lk=theme] .lk-tn")].map(b => b.textContent).sort().join() === Object.values(THEME_PRESETS).map(x => x.name).sort().join() && !!THEME_PRESETS.classic && !!document.querySelector("#setbody .lk-head[data-f=bg]:not(.open)") && !!document.querySelector("#setbody .lk-head[data-f=cells]:not(.open)") && [...document.querySelectorAll("#sTint button")].map(b => b.textContent).join() === "Mono,Accent,Spectrum" && $("sTint").querySelector(".on").dataset.v === "none" && !document.getElementById("sCards")') && await thOn() === 'classic');
 ok('Mono: the accent\'s box folded away (no width, not seen, off for the keys), no palette', await ev('(() => { const a = document.querySelector("#setbody .lk-acc"); return !!a && a.disabled && a.getBoundingClientRect().width < 0.5 && getComputedStyle(a).visibility === "hidden" && a.getAnimations().length === 0 && !document.querySelector("#setbody .lk-rows") && !document.getElementById("lkPal"); })()'));
 ok('Mono: a switch that is on is light on dark, no blue', await swOn() === 'rgb(208, 208, 208)' && await swOn('::after') === 'rgb(22, 22, 22)', await swOn() + ' ' + await swOn('::after'));
@@ -89,7 +89,7 @@ const warnBorders = await ev(`(() => { const t = document.querySelector('#view .
   S.look = was; applyLook(); t.style.transition = ''; return JSON.stringify(out); })()`);
 ok('a yellow or red tile keeps its border in every theme', Object.values(JSON.parse(warnBorders)).every(v => v === 'rgb(92, 79, 29) rgb(107, 32, 32)'), warnBorders);
 
-// ---- the background and the cells (11-05) ----
+// ---- the background and the cells ----
 await click(th('classic'));
 await click('#setbody .lk-head[data-f="bg"]');
 ok('Background opens: a small screen with a point on each edge and corner, the base on its chip, no fade yet', await until('!!document.querySelector("#setbody .lk-head[data-f=bg].open")', 2000) && await ev('document.querySelectorAll("#setbody .bg-h").length === 8 && !document.querySelector("#setbody .bg-h.f") && !document.querySelector("#setbody .bg-fh")') && await chipC('base') === '#0d0d0d');
@@ -100,7 +100,7 @@ await ev('(() => { const r = document.querySelector("#setbody .lk-rng[data-k=a]"
 ok('its strength dragged: taken, one undo step for the whole drag', await ev('S.look.fades[0].a === 62') && await ev('undoStack.length') === u1 + 1, await ev('S.look.fades[0].a'));
 await ev('undo(); 1'); await p.sleep(300);
 ok('undo: the strength before', await ev('S.look.fades[0].a === 30'));
-// (by the keys: a change each press, one undo step once they stop, 11-06)
+// (by the keys: a change each press, one undo step once they stop)
 await p.sleep(200);
 const u2 = await ev('undoStack.length');
 await ev('(() => { const r = document.querySelector("#setbody .lk-rng[data-k=a]"); for (const v of [31, 32, 33]) { r.value = v; r.dispatchEvent(new Event("input", { bubbles: true })); r.dispatchEvent(new Event("change", { bubbles: true })); } return 1; })()'); await p.sleep(900);
@@ -117,13 +117,13 @@ await ev('(() => { const r = document.querySelector("#setbody .lk-rng[data-k=op]
 ok('opacity 40%: the cells see-through', await css('#view .tile', 'backgroundColor') === 'rgba(21, 21, 21, 0.4)', await css('#view .tile', 'backgroundColor'));
 await click('#setbody [data-lk="line"]');
 ok('outline off: no line', await css('#view .tile', 'borderTopColor') === 'rgba(0, 0, 0, 0)' && await ev('S.look.line === false'));
-await ev('(() => { const r = $("lkr-rad"); r.value = 3; r.dispatchEvent(new Event("input", { bubbles: true })); r.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()'); await p.sleep(400);   // (corners: a slider in px since 11-09)
+await ev('(() => { const r = $("lkr-rad"); r.value = 3; r.dispatchEvent(new Event("input", { bubbles: true })); r.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()'); await p.sleep(400);   // (corners: a slider in px)
 ok('sharp corners', parseFloat(await css('#view .tile', 'borderTopLeftRadius')) < r0, await css('#view .tile', 'borderTopLeftRadius'));
 await openChip('cell');
 ok('the fill\'s chip: dark tones (greys first), no Auto', await ev(tonesIn + '.length === 24 && ' + tonesIn + '[0].dataset.c === "#000000" && !document.querySelector("#setbody .lk-pop .lk-auto")'), await ev('JSON.stringify((() => { const ps = [...document.querySelectorAll("#setbody .lk-pop")]; return { pops: ps.length, tones: ' + tonesIn + '.length, first: ' + tonesIn + '[0] ? ' + tonesIn + '[0].dataset.c : null, auto: !!document.querySelector("#setbody .lk-pop .lk-auto"), hex: !!document.querySelector("#setbody .lk-pop .lk-hex"), any: !!document.querySelector("#setbody .lk-pop .lk-any input[type=color]"), kids: ps.map(q => [...q.children].map(c => c.className + ":" + c.querySelectorAll("button").length).join(" | ")) }; })())'));
 await clickAt(tonesIn + '[9]');
 ok('a dark tone picked: the fill', await ev('S.look.cell === DARK.flat()[9]'), await ev('S.look.cell'));
-ok('the same tone again: no undo step (the review 11-05)', await ev('(() => { const u = undoStack.length; pickColour("cell", S.look.cell); return undoStack.length === u; })()'));
+ok('the same tone again: no undo step', await ev('(() => { const u = undoStack.length; pickColour("cell", S.look.cell); return undoStack.length === u; })()'));
 ok('the Classic card line as before (#232323), in the tokens', await ev('(() => { const v = lookVars(cleanLook({ theme: "classic" })); return v["--card-line"] === "#232323" && v["--tile-line"] === "#242424" && v["--rule"] === "#222222" && v["--line2"] === "#333333"; })()'));
 await click(th('aurora'));
 ok('Aurora: its background, see-through cells, Spectrum with its own palette: the categories in its colours', await look() === 'aurora/spectrum' && await ev('S.look.pal === "t_aurora"') && /radial-gradient/.test(await css('body', 'backgroundImage')) && await until(`(() => { const c = S.L.cats.map(c => { const e = document.querySelector('#view .dcat[data-cat="' + c.id + '"]'); return e ? e.style.getPropertyValue('--cc') : ''; }); return c.filter(Boolean).length >= 4 && c.every(x => !x || !${JSON.stringify(WANT)}.includes(x)) && c.filter(Boolean).every(x => Object.values(PALETTES.t_aurora[1]).includes(x)); })()`, 3000), await ccs());
@@ -193,7 +193,7 @@ await p.sleep(700);
 ok('saved with the view', !!state() && state().L.cats[1].col === rose, JSON.stringify(state() && state().L.cats.map(c => c.col || '')));
 await ev('undo(); 1'); await p.sleep(500);
 ok('undone like any change: its part\'s colour again', await ev('!S.L.cats[1].col') && await ccOf(1) === WANT[1]);
-await p.key('Escape', 'Escape', 27); await p.sleep(300);   // (the open editor floats over the rows under it: shut first, 11-09)
+await p.key('Escape', 'Escape', 27); await p.sleep(300);   // (the open editor floats over the rows under it: shut first)
 await openChip(ids[2]);
 await ev('(() => { const i = document.querySelector("#setbody .lk-any input"); i.value = "#123456"; i.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()'); await p.sleep(400);
 ok('any colour for the CPU: taken, on its chip', await ev('S.L.cats[2].col === "#123456"') && await ccOf(2) === '#123456' && await chipC(ids[2]) === '#123456', await ev('JSON.stringify([S.L.cats[2].col, lkPick, ' + JSON.stringify(ids[2]) + ', [...document.querySelectorAll("#setbody .lk-any input")].map(i => i.dataset.k)])') + ' ' + await ccOf(2) + ' ' + await chipC(ids[2]));
@@ -204,9 +204,9 @@ const FIRE = ['#ff7a5c', '#ff9f43', '#ffc15e', '#f6d06f', '#e8735a', '', '#ff5d7
 const u0 = await ev('undoStack.length');
 await ev('(() => { const s = $("lkPal"); s.value = "muted"; s.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()'); await p.sleep(300);
 ok('the palette in use, nothing of yours on it: no undo step', await ev('undoStack.length') === u0, u0 + ' / ' + await ev('undoStack.length'));
-await ev('(() => { const s = $("lkPal"); s.value = "fire"; s.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()'); await p.sleep(300);   // (the palette dropdown, 11-09)
+await ev('(() => { const s = $("lkPal"); s.value = "fire"; s.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()'); await p.sleep(300);   // (the palette dropdown)
 ok('a palette (Fire): each category its part\'s colour from it, the accent its own', await until(JSON.stringify(FIRE.join()) + ' === ' + ccList, 3000) && await ev('S.look.pal === "fire" && S.look.acc === "#ff9f43"'), await ccs());
-// (11-05: Settings stays as it is while the look changes: no see-through, no eye, no moving aside)
+// (Settings stays as it is while the look changes: no see-through, no eye, no moving aside)
 await p.sleep(1200);
 ok('after a pick, resting: Settings as it was, centred and dimmed', await ev('!$("setmodal").classList.contains("dock") && !$("setmodal").classList.contains("peek") && !document.getElementById("setPeek")') && await css('#setmodal', 'backgroundColor') !== 'rgba(0, 0, 0, 0)' && await css('#setmodal .mcard', 'opacity') === '1', await ev('setmodal.className'));
 await ev('undo(); 1'); await p.sleep(500);
@@ -236,7 +236,7 @@ ok('after a reload: OLED and Spectrum, the colours back on, the one picked kept'
 await ev('(() => { delete S.L.cats[0].col; afterChange(); return 1; })()'); await p.sleep(400);
 
 // ---- back to Mono and Standard: as before, nothing left behind ----
-await click('#czBtn');
+await click('#moreBtn'); await click('#moreMenu [data-for="czBtn"]');
 await pick('sTint', 'none');
 await click(th('classic'));
 ok('Mono again: no category colours, the names grey', await look() === 'classic/none' && (await ccs()).replace(/,/g, '') === '' && await ev('getComputedStyle(document.querySelector("#view .blk h2")).color === "rgb(116, 116, 116)"'));
@@ -245,7 +245,7 @@ ok('Classic again: the cells as they were', await css('#view .tile', 'background
 await p.sleep(700);
 ok('the default saves as nothing', !!state() && state().look === undefined, JSON.stringify(state() && state().look));
 
-// ---- hover texts: the page's own tips, never Windows' (11-02) ----
+// ---- hover texts: the page's own tips, never Windows' ----
 await click('#gamesBtn'); await p.sleep(800);
 ok('no title anywhere for Windows to show (Settings and Sessions open, the view drawn)', await ev('document.querySelectorAll("[title]").length === 0 && document.querySelectorAll("[data-tip]").length > 20'), await ev('[document.querySelectorAll("[title]").length, [...document.querySelectorAll("[title]")].slice(0, 3).map(e => e.outerHTML.slice(0, 80))]'));
 ok('a hint is still read and set as .title', await ev('(() => { const b = $("setBtn"), t = b.title; b.title = "x y"; const ok = b.getAttribute("data-tip") === "x y" && !b.hasAttribute("title") && b.title === "x y"; b.title = t; return ok && t.length > 0; })()'));
@@ -257,7 +257,7 @@ ok('hovering a button: its hint in the app\'s tip', await ev('$("setBtn").title.
 await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: sb.y + 300 }); await p.sleep(300);
 ok('and gone when the pointer leaves', await ev('!document.querySelector(".tip").classList.contains("show")'));
 
-// ---- Tab walks nothing, no rings (his call 11-02) ----
+// ---- Tab walks nothing, no rings ----
 await click('nav#screens button[data-s="overview"]'); await p.sleep(500);
 const before = await ev('document.activeElement ? document.activeElement.outerHTML.slice(0, 60) : ""');
 await p.key('Tab', 'Tab', 9); await p.key('Tab', 'Tab', 9);
@@ -265,8 +265,7 @@ ok('Tab: the focus stays where it was', await ev('document.activeElement ? docum
 ok('a key after a click: no ring on the button', await ev('(() => { const a = document.activeElement; return !a || a === document.body || getComputedStyle(a).outlineStyle === "none"; })()'));
 await click('nav#screens button[data-s="tiles"]'); await p.sleep(400);
 
-// ---- Mono shows the accent nowhere (11-10, his "the accent color should not display when it's on mono (add
-// animation)"): its box folds away behind the control and slides back out with Accent or Spectrum; edit mode's colour
+// ---- Mono shows the accent nowhere (and its going is animated): its box folds away behind the control and slides back out with Accent or Spectrum; edit mode's colour
 // is the plain white there, and the look keeps its accent ----
 const accBox = `(() => { const a = document.querySelector('#setbody .lk-acc'), s = $('sTint'); if (!a) return null; const ar = a.getBoundingClientRect(), cs = getComputedStyle(a);
   return { w: +ar.width.toFixed(2), gap: +(s.getBoundingClientRect().left - ar.right).toFixed(2), vis: cs.visibility, dis: a.disabled, moving: a.getAnimations().some(x => x.transitionProperty === 'width'), anims: a.getAnimations().length,
@@ -281,7 +280,7 @@ ok('Mono to Accent: the box slides out from behind the control, then stands 30 p
 await ev(`(() => { document.querySelector('#setbody .lk-acc').click(); return 1; })()`); await p.sleep(500);
 const gb0 = await tintTo('none'); await p.sleep(700); const gb1 = await AJ(accBox);
 ok('Accent to Mono with its editor open: the editor shuts, the box slides away (off for the keys at once, hidden once folded), the white again, the accent kept', await ev(`lkPick === null`) && gb0.moving && gb0.w > 24 && gb0.dis && gb0.vis === 'visible' && !gb0.pop && gb1.w < 0.5 && gb1.vis === 'hidden' && gb1.anims === 0 && gb0.edit === '#ffffff' && gb1.acc === '#55aa77', JSON.stringify([gb0, gb1]));
-// (the review 11-10) drawn again mid-slide, it goes on from where it had got to: the slide is held 60 ms in, so the
+// drawn again mid-slide, it goes on from where it had got to: the slide is held 60 ms in, so the
 // clock plays no part
 const hold = `(() => { const a = document.querySelector('#setbody .lk-acc'); for (const x of a.getAnimations()) { x.pause(); x.currentTime = 60; } return a.getBoundingClientRect().width; })()`;
 const md = await AJ(`(() => { document.querySelector('#sTint button[data-v="accent"]').click(); const w1 = ${hold}; renderSettings(); const b = document.querySelector('#setbody .lk-acc'), w2 = b.getBoundingClientRect().width, mv2 = b.getAnimations().some(x => x.transitionProperty === 'width'), w2b = ${hold};

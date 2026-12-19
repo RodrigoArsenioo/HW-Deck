@@ -95,7 +95,7 @@ const catOf = cid => S.L.cats.find(c => c.cells.includes(cid));
 const slotName = i => S.slots[i] ? (S.slots[i].name || 'Slot ' + (i + 1)) : 'Slot ' + (i + 1);
 function syncSaves() {
   const d = isDirty();
-  $('saveDot').classList.toggle('on', d);   // (unsaved changes: the dot on Save)
+  $('saveDot').classList.toggle('on', d); { const md = $('moreDot'); if (md) md.classList.toggle('on', d); }   // (unsaved changes: the dot on Save)
   $('savesBtn').title = 'Saves' + (S.active != null ? ': ' + slotName(S.active) : '');
   $('qsaveBtn').title = (S.active != null ? 'Save to ' + slotName(S.active) + (d ? ', unsaved changes' : '') : 'Save to a free slot') + ', Ctrl+S';
   if ($('smodal').classList.contains('open')) renderSaves();
