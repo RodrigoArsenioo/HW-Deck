@@ -609,13 +609,39 @@ const lkBtn = (key, cur, name, txt, cls) => '<button class="lk-chip' + (cls ? ' 
 // (the + is always there while there is room, so the way to save is always in sight; dim when the colour the editor is on
 // is saved already)
 const lkSavedCols = (key, cur) => { const sv = savedCols(), room = sv.length < SAVED_N, add = room && isHex(cur) && !sv.includes(cur.toLowerCase());
-  return '<div class="lk-rl">Saved</div><div class="lk-g lk-svg">' + sv.map(c => '<span class="lk-sc"><button data-lk="c" data-k="' + esc(key) + '" data-c="' + c + '" style="--c:' + c + '" aria-label="' + c + '" title="' + c + '" aria-pressed="' + (c === cur) + '"' + (c === cur ? ' class="on"' : '') + '></button><button class="lk-x lk-scx" data-lk="svdel" data-c="' + c + '" title="Remove" aria-label="Remove ' + c + '">' + LK_X + '</button></span>').join('') +
+  return '<div class="lk-g lk-svg">' + sv.map(c => '<span class="lk-sc"><button data-lk="c" data-k="' + esc(key) + '" data-c="' + c + '" style="--c:' + c + '" aria-label="' + c + '" title="' + c + '" aria-pressed="' + (c === cur) + '"' + (c === cur ? ' class="on"' : '') + '></button><button class="lk-x lk-scx" data-lk="svdel" data-c="' + c + '" title="Remove" aria-label="Remove ' + c + '">' + LK_X + '</button></span>').join('') +
     (room ? '<button class="lk-es lk-sca" data-lk="svadd" data-c="' + (isHex(cur) ? cur.toLowerCase() : '') + '" title="' + (add ? 'Save this colour' : 'This colour is saved') + '" aria-label="Save this colour"' + (add ? '' : ' disabled') + '>' + LK_PLUS + '</button>' : '') + '</div>'; };
-const lkPop = (key, cur) =>
-  (lkPick === key ? '<div class="lk-pop"><div class="lk-g">' + (LK_DARK.has(key) ? DARK : TONES).flat().map(c => '<button data-lk="c" data-k="' + esc(key) + '" data-c="' + c + '" style="--c:' + c + '" aria-label="' + c + '" aria-pressed="' + (c === cur) + '"' + (c === cur ? ' class="on"' : '') + '></button>').join('') + '</div>' +
-    lkSavedCols(key, cur) +
+// the editor's colours in three sections, Tones, Saved and Recent: the one holding the colour it is on starts open
+// (Saved first, then the tones, then Recent; the tones when none has it), the others shut, each showing a strip of its
+// first colours. One you open or shut stays so while this colour stays open
+let lkSecFor = null, lkSecSet = {};
+function lkSecs(key, cur) {
+  if (lkSecFor !== key) { lkSecFor = key; lkSecSet = {}; }
+  const tones = (LK_DARK.has(key) ? DARK : TONES).flat(), sv = savedCols(), rc = recentShown(), lc = (cur || '').toLowerCase();
+  const home = sv.includes(lc) ? 'saved' : tones.includes(lc) ? 'tones' : rc.map(c => c.toLowerCase()).includes(lc) ? 'recent' : 'tones';
+  const sec = (k, name, n, cols, body) => { const open = k in lkSecSet ? lkSecSet[k] : k === home;
+    return '<div class="lk-sec' + (open ? ' open' : '') + '" data-sec="' + k + '"><button class="lk-sh" aria-expanded="' + open + '">' + SEC_CHEV + '<span class="lk-sn">' + name + '</span>' + (n != null ? '<span class="lk-scn">' + n + '</span>' : '') +
+      '<span class="lk-ssum" aria-hidden="true">' + cols.slice(0, 8).map(c => '<i style="--c:' + c + '"></i>').join('') + '</span></button><div class="lk-sb"' + (open ? '' : ' inert') + '><div class="lk-sbi"><div class="lk-sbc">' + body + '</div></div></div></div>'; };
+  return sec('tones', 'Tones', null, tones.slice(8, 16), '<div class="lk-g">' + tones.map(c => '<button data-lk="c" data-k="' + esc(key) + '" data-c="' + c + '" style="--c:' + c + '" aria-label="' + c + '" aria-pressed="' + (c === cur) + '"' + (c === cur ? ' class="on"' : '') + '></button>').join('') + '</div>') +
+    sec('saved', 'Saved', sv.length, sv, lkSavedCols(key, cur)) +
     // (the colours picked last, in any colour picker; one that is saved shows in its own row only)
-    (recentShown().length ? '<div class="lk-rl">Recent</div><div class="lk-g lk-rec">' + recentShown().map(c => '<button data-lk="c" data-rec="1" data-k="' + esc(key) + '" data-c="' + c + '" style="--c:' + c + '" aria-label="' + c + '" title="' + c + '" aria-pressed="' + (c === cur) + '"' + (c === cur ? ' class="on"' : '') + '></button>').join('') + '</div>' : '') +
+    (rc.length ? sec('recent', 'Recent', null, rc, '<div class="lk-g lk-rec">' + rc.map(c => '<button data-lk="c" data-rec="1" data-k="' + esc(key) + '" data-c="' + c + '" style="--c:' + c + '" aria-label="' + c + '" title="' + c + '" aria-pressed="' + (c === cur) + '"' + (c === cur ? ' class="on"' : '') + '></button>').join('') + '</div>') : '');
+}
+document.addEventListener('click', e => {
+  const h = e.target.closest && e.target.closest('.lk-pop .lk-sh'); if (!h) return;
+  e.stopImmediatePropagation(); const g = h.parentElement; lkSecTo(g, !g.classList.contains('open'));
+}, true);
+// a section of the colour editor opened or shut; still: at once (a control in it reached for, see ctlReveal)
+function lkSecTo(g, open, still) {
+  const h = g.querySelector(':scope > .lk-sh'), b = g.querySelector(':scope > .lk-sb');
+  lkSecSet[g.dataset.sec] = open; clearTimeout(g._mv); g.classList.remove('mv');
+  if (still) b.style.transition = 'none';
+  g.classList.toggle('open', open); h.setAttribute('aria-expanded', open); b.inert = !open;
+  if (still) { void b.offsetHeight; b.style.transition = ''; }
+  else if (motionMode() !== 'off') { g.classList.add('mv'); g._mv = setTimeout(() => g.classList.remove('mv'), spdMs(300)); }
+}
+const lkPop = (key, cur) =>
+  (lkPick === key ? '<div class="lk-pop">' + lkSecs(key, cur) +
     '<div class="lk-f"><input class="lk-hex" id="lkHex" data-k="' + esc(key) + '" value="' + (cur || '') + '" maxlength="7" spellcheck="false" placeholder="#rrggbb" title="Hex" aria-label="Hex">' +
     '<label class="lk-any" title="Any colour"><input type="color" id="lkAny" data-k="' + esc(key) + '" value="' + (isHex(cur) ? cur : ACC0) + '" aria-label="Any colour"></label>' +
     (key !== 'acc' && !LK_OWN.has(key) ? '<button class="lk-auto' + (S.L.cats.some(c => c.id === key && !c.col) ? ' on' : '') + '" data-lk="c" data-k="' + esc(key) + '" data-c="" title="Part\'s colour">Auto</button>' : '') + '</div></div>' : '');
