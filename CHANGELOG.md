@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1
+
+- The "..." button's tooltip now just says "More".
+
 ## 3.0.0
 
 - HW Deck's home is now github.com/RodrigoArsenioo/HW-Deck. Old links still lead here, and HW Deck 2.x finds this update with its own update check.
