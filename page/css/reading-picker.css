@@ -40,7 +40,7 @@
 /* (Look at 720 x 480: the Palette list gives way before its name does; the Cells sliders give way before their values do ("100%" was cut to "100"); a narrow Look column: Colour's pills a little tighter) */
 .cz-l .setrow.lk-palh > .lk-dd { flex: 0 1 260px; min-width: 120px; } .cz-l .setrow.lk-palh > .lk-dd > * { min-width: 0; }
 .cz-l .setrow.lk-palh > div:first-child > small { white-space: nowrap; overflow-wrap: normal; }   /* (the palette's line never wraps, its row keeps one height; the list gives way) */
-.cz-l .lk-row:not(.bg-side .lk-row) > .lk-rng { flex: 0 1 190px; width: auto; min-width: 60px; } .cz-l .lk-row > .lk-v { flex: none; }
+.cz-l .lk-row:not(.bg-side .lk-row) > .lk-rng { flex: 0 1 182px; width: auto; min-width: 60px; } .cz-l .lk-row > .lk-v { flex: none; }
 .cz-l .lk-row:not(.bg-side .lk-row):has(> .lk-rng) > .lk-name { flex-shrink: 0; }   /* (the name whole, the slider gives way: Look at 720 x 480 read "Opa...") */
 @media (max-width: 820px) { .cz-look .cz-l #sTint { width: auto; } .cz-look .cz-l #sTint > button { flex: 0 1 auto; padding-left: 7px; padding-right: 7px; } .cz-look .lk-colr .lk-cw { gap: 8px; } }   /* (by the window, not a container query: one on the column would hold its floating editors) */
 

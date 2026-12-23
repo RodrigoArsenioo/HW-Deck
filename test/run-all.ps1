@@ -104,7 +104,7 @@ Start-Sleep -Seconds 3
 $waited = -not $q.HasExited
 Quit-Deck $p 9233
 $up = $false
-for ($i = 0; $i -lt 30 -and -not $up -and -not $q.HasExited; $i++) { Start-Sleep -Milliseconds 500; node -e "import('./test/cdp.mjs').then(m => m.connect(9234)).then(() => process.exit(0), () => process.exit(1))" 2>$null; $up = $LASTEXITCODE -eq 0 }
+for ($i = 0; $i -lt 30 -and -not $up -and -not $q.HasExited; $i++) { Start-Sleep -Milliseconds 500; node -e "import('./test/cdp.mjs').then(m => m.connect(9234)).then(() => setTimeout(() => process.exit(0), 300), () => process.exit(1))" 2>$null; $up = $LASTEXITCODE -eq 0 }
 if ($waited -and $up) { "PASS the new copy waited for the old one, then started" } else { "FAIL the new copy (waited: $waited, started: $up)"; $failed++ }
 if ($up) { Move-Behind $q }
 if (-not $q.HasExited) { Quit-Deck $q 9234 }

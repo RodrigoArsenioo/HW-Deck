@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.2
+
+- In Customize, the Opacity, Strength and Corners sliders now line up with the controls below them.
+
 ## 3.0.1
 
 - The "..." button's tooltip now just says "More".
