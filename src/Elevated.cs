@@ -23,13 +23,15 @@ using System.Windows.Forms;
 //   --admin-task on|off <sid>, --admin-fps <sid>, --admin-restart <exe>: Settings and Restart HWiNFO through one Windows
 //                           prompt, where the installer's setup isn't there (another account, an older task, an HWiNFO
 //                           outside its installer's folder)
+//   --admin-tasks <job> ... the Tasks tab, through one Windows prompt: end or change a program that runs as administrator,
+//                           start or stop a service, a program that starts with Windows for everyone (see TaskActs.Admin)
 //   --check-hwinfo <exe>    0 when that file is signed by HWiNFO's maker (tests)
 // Each job's exit codes are with it ----
 static class Elevated
 {
     public const System.Reflection.BindingFlags Call = System.Reflection.BindingFlags.InvokeMethod, Get = System.Reflection.BindingFlags.GetProperty;
     public static object Com(object o, string name, System.Reflection.BindingFlags how, params object[] a) { return o.GetType().InvokeMember(name, how, null, o, a); }
-    static readonly string[] verbs = { "--install-setup", "--uninstall-cleanup", "--drop-run", "--hwinfo-task", "--admin-task", "--admin-fps", "--admin-restart", "--check-hwinfo" };
+    static readonly string[] verbs = { "--install-setup", "--uninstall-cleanup", "--drop-run", "--hwinfo-task", "--admin-task", "--admin-fps", "--admin-restart", "--admin-tasks", "--check-hwinfo" };
     public static bool IsVerb(string a) { return Array.IndexOf(verbs, (a ?? "").ToLowerInvariant()) >= 0; }
     // a test build's trace (its name ends in " Test"): every switch, in %TEMP%\hwdeck-test-run.txt
     public static void T(string m)
@@ -52,6 +54,7 @@ static class Elevated
                 case "--admin-task": return AdminTask(x, y);
                 case "--admin-fps": return AdminFps(x);
                 case "--admin-restart": return Restart(string.IsNullOrEmpty(x) ? null : x, false);
+                case "--admin-tasks": return TaskActs.Admin(a);
                 case "--check-hwinfo": return x != null && ByRealix(x) ? 0 : 4;
             }
         }
@@ -69,6 +72,7 @@ static class Elevated
     public const int TaskVersion = 6;
     const string PerfLogUsers = "S-1-5-32-559", Admins = "S-1-5-32-544";
     static Microsoft.Win32.RegistryKey Lm() { return Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64); }
+    public static Microsoft.Win32.RegistryKey LmForTasks() { return Lm(); }
     static string LmGet(string sub, string name)
     {
         using (var b = Lm()) using (var k = b.OpenSubKey(sub)) return k != null ? k.GetValue(name) as string : null;

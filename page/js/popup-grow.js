@@ -145,7 +145,7 @@ function stackModals() {
 }
 // (Saves, Settings, Sessions and Warning history: the focus into the card on open, back to what had it on close, as the
 // cell popup and the question do, so a screen reader and Enter stay in the popup)
-const FOCUS_M = ['wmodal', 'gmodal', 'smodal', 'setmodal'];
+const FOCUS_M = ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal'];
 function modalFocus(m, open) {
   const ae = document.activeElement;
   if (open) { if (!m.contains(ae)) m._opener = ae && ae !== document.body ? ae : null; const c = m.querySelector('.mcard'); if (c && !c.contains(ae)) c.focus({ preventScroll: true }); return; }

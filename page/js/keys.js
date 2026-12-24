@@ -39,9 +39,9 @@ document.addEventListener('keydown', ev => {
       if (gxCmp) { gxCmpEnd(); return; }   // (two compared: back to the list)
     }
     if (tm && tm.id === 'modal' && modalCid) { closeDetail(); return; }
-    if (tm && ['wmodal', 'gmodal', 'smodal', 'setmodal'].includes(tm.id)) { tm.classList.remove('open'); return; }
+    if (tm && ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal'].includes(tm.id)) { tm.classList.remove('open'); return; }
     if (modalCid) { closeDetail(); return; }
-    for (const id of ['wmodal', 'gmodal', 'smodal', 'setmodal']) if ($(id).classList.contains('open')) { $(id).classList.remove('open'); return; }
+    for (const id of ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal']) if ($(id).classList.contains('open')) { $(id).classList.remove('open'); return; }
     if (typing && ev.target.closest('#insp') && !ev.target.matches('#lName, select')) { ev.target.blur(); return; }   // (a settings field: left, what was typed goes in; the next Escape clears the selection)
     if (relinkFor) { endRelink(); renderView(false); }
     else if (S.edit && (!typing || ev.target.tagName === 'SELECT' || (ev.target.id === 'q' && !ev.target.value))) {
@@ -76,7 +76,7 @@ document.addEventListener('keydown', ev => {
   const dh = S.edit && ev.target.matches && ev.target.matches('#view .dch') ? ev.target : null;
   if (dh && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); selectCat(dh.closest('.dcat').dataset.cat); return; }
   if (ev.key === 'e' || ev.key === 'E') { setEdit(!S.edit); return; }
-  if (!ev.altKey && ['1', '2', '3'].includes(ev.key)) { requestScreen(['tiles', 'overview', 'grid'][+ev.key - 1]); return; }
+  if (!ev.altKey && ['1', '2', '3', '4'].includes(ev.key)) { requestScreen(['tiles', 'overview', 'grid', 'tasks'][+ev.key - 1]); return; }
   if (S.edit && selCat && !sel && preview) { preview = null; renderView(false); }   // keys act on yours, not on a template being previewed
   if ((ev.key === 'Delete' || ev.key === 'Backspace') && ev.target.closest && ev.target.closest('#insp, .dsel-m')) return;   // (a key on a settings button never removes what is selected)
   if (S.edit && selCat && !sel) {   // a selected category: arrows with Alt move it, with Shift+Alt size it, R B S U place it

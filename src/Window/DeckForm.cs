@@ -269,6 +269,7 @@ partial class DeckForm : Form
         closeStep = "the settings"; if (settingsRetry) SaveSettings();
         closeStep = "game fps"; Try(() => { if (src.Frames != null) src.Frames.Stop(); });
         closeStep = "the exit mark"; EndMark();
+        closeStep = "the tasks"; Try(TasksStop);
         closeStep = "the extras"; try { ExtStop(); } catch { }
         ExtStopLate();
         closeStep = "the window and its page closing";

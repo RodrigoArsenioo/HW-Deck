@@ -21,7 +21,7 @@ $('cno').onclick = closeConfirm;
 $('cyes').onclick = () => { const f = confirmYes; confirmNo = null; closeConfirm(); if (f) f(); };
 cmodal.addEventListener('mousedown', e => { if (e.target === cmodal) closeConfirm(); });
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => $(b.dataset.close).classList.remove('open');
-for (const id of ['wmodal', 'gmodal', 'smodal', 'setmodal']) $(id).addEventListener('mousedown', e => { if (e.target === $(id)) $(id).classList.remove('open'); });
+for (const id of ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal']) $(id).addEventListener('mousedown', e => { if (e.target === $(id)) $(id).classList.remove('open'); });
 
 // ---------- saves ----------
 const smodal = $('smodal');
