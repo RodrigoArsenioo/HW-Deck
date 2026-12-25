@@ -9,6 +9,9 @@
 
 const host = window.chrome && window.chrome.webview ? window.chrome.webview : null;
 const send = m => { if (host) host.postMessage(m); };
+// (the words drawn into a graph: a phone has no Segoe UI, there they take its own letters like the rest of the page)
+const CVF = 'px "Segoe UI", system-ui, -apple-system, sans-serif';
+const PHONE = !!window.HWPHONE, LINKED = PHONE && !window.HWPHONE.demo, NAR = () => PHONE && document.documentElement.classList.contains('nar');   // (the phone's layout; on a phone linked to a PC; NAR: a page too narrow for the PC's own rows and columns, a phone upright: phone.js)
 // shared helpers: the page's one motion curve, its cubic ease-out, a deep copy, the root font size (d: when unset)
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const easeOut = p => 1 - Math.pow(1 - p, 3);
@@ -48,4 +51,4 @@ const xBody = (cid, r, where) => { const xk = xkOf(r), h = xk && xk.body ? xk.bo
 // every part shares. names: a cell's name for a reading's key; under: a reading drawn under another (key: the one
 // under it); plain: keys never tinted; load(st, m): the view came; save(): fields of their own for the saved view;
 // tick(m): each second; msg[type](m): a message of theirs from the host ----
-const XP = { names: {}, under: {}, plain: new Set(), load: [], save: [], tick: [], msg: Object.create(null) };
+const XP = { names: {}, under: {}, plain: new Set(), load: [], save: [], tick: [], turned: [], msg: Object.create(null) };

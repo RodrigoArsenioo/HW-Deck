@@ -1,0 +1,217 @@
+/* ---------- the code to link a phone (Settings, Phones) ---------- */
+#phmodal .mcard { width: min(420px, 92vw); text-align: center; } #rgmodal .mcard { width: min(400px, 92vw); }
+#phmodal .mhead { text-align: left; } #rgtxt { font-size: 13.5px; line-height: 1.55; color: #b4b4b4; margin-top: 12px; } #rgtxt b { display: block; color: #ececec; font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+#phmodal ol { text-align: left; margin: 14px 0 0 1.25em; font-size: 13.5px; line-height: 1.7; color: #b4b4b4; }
+#phqr { width: 248px; height: 248px; margin: 16px auto 10px; border-radius: 16px; background: #fff; padding: 8px; transition: opacity 200ms; }
+#phqr svg { width: 100%; height: 100%; display: block; } #phqr path { fill: #0d0d0d; } #phqr.off { opacity: 0.12; }
+#phtxt { font-size: 13px; color: #8a8a8a; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+:is(#phmodal, #rgmodal) .phb { display: flex; justify-content: center; gap: 8px; margin-top: 14px; } #rgmodal .phb { justify-content: flex-end; } .setrow > .ph2 { display: flex; gap: 8px; flex: none; }
+#rgmodal.ringing .mhead > svg:first-child { animation: rgshake 900ms ease-in-out infinite; } @keyframes rgshake { 0%, 60%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -9deg; } 20%, 40% { rotate: 9deg; } } :root:is([data-motion="minimal"], [data-motion="off"]) #rgmodal .mhead > svg:first-child { animation: none; }
+
+/* ---------- on a phone (phone.js): the same view in one column that scrolls, the three views at the bottom under the thumb,
+   popups as sheets ---------- */
+:root.phone { --pt: env(safe-area-inset-top, 0px); --pb: env(safe-area-inset-bottom, 0px); --pn: 0px; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:root.phone :is(html, body) { overscroll-behavior: none; }
+/* (no list in a popup stretches past its end: at its top the finger takes the whole popup along, sheet-pull.js) */ :root.phone .modal :is(.mcard, .mwrap, .tkl, .pb, .tkperf, .cz-l, .lk-th-l, .gx-menu) { overscroll-behavior: none; }   /* (only what scrolls up and down: on anything else with its edges cut it would hold the finger's scroll back) */
+:root.phone body { -webkit-user-select: none; user-select: none; }
+:root.phone .tbar { height: calc(52px + var(--pt)); padding: calc(6px + var(--pt)) calc(8px + env(safe-area-inset-right, 0px)) 6px calc(16px + env(safe-area-inset-left, 0px)); gap: 6px; }
+:root.phone .tbar .name { flex: 0 1 auto; min-width: 0; max-width: none; font-size: 16px; opacity: 1; }
+:root.phone :is(.winbtns, .tclock, #rstBtn, .histtools, #editBtn, #editbar, #newcat, .dch .grip, .dch .acts, .kbd, #moreMenu button > :is(i, em, kbd, small, .sk)) { display: none !important; }
+:root.phone .tbar > .ib { padding: 9px; } :root.phone .tbar > .ib svg { width: 20px; height: 20px; } :root.phone .ib .bdot { top: 8px; right: 8px; width: 7px; height: 7px; }
+:root.phone #sections { padding: 4px 12px calc(var(--pn) + var(--pb) + 16px) !important; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+:root.phone #sections::-webkit-scrollbar { display: none; } :root.phone body { -webkit-touch-callout: none; }
+:root.phone .banner { margin: 0 12px 6px; }
+/* popups: from the bottom edge up, their own scroll; the small questions stay in the middle */
+:root.phone:where(.nar) .modal:not(#cmodal) { align-items: flex-end; padding: 0; backdrop-filter: none; }
+:root.phone:where(.nar) .modal:not(#cmodal) :is(.mcard, .mwrap) { width: 100vw; max-width: none; max-height: calc(100dvh - var(--pt) - 14px); border-radius: 20px 20px 0 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 18px 16px calc(18px + var(--pb)); transform: translateY(60px); scrollbar-width: none; }
+:root.phone .modal.open:not(#cmodal) :is(.mcard, .mwrap) { transform: none; }
+:root.phone .modal.open.under :is(.mcard, .mwrap) { transform: none; opacity: 1; }   /* (the sheet under another stays solid: nothing blurs the view behind it here) */
+:root.phone .mcard::-webkit-scrollbar { display: none; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal, #setmodal) .mcard { height: calc(100dvh - var(--pt) - 14px); }
+:root.phone .mhead { position: sticky; top: -18px; z-index: 5; margin: -18px -16px 4px; padding: 16px 16px 10px; background: var(--pop, #151515); flex-wrap: wrap; }
+:root.phone[data-pops="view"] .mhead { background: var(--bg); }   /* (the look's popups drawn as the view: their head too) */
+:root.phone .mclose { padding: 11px; margin: -8px -8px -8px 0; } :root.phone .mclose svg { width: 16px; height: 16px; }
+:root.phone :is(input:not([type=range]):not([type=checkbox]), textarea, select) { font-size: 16px; }
+/* (a control too wide to stand beside its words goes under them) */
+:root.phone .setrow { gap: 8px 12px; flex-wrap: wrap; } :root.phone .setrow > div:first-child:not(:last-child) { flex: 1 1 176px; } :root.phone .btn { min-height: 36px; }
+:root.phone :is(.toast, #notice) { bottom: calc(var(--pn) + var(--pb) + 14px); max-width: calc(100vw - 24px); }
+:root.phone #upw { display: none; }
+/* captions whole: a letter that goes under the line (g, y) was cut */
+:root.phone .row > .lbl, :root.phone .row > .lbl > small, :root.phone .row .nm > span { padding-bottom: 0.32rem; margin-bottom: -0.32rem; } :root.phone .tile:not(.short) .tc { height: 1.45em; line-height: 1.45em; margin-top: -0.04rem; margin-bottom: 0.33rem; }
+/* the table: the value with its unit whole, the names in what is left */
+:root.phone:where(.nar) .gt td.gname svg, :root.phone:where(.nar) .gt td.gname .spw { display: none; }
+@media (max-width: 600px) { :root.phone .gt col.c1 { width: 35%; } :root.phone .gt col.c2 { width: 26%; } :root.phone .gt :is(col.c3, col.c4, col.c5) { width: 13%; } }
+:root.phone .gt:not(.tmx *) thead th { position: sticky; top: -4px; z-index: 3; background: var(--tile, #151515); }
+:root.phone .gt th { font-size: 0.74rem; padding-left: 0; padding-right: 0; } :root.phone .gt td { padding-left: 0.1rem; padding-right: 0.1rem; font-size: 0.92rem; } :root.phone .gt :is(th.l, td.gname) { padding-left: 0.2rem; }
+:root.phone .gt td.gval .v { min-width: 2.9rem; } :root.phone .gt td.gval .gu { width: 2.1rem; margin-left: 0.2rem; font-size: 0.8rem; }
+/* a reading's popup: every range on the screen */
+:root.phone .mrngs { gap: 6px; } :root.phone .mrngs .rng button { padding: 7px 8.5px; font-size: 13px; }
+/* a setting's text box under its words, the whole width */
+:root.phone .setrow:has(> input[type=text], > input:not([type])) { flex-wrap: wrap; } :root.phone .setrow > :is(input[type=text], input:not([type])) { flex: 1 1 100%; width: 100%; box-sizing: border-box; height: 42px; }
+/* Sessions and Warning history: a row in two lines, its name and length (or peak) on the first, the rest under them */
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-cols { display: none; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row { grid-template-columns: 14px auto auto minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 3px 12px; padding: 10px 12px; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row > .gx-chev { grid-row: 1 / 3; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row > .gx-gm { grid-area: 1 / 2 / 2 / 5; flex-wrap: nowrap; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row > :nth-child(3) { grid-area: 1 / 5 / 2 / 6; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row > :nth-child(4) { grid-area: 2 / 2 / 3 / 3; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row > :nth-child(5) { grid-area: 2 / 3 / 3 / 4; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row > :nth-child(6) { grid-area: 2 / 4 / 3 / 6; justify-self: end; padding-left: 0; white-space: nowrap; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row > :nth-child(7) { display: none; }
+:root.phone:where(.nar) #gmodal .gx-row > .gx-num:is(:nth-child(4), :nth-child(5)) { display: block; font-size: 12.5px; } :root.phone:where(.nar) #gmodal .gx-row > :nth-child(4)::after { content: ' fps'; color: #7a7a7a; font-weight: 400; } :root.phone:where(.nar) #gmodal .gx-row > :nth-child(5)::before { content: '1% low '; color: #7a7a7a; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow { flex-wrap: wrap; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow > .gx-week { flex: 1 1 100%; box-sizing: border-box; margin: 2px 0 0; padding: 0; gap: 0; justify-content: space-between; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow .gx-wd em { font-size: 11px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow { align-items: center; justify-content: flex-start; gap: 14px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-sumtxt { flex: 1; gap: 24px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-stat em { white-space: nowrap; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) :is(.gx-in, .gx-sdin) { padding-left: 12px; } :root.phone:where(.nar) #gmodal .gx-split { flex-wrap: wrap; gap: 4px 10px; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-xh { flex-wrap: wrap; gap: 10px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-xh > .gx-pl { flex: 1 1 100%; flex-wrap: wrap; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-per { display: flex; flex: 1; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-per button { flex: 1; padding: 7px 4px; font-size: 13px; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-flt { margin-left: 0; }
+/* (its charts the whole width, what each one is above it) */
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tr { grid-template-columns: minmax(0, 1fr) 44px; gap: 3px 8px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tr > .l { grid-column: 1 / -1; font-size: 11.5px; margin-top: 8px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tr > span:first-child:not(.l):empty { display: none; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tr > .mbar.in { margin: 12px 52px 26px 0; grid-column: 1 / -1; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tr > .gx-leg { grid-column: 1 / -1; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tl .gx-ch { display: block; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tl .gx-ch span { display: block; margin: 3px 0 0; }
+/* (the games and the cells of the time picked: the name and two numbers) */
+:root.phone:where(.nar) #gmodal :is(.gx-gh, .gx-gr) { grid-template-columns: minmax(0, 1fr) 84px 76px; gap: 0 10px; } :root.phone:where(.nar) #gmodal :is(.gx-gh, .gx-gr) > :is(:nth-child(2), :nth-child(n + 5)) { display: none; }
+:root.phone:where(.nar) #wmodal :is(.gx-gh, .gx-gr) { grid-template-columns: minmax(0, 1fr) 46px 40px 86px; gap: 0 10px; } :root.phone:where(.nar) #wmodal :is(.gx-gh, .gx-gr) > :is(:nth-child(2), :nth-child(6)) { display: none; }
+:root.phone :is(#gmodal, #wmodal) .gx-day { top: calc(var(--mhh, 58px) - 18px); }
+:root.phone:where(.nar) #wmodal .wx-ep { grid-template-columns: 44px 64px auto minmax(0, 1fr); gap: 8px; } :root.phone:where(.nar) #wmodal .wx-ep .o { white-space: normal; text-wrap: balance; } :root.phone:where(.nar) #wmodal .wx-ep { font-size: 12px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-leg { font-size: 11px; column-gap: 14px; } :root.phone:where(.nar) #wmodal .wx-ep.lg .v { white-space: normal; grid-column: 3 / -1; } :root.phone:where(.nar) #wmodal .wx-ep.lg .o { grid-column: 3 / -1; text-align: left; margin-top: -3px; } @media (max-width: 409px) and (orientation: portrait) { :root.phone #wmodal .wx-ep:not(.lg) .o { grid-column: 2 / -1; text-align: left; margin-top: -3px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-leg { column-gap: 11px; } }
+/* Customize: one column that scrolls. The picture and the themes first, a group's themes in a line to swipe, then the rows */
+:root.phone:where(.nar) #setmodal.cz .mcard { width: 100vw; height: calc(100dvh - var(--pt) - 14px); max-height: none; display: block; overflow-y: auto; }
+:root.phone:where(.nar) #setmodal.cz #setbody { margin-top: 6px; } :root.phone:where(.nar) .cz-box, :root.phone:where(.nar) .cz-box.cz-look { display: flex; flex-direction: column; height: auto; overflow: visible; }
+:root.phone:where(.nar) .cz-l { overflow: visible; border-right: 0; border-top: 1px solid var(--line, #242424); --czpl: 14px; --czpr: 14px; padding-bottom: 6px; } :root.phone:where(.nar) .cz-r { order: -1; padding: 12px 0 4px 14px; }
+:root.phone:where(.nar) .cz-r > .cz-pin { margin-right: 14px; } :root.phone:where(.nar) .cz-r .lk-pv { height: 280px; aspect-ratio: auto !important; max-width: none !important; } :root.phone:where(.nar) .cz-r > .lk-dd { display: none; }
+:root.phone:where(.nar) .cz-r > .lk-th-l { overflow: visible; padding-right: 0; }
+:root.phone:where(.nar) .cz-look .cz-r .lk-tg { display: flex; overflow-x: auto; gap: 10px; padding: 5px 14px 4px 5px; margin-left: -5px; scrollbar-width: none; } :root.phone:where(.nar) .cz-look .cz-r .lk-tg::-webkit-scrollbar { display: none; } :root.phone:where(.nar) .cz-look .cz-r .lk-tg > * { flex: 0 0 104px; }
+:root.phone:where(.nar) .lk-fh { position: static; background: none; box-shadow: none; } :root.phone:where(.nar) #setmodal.cz .mhead:not(:has(.cz-tabs > button:nth-of-type(3))) { flex-wrap: nowrap; }
+/* three tabs or more upright: on a line of their own, else they push the cross off the sheet */
+:root.phone:where(.nar) #setmodal.cz .mhead:has(.cz-tabs > button:nth-of-type(3)) .mtitle { flex: 1 1 auto; } :root.phone:where(.nar) #setmodal.cz .cz-tabs:has(> button:nth-of-type(3)) { order: 9; flex: 1 1 100%; margin-top: 6px; } :root.phone:where(.nar) #setmodal.cz .cz-tabs:has(> button:nth-of-type(3)) > button { flex: 1 1 0; }
+:root.phone .smenu button { min-height: 42px; font-size: 15px; } :root.phone .smenu.tmenu .tmv button { min-height: 0; font-size: 12px; gap: 4px; padding: 8px 4px 6px; } :root.phone .smenu.tmenu .tmv button svg { width: 15px; height: 15px; }
+:root.phone #hprev { display: none !important; } :root.phone #tip { max-width: calc(100vw - 16px); font-size: 13.5px; }
+/* (the bar under a chart stands under its lines; the hours it covers are the chart's own) */
+:root.phone #modal .mbar:not(.in) { margin: 10px 10px 14px 42px; } :root.phone #modal .mbar:not(.in) > :is(.ls, .le) { display: none; }
+:root.phone #modal:has(.bnp) .mbar:not(.in) { margin-left: 50px; margin-right: 4px; }   /* (the bottleneck's chart has its names on the left) */
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-sumtxt { flex-wrap: wrap; gap: 10px 24px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-stat b { white-space: normal; overflow: visible; }
+@media (max-width: 760px) { :root.phone:where(.nar) #gmodal .gx-s5 > div:last-child { grid-column: 1 / -1; } } :root.phone:where(.nar) #gmodal .gx-s5 > div > span { white-space: normal; }
+/* (what a list is about is said in the guide: here its rows come first) */
+:root.phone :is(#gmodal, #wmodal) .mcard > .mdesc { display: none; }
+/* a small phone: a name whole before the time beside it; the head's icons closer */
+@media (max-width: 430px) {
+  :root.phone :is(#gmodal, #wmodal) .gx-row .gx-gm > .gx-gn { flex: 0 0 auto; max-width: 100%; } :root.phone :is(#gmodal, #wmodal) .gx-row .gx-gm > .gx-sub { flex: 1 1 0; }
+  :root.phone #gmodal .mhead { gap: 0; } :root.phone #gmodal .mhead .mtitle { flex: 1 0 auto; padding-left: 10px; } :root.phone #gmodal .mhead .gxh-b { padding-left: clamp(6px, 2.1vw, 9px); padding-right: clamp(6px, 2.1vw, 9px); }
+  :root.phone .mrngs .rng button { padding: 7px 7px; }
+}
+/* a phone, sideways: lower bars, the room goes to the readings */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root.phone #mgraph { height: 156px; }
+  :root.phone .tbar { height: calc(42px + var(--pt)); padding-top: calc(2px + var(--pt)); padding-bottom: 2px; }
+}
+/* Task Manager: the whole sheet, its pages across the width, the search on a line of its own, rows for a thumb */
+:root.phone:where(.nar) #tkmodal.modal .mcard { height: calc(100dvh - var(--pt) - 14px); padding: 18px 12px calc(12px + var(--pb)); } :root.phone:where(.nar) #tkmodal .mhead { position: static; margin: -18px -12px 4px; }
+/* (upright its head has two rows: name, page and X, under them Search and the page's buttons) */
+:root.phone:where(.nar) #tkmodal .mhead { margin-bottom: 0; } :root.phone:where(.nar) #tktitle { margin-right: auto; } :root.phone:where(.nar) .tmbar { order: 9; flex: 1 1 100%; gap: 8px; margin: 2px 0 0; }
+:root.phone:where(.nar) .tmbar .search { order: -1; flex: 1 1 0; } :root.phone .tmbar .search input { min-height: 38px; } :root.phone .tmbar > .ib { padding: 10px; } :root.phone:where(.nar) .tmbar .btn.run { min-height: 40px; }
+:root.phone #tkPg { min-height: 36px; font-size: 14px; margin-right: 0; }
+@media (max-width: 399px) { :root.phone:where(.nar) #tkmodal .mhead > svg:first-child { display: none; } } @media (max-width: 339px) { :root.phone #tkPg { padding: 0 9px; font-size: 13px; gap: 6px; } }
+@media (max-width: 349px) { .phone .tmbar:has(#tkPaused:not([hidden])) { flex-wrap: wrap; justify-content: flex-start; } .phone .tmbar:has(#tkPaused:not([hidden])) .search { order: 9; flex: 1 1 100%; } .phone .tmbar > #tkPaused { margin-right: auto; } }   /* (paused, the slimmest phones: Search on a line of its own) */
+:root.phone :is(.tkh, .tkl) { padding-left: 10px; padding-right: 10px; } :root.phone :is(.tkh, .tkl, .pb, .tkperf) { scrollbar-gutter: auto; scrollbar-width: none; } :root.phone :is(.tkh, .tkl, .pb, .tkperf)::-webkit-scrollbar { display: none; } :root.phone .pb { margin-right: 0; }
+:root.phone .tmt .gt td { height: 42px; font-size: calc(0.95 * var(--tr)); } :root.phone .tmt .gt tr.cat td { font-size: calc(0.81 * var(--tr)); } :root.phone .tmt .gt tr.sub td { font-size: calc(0.9 * var(--tr)); } :root.phone .tmt .gt td.nm .in { gap: 7px; } :root.phone .tmt .gt td.nm .in > svg.chv { margin-right: -3px; } :root.phone .tmt .gt td.nm .in > svg.chv:not(.no) { margin-right: -9px; }
+/* (upright a long name takes two lines, whole) */ :root.phone:where(.nar) .tmt .gt td.nm .n { white-space: normal; line-height: 1.2; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } :root.phone:where(.nar) .gtable:has(:is(#tkUs, .o-tkUs)) col:not(:first-child) { width: 22% !important; }
+:root.phone:where(.nar) .tg.tm5 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } :root.phone:where(.nar) .tm5 .tile { grid-column: span 2; } :root.phone:where(.nar) .tm5 .tile:nth-child(n + 4) { grid-column: span 3; }
+/* (room for "128.4 GB" and "100.0 %" on every phone) */ @media (max-width: 429px) and (orientation: portrait) { :root.phone .tm5 .tile { padding-left: 10px; padding-right: 6px; } :root.phone .tm5 .tile .tv { font-size: clamp(19px, 6vw, 25px); } :root.phone .tm5 .tile .tv small { font-size: 12px; } } @media (max-width: 339px) { :root.phone .tm5 .tile .tn { font-size: 13px; gap: 5px; } }
+:root.phone:where(.nar) .tkperf { display: block; } :root.phone:where(.nar) .tkperf > .tmside { display: flex; flex-direction: column; margin-top: 10px; } :root.phone:where(.nar) .tkperf .tmside > .us { display: flex; } :root.phone:where(.nar) .gq { flex: none; height: 150px; }
+:root.phone:where(.nar) .pg .ch { flex-wrap: wrap; } :root.phone:where(.nar) .pg .rng { display: flex; flex: 1 1 100%; margin: 4px 0 0; } :root.phone:where(.nar) .pg .rng button { flex: 1; padding: 8px 0; }
+@media (orientation: landscape) and (max-height: 500px) {
+  :root.phone #tkmodal.modal .mcard { padding-top: 12px; } :root.phone #tkmodal .mhead { margin-top: -12px; padding-top: 10px; padding-bottom: 6px; } :root.phone #tkmodal .mhead { flex-wrap: nowrap; margin-bottom: 4px; } :root.phone #tktitle { margin-right: 0; } :root.phone .tmbar { order: 0; flex: 1; margin: 0 0 0 8px; } :root.phone:where(.nar) .tmbar { gap: 6px; margin-left: 4px; } :root.phone .tmbar .search { order: 0; flex: 0 1 200px; min-width: 70px; } :root.phone .tmbar .search input { min-height: 34px; } :root.phone .tmbar > .ib { padding: 8px; } :root.phone .tmbar .btn.run { min-height: 36px; } :root.phone #tkmodal .mhead > svg:first-child { display: block; }
+  :root.phone .tg.tm5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } :root.phone .tm5 .tile, :root.phone .tm5 .tile:nth-child(n + 4) { grid-column: auto; } :root.phone .tmt .gt td { height: 36px; }
+}
+@media (orientation: landscape) and (max-width: 639px) { :root.phone #tkmodal .mhead:has(#tkPaused:not([hidden])) > #tktitle { display: none; } }   /* (the slimmest phones sideways, paused on Programs: no room for all of it) */
+
+/* the bar of Pick and of Compare: what it is about on its first line, its buttons under it across the width */
+:root.phone:where(.nar) .gb-bar { flex-wrap: wrap; gap: 8px; margin: 16px -4px 0; padding: 12px; bottom: 0; } :root.phone:where(.nar) .gb-bar > .sp { display: none; } :root.phone:where(.nar) .gb-bar > .gb-n { flex: 1 1 100%; margin: 0; font-size: 13.5px; } :root.phone:where(.nar) .gb-bar > .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; min-height: 40px; justify-content: center; white-space: nowrap; }
+:root.phone.nar .gb-bar::after { height: calc(18px + var(--pb)); } :root.phone:not(.nar) .gb-bar::after { height: 4px; } :root.phone .mcard:has(.gb-bar:not([hidden])) { scroll-padding-bottom: 72px; } :root.phone.nar .mcard:has(.gb-bar:not([hidden])) { scroll-padding-bottom: 124px; }
+:root.phone:where(.nar) #gcbar > .gb-n { display: none; } :root.phone:where(.nar) #gcbar > .sp { display: block; flex: 1 1 100%; height: 0; margin-top: -8px; } :root.phone:where(.nar) #gcbar .cq-s { flex: 1 1 0; width: 0; height: 36px; } :root.phone:where(.nar) #gcbar .cq-s b { max-width: none; } :root.phone:where(.nar) #gcbar .cq-sw { flex: none; }
+/* Compare: its two sessions one under the other, the swap beside them */
+:root.phone:where(.nar) #gmodal .gx-cmph { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 8px; } :root.phone:where(.nar) #gmodal .gx-cmph > .gx-cmpb { grid-area: 1 / 1 / 3 / 2; } :root.phone:where(.nar) #gmodal .gx-cmph > .gx-swap { grid-area: 1 / 3 / 3 / 4; } :root.phone:where(.nar) #gmodal .gx-cmph > .gx-chip { grid-column: 2; overflow: hidden; } :root.phone:where(.nar) #gmodal .gx-cmph > .gx-chip b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* a recording: its badge, name and clock, then since when and Stop */
+:root.phone:where(.nar) #grun .gx-rec { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 12px; } :root.phone:where(.nar) #grun .gx-rn { flex: 0 1 auto; max-width: 100%; min-width: 4ch; } :root.phone:where(.nar) #grun .gx-rs { grid-area: 2 / 1 / 3 / 3; font-size: 13px; } :root.phone:where(.nar) #grun .gx-stop { grid-area: 2 / 3 / 3 / 4; min-width: 96px; justify-content: center; }
+/* the internet's tests in two lines: when and where, then what it reached */
+:root.phone:where(.nar) .xn-tests .xn-row { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 2px 10px; align-items: center; } :root.phone:where(.nar) .xn-row .wname { grid-area: 1 / 1 / 2 / 3; } :root.phone:where(.nar) .xn-row .xn-at { grid-area: 2 / 1 / 3 / 2; font-size: 12.5px; } :root.phone:where(.nar) .xn-row .xn-p { grid-area: 2 / 2 / 3 / 3; text-align: left; font-size: 12.5px; }
+:root.phone:where(.nar) .xn-row .xn-n { grid-row: 1 / 3; min-width: 84px; } :root.phone:where(.nar) .xn-row .xn-w { grid-area: 1 / 3 / 2 / 5; }
+:root.phone:where(.nar) .xn-box3 > div { align-content: start; } :root.phone:where(.nar) .xn-box3 > div:has(.xn-cv) { padding-bottom: 38px; } :root.phone:where(.nar) .xn-cv { left: 10px; right: 10px; top: auto; bottom: 8px; width: calc(100% - 20px); height: 26px; }
+/* Look: a colour's settings under its picture; a row of choices as wide as the box; the number switch right under its name */
+:root.phone:where(.nar) .cz-l .bg-ed { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+:root.phone:where(.nar) .cz-l .setrow > :is(.lk-cw, #sPops) { flex: 1 1 100%; } :root.phone:where(.nar) .cz-l :is(#sTint, #sPops) { display: flex; flex: 1 1 auto; } :root.phone:where(.nar) .cz-l :is(.lk-cw > .seg, #sPops) > button { flex: 1 1 0; padding-top: 8px; padding-bottom: 8px; }
+:root.phone:where(.nar) .cz-look .cz-l #sTint > button { flex: 1 1 0; padding-left: 4px; padding-right: 4px; } :root.phone:where(.nar) .cz-l .bg-fr { padding: 12px 13px; }
+:root.phone:where(.nar) #lkNum > div:first-child { flex: none; }
+:root.phone .empty .btn { display: block; margin: 12px auto 0; } :root.phone .empty > span { max-width: 300px; line-height: 1.5; }
+:root.phone .gt:not(.tmx *) thead th { box-shadow: inset 0 -1px var(--g24, #242424); }   /* (its own line stays behind while it scrolls) */
+/* in the bin a row keeps room for its own button */
+:root.phone :is(#gmodal, #wmodal).binning :where(#glist, #wlist) .gx-row, :root.phone :is(#gmodal, #wmodal) .binned .gx-row { padding-right: 52px; } :root.phone :is(#gmodal, #wmodal) .gx-purge { width: 38px; height: 38px; right: 7px; }
+/* what a pointer would show: the x of a saved look and of a saved colour */
+:root.phone .lk-sv .lk-x { opacity: 1; width: 26px; height: 26px; border-radius: 8px; } :root.phone .lk-g .lk-scx { opacity: 1; width: 20px; height: 20px; top: -8px; right: -8px; }
+:root.phone :is(.lk-fl, .lk-fl .lk-pop) { max-width: 100%; }
+/* a number's arrows side by side, each as big as a thumb needs */
+:root.phone #setbody .setin.spin { width: auto; padding: 0 0 0 12px; gap: 2px; } :root.phone #setbody .setin.spin input { flex: none; width: 3ch; font-size: 16px; } :root.phone #setbody .spin .ud { flex-direction: row-reverse; gap: 0; } :root.phone #setbody .spin .ud b { margin: 0; padding: 15px 12px; } :root.phone #setbody .spin .ud svg { width: 13px; height: 8px; }
+/* charts: a finger along one reads it (phone.js), two zoom it, the bar under it is dragged, by its ends to resize (chart-window.js) */
+:root.phone :is(#mgraph, .gx-hz, .gx-lcp, .wx-hz, .wx-plot, .gx-plot, .bnw, .gq) { touch-action: pan-y; } :root.phone .mbar { touch-action: none; height: 3px; } :root.phone .mbar::before { top: -16px; bottom: -14px; } :root.phone .mbar i::before, :root.phone .mbar i::after { content: ''; position: absolute; top: 50%; width: 3px; height: 13px; margin-top: -6.5px; border-radius: 2px; background: inherit; } :root.phone .mbar i::before { left: 0; } :root.phone .mbar i::after { right: 0; }
+/* Sessions' own Customize: its dots, with room around them for a finger */
+:root.phone #gcz .grip { position: relative; } :root.phone #gcz .grip::before { content: ''; position: absolute; inset: -14px -10px -14px -14px; }
+:root.phone .tbar > .ib[hidden] { display: none; }
+:root.phone .tmt .gt th .ul { right: 0; } :root.phone .tmt .gt th.l .ul { right: auto; left: 0.2rem; }
+/* sideways with the guide beside it, a popup is as narrow as upright */
+:root.phone .gd-side #gmodal .gx-s5 { grid-template-columns: 1fr 1fr; } :root.phone .gd-side #gmodal .gx-s5 > div { border-left: 0; border-top: 1px solid var(--g24, #242424); } :root.phone .gd-side #gmodal .gx-s5 > div:last-child { grid-column: 1 / -1; }
+/* on its side a phone has the PC's own popups, as tall as it allows and clear of its camera and its bottom edge */
+:root.phone:not(.nar) .modal:not(#cmodal) { padding: calc(8px + var(--pt)) max(12px, env(safe-area-inset-right, 0px)) calc(8px + var(--pb) / 2) max(12px, env(safe-area-inset-left, 0px)); align-items: center; backdrop-filter: none; }
+:root.phone:not(.nar) .modal:not(#cmodal) :is(.mcard, .mwrap) { max-width: 100%; max-height: 100%; padding: 18px 16px; scrollbar-width: none; }
+:root.phone:not(.nar) :is(#gmodal, #wmodal, #setmodal, #smodal, #tkmodal).modal .mcard { height: 100%; }
+@media (orientation: landscape) and (max-height: 500px) { :root.phone .tbar { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); } :root.phone #sections { padding-left: max(12px, env(safe-area-inset-left, 0px)) !important; padding-right: max(12px, env(safe-area-inset-right, 0px)) !important; } }
+:root.phone:where(.nar) .wx-x > i { display: none; } .wx-x > i { font-style: normal; }
+/* (the average's words over the chart's top right, not on a strip of their own beside it) */ :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-lcg { grid-template-columns: 26px minmax(0, 1fr); gap: 0 8px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-lca { top: -14px !important; left: auto; right: 0; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-lc { padding-top: 12px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-lca::before { content: ''; display: inline-block; width: 16px; margin-right: 7px; vertical-align: middle; border-top: 1px dashed #666; }
+/* a session with a warning says so on a third line; Compare's two sessions with their time */
+:root.phone:where(.nar) #gmodal .gx-row > .gx-c:nth-child(7):has(.gx-wv) { display: block; grid-area: 3 / 2 / 4 / 6; text-align: left; justify-self: start; font-size: 12.5px; }
+:root.phone:where(.nar) #gcbar .cq-s { height: auto; min-height: 44px; } :root.phone:where(.nar) #gcbar .cq-s.full { flex-wrap: wrap; align-content: center; padding-top: 5px; padding-bottom: 5px; } :root.phone:where(.nar) #gcbar .cq-s small { flex: 1 1 100%; font-size: 11.5px; color: #8a8a8a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root.phone .lk-sv .lk-pen { right: 36px; } :root.phone .lk-pen svg { width: 14px; height: 14px; stroke-width: 1.8; stroke-linejoin: round; }
+:root.phone #gmodal .mhead { flex-wrap: nowrap; } :root.phone #gmodal .mhead .mtitle { white-space: nowrap; }
+@media (max-width: 384px) { :root.phone #gmodal .mhead > svg:first-child { display: none; } :root.phone #gmodal .mhead .mtitle { padding-left: 0; } }
+:root.phone:where(.nar) #gcbar .cq-s.full b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+:root.phone .gd-side .mrngs { flex-wrap: wrap; }
+:root.phone .mcard { overflow-x: hidden; } :root.phone #mhover { max-width: 100%; }
+/* Customize on its side: the themes come after the picture and the column scrolls whole, there is no room for a list of its own */
+:root.phone:not(.nar) #setmodal.cz .cz-r { overflow-y: auto; overscroll-behavior: none; scrollbar-width: none; } :root.phone:not(.nar) #setmodal.cz .cz-r > .lk-th-l { flex: none; overflow: visible; } :root.phone:not(.nar) #setmodal.cz .cz-r > .lk-dd { display: none; } :root.phone:not(.nar) #setmodal.cz .cz-r .lk-fh { position: static; background: none; box-shadow: none; }
+:root.phone.nar #wmodal .gx-ticks .nr { display: none; }   /* (a narrow chart: a time next to one of its ends has no room) */
+
+/* the week, upright: seven days across the whole box, each day's bar on a faint one as tall as the best day */
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow .gx-wd { flex: 0 0 16px; grid-template: 40px auto / minmax(0, 1fr); gap: 7px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow .gx-wd::before { content: ''; grid-area: 1 / 1; width: 16px; height: 100%; border-radius: 3px; background: var(--g1f, #1f1f1f); }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow .gx-wd i { grid-area: 1 / 1; align-self: end; width: 16px; height: max(4px, calc(var(--v) * 40px)) !important; border-radius: 3px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow .gx-wd i.z { visibility: hidden; }
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-day { margin-top: 12px; }   /* (the days closer: more of them on the screen) */
+/* Task Manager's columns: a unit right beside its number, and only where it changes (memory); the heading has the others */
+:root.phone .tmt .gt td.q i { text-align: left; margin-left: 3px; } :root.phone:where(.nar) :is(#tkT, .o-tkT) td:is(.c-cpu, .c-gpu, .c-disk, .c-net) i { display: none; }
+:root.phone:where(.nar) .tmt .gt th b { font-size: calc(1.2 * var(--tr)); } :root.phone:where(.nar) .tmt .gt th b small { font-size: calc(0.76 * var(--tr)); margin-left: 2px; }
+/* a chart's bar, upright: as wide as the chart, the dates of the part on show under its ends (none while it shows all of it) */
+:root.phone:where(.nar) .mbar.in { margin-bottom: 22px; } :root.phone:where(.nar) .mbar.in > .ls { top: 17px; left: 0; right: auto !important; } :root.phone:where(.nar) .mbar.in > .le { top: 17px; right: 0; left: auto !important; } :root.phone:where(.nar) .mbar.in.whole > :is(.ls, .le) { visibility: hidden; }
+/* Pick's, Compare's and the bin's bar at the sheet's foot, also over a short list */
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .mcard:has(.gb-bar:not([hidden])) { display: flex; flex-direction: column; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .mcard:has(.gb-bar:not([hidden])) > * { flex: none; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .mcard > .gb-bar { margin-top: auto; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .mcard:has(.gb-bar:not([hidden])) > .mhead { margin-bottom: 0; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .mcard:has(.gb-bar:not([hidden])) > :is(#glist, #wlist) { padding-bottom: 16px; margin-top: -12px; }   /* (-12: in a column the first day's own margin counts too, and the rows stepped down as the bar came) */
+/* sideways too, as far from the edge as over a long list (-14: the bar's own bottom) */
+:root.phone:not(.nar) :is(#gmodal, #wmodal) .mcard:has(.gb-bar:not([hidden])) { display: flex; flex-direction: column; } :root.phone:not(.nar) :is(#gmodal, #wmodal) .mcard:has(.gb-bar:not([hidden])) > * { flex: none; } :root.phone:not(.nar) :is(#gmodal, #wmodal) .mcard > .gb-bar { margin-top: auto; margin-bottom: -14px; } :root.phone:not(.nar) :is(#gmodal, #wmodal) .mcard:has(.gb-bar:not([hidden])) > :is(#glist, #wlist) { padding-bottom: 16px; margin-top: -4px; }
+/* Performance runs on to the screen's edge; every sheet's name at one height */
+:root.phone:where(.nar) .tkperf { margin-bottom: calc(-12px - var(--pb)); padding-bottom: calc(12px + var(--pb)); } :root.phone:where(.nar) .modal:not(#cmodal) .mhead { min-height: 66px; box-sizing: border-box; }
+:root.phone .tn.noic > :is(svg, .spw) { display: none; }   /* (see nameFit) */
+/* one left and one right edge in the week's box: the bars, the periods, the chart, its bar and the table */
+:root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-srow > .gx-chev { margin: 0; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-gtab { margin: 8px 0 0; } :root.phone:where(.nar) :is(#gmodal, #wmodal) :is(.gx-gh, .gx-gr) { margin: 0 -10px; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-lcx span.s { left: 0; transform: none; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-tl .gx-leg { margin-top: 4px; } :root.phone:where(.nar) #gmodal .gx-tl .gx-leg:not(.gx-cmp *) i { display: none; }   /* (the shares stand in 'limited by' above) */
+/* a session and a warning: words over their numbers, no doubled line, its arrow in the middle */
+
+:root.phone:where(.nar) #wmodal .gx-row > .gx-c[data-l] { display: block; white-space: nowrap; } :root.phone:where(.nar) #wmodal .gx-row > .gx-c[data-l]::before { content: 'lasted '; color: #7a7a7a; font-weight: 400; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row:has(.gx-wv) > .gx-chev { grid-row: 1 / 4; } :root.phone:where(.nar) :is(#gmodal, #wmodal) .gx-row .gx-gm > .gx-gn { min-width: 0; }
+@media (max-width: 760px) { :root.phone #gmodal .gx-s5 > div:nth-child(-n + 2) { border-top: 0; } } :root.phone .gd-side #gmodal .gx-s5 > div:nth-child(-n + 2) { border-top: 0; } :root.phone #gmodal .gx-ch > span { text-wrap: balance; }
+/* a thumb's size: Delete session, All Games, the choices and switches */
+:root.phone .wclear, :root.phone :is(#gmodal, #wmodal) .gx-dd { min-height: 36px; } :root.phone .wclear { font-size: 13px; } :root.phone #setbody .seg button { padding-top: 8px; padding-bottom: 8px; } :root.phone .tog2 { width: 36px; height: 21px; } :root.phone .tog2::after { width: 16px; height: 16px; } :root.phone .tog2::before { content: ''; position: absolute; inset: -11px -6px; } :root.phone .smenu.tmenu button > .tog2 { scale: none; }   /* (one size everywhere, a menu's too; the finger still has 43 px) */
+/* Overview: every chart starts at one line and runs up to its value */
+:root.phone:where(.nar) #view .row { grid-template-columns: 11rem minmax(0, 1fr) 5.6rem; } @container (max-width: 22rem) { :root.phone:where(.nar) #view .row { grid-template-columns: minmax(0, 1fr) 0 6.5rem; } } :root.phone:where(.nar) #view .hero { grid-template-columns: 11rem minmax(0, 1fr); gap: 0.77rem; } :root.phone .gt:not(.tmx *) thead th { border-bottom-color: transparent; } :root.phone .gt:not(.tmx *) tr.ghdr td { padding-left: 0.2rem; }
+/* Task Manager upright: memory under its heading, the list on to the screen's edge, a long panel fades out over its buttons */
+:root.phone:where(.nar) .tmt .gt td:is(.c-ram, .c-vram) { --u: calc(1.2 * var(--tr)); } :root.phone:where(.nar) :is(#tkT, .o-tkT) .gt th.l:first-child { vertical-align: bottom; } :root.phone:where(.nar) :is(#tkT, .o-tkT) { height: calc(100% + 12px + var(--pb)); max-height: none; margin-bottom: calc(-12px - var(--pb)); border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; } :root.phone:where(.nar) :is(#tkL, .o-tkL) { padding-bottom: calc(12px + var(--pb)); }
+:root.phone .pn .pb { padding-bottom: 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); } :root.phone .pn .hd .ib { margin-right: -10px; } :root.phone .pn .hd .ti { margin-left: -3.5px; }
+/* Settings and Customize: a box to type in under its words, no single word on a last line, the head as every other sheet's */
+:root.phone:where(.nar) #setbody .setrow:has(> .setdays) > div:first-child { flex: 1 1 100%; } :root.phone :is(.setrow small, .sfoot2 > :first-child) { text-wrap: balance; }
+:root.phone:where(.nar) #setmodal.cz .mhead { min-height: 66px; gap: 10px; } :root.phone:where(.nar) #setmodal.cz .cz-hist .ib { padding-left: 9px; padding-right: 9px; } :root.phone .lk-add:only-child .lk-tn { display: none; } :root.phone .gd-pts button { padding-right: 3px; }
+/* a sheet is pulled down to close it (sheet-pull.js): a short bar at its top says so, and the browser scrolls nothing by its head */
+:root.phone .modal:not(#cmodal, #xcPop) .mhead, :root.phone .pn .hd { touch-action: pan-x; }
+:root.phone .modal:not(#cmodal) .mhead::before, :root.phone .pn .hd:not(.was)::before { content: ''; position: absolute; left: 50%; top: 7px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--g3c, #3c3c3c); pointer-events: none; }
+/* Task Manager's page about one program: a sheet over the list, to the screen's edge upright */
+:root.phone .tmside.over { position: relative; } :root.phone .tmside.over.with > .gtable { display: flex; } :root.phone .tmside.over.with:not(.lift) > .gtable { visibility: hidden; } :root.phone #tkmodal .mcard:has(.lift) { overflow: hidden; }
+:root.phone .tmside.over > .pn { position: absolute; inset: 0; z-index: 2; } :root.phone:where(.nar) .tmside.over > .pn { bottom: calc(-12px - var(--pb)); border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; } :root.phone:where(.nar) .tmside.over > .pn .ft { padding-bottom: calc(14px + var(--pb)); }
+:root.phone .pn .hd { position: relative; } :root.phone .pn > .hd.was { position: absolute; } :root.phone .pn .hd:not(.was)::before { top: -7px; }
