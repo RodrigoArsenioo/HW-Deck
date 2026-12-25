@@ -76,6 +76,7 @@ function lookPalette() {
 let pvSheetP = null, pvKey = '', pvT = 0, pvWant = null;
 const PV_CSS = '.pvr { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; background: var(--bgi, var(--bg)); color: var(--fg); font-family: var(--f-body); line-height: 1.4; pointer-events: none; } .pvr *, .pvr *::before, .pvr *::after { animation: none !important; transition: none !important; } .pvr * { -webkit-app-region: none !important; app-region: none !important; }';
 const pvSheet = () => pvSheetP || (pvSheetP = fetch('deck.css').then(r => r.text()).then(t => { const s = new CSSStyleSheet(); s.replaceSync(t.replace(/@font-face\s*\{[^}]*\}/g, '').replace(/:root/g, '.pvr') + PV_CSS); return s; }).catch(() => { pvSheetP = null; return null; }));
+$('moreBtn').addEventListener('click', pvSheet);   // (ready by the time Customize is open)
 const lkLookOf = (lk, k) => { if (lk === 'saved') { const sv = S.lookSaved.find(x => x.id === k); return sv ? Object.assign(clone(sv.look), { pops: S.look.pops, _cols: sv.cols || {} }) : null; } return THEME_PRESETS[k] ? Object.assign(lkPreset(k), { pops: S.look.pops }) : null; };
 const lkHovLook = () => lkHov && lkLookOf(lkHov.lk, lkHov.k);
 function lkPvAsk(L) { pvWant = L; clearTimeout(pvT); pvT = setTimeout(() => lkPvDraw(pvWant), 60); }

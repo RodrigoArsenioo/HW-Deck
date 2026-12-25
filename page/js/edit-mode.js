@@ -2,7 +2,7 @@
 // has outside edit mode. A drawer opens while the pointer rests on it, and stays while pinned or while
 // you type in it; Storage also while you pick a reading for a cell or the view is empty. The settings open when you
 // select something and go once the pointer has been in them and left (the selection stays).
-// While you drag, a drawer stays only as long as the pointer is on it (so the view under it takes the drop) ----------
+// (held: open for as long as a step of the guide shows it.) While you drag, a drawer stays only as long as the pointer is on it (so the view under it takes the drop) ----------
 const DR = { L: { el: document.querySelector('.storage') }, R: { el: document.querySelector('.insp') } };
 for (const k of ['L', 'R']) Object.assign(DR[k], { pinned: false, hover: false, t: 0, side: k === 'L' ? 'l' : 'r', placed: false, sliding: null, ghost: false });
 // (side: where you put it with its swap button, kept. The two never sit on the same side: the settings take the
@@ -16,7 +16,7 @@ function drawerOpen(k) {
   if (rs && rs.moved) return d.hover;
   if (k === 'R' && dragPt) return true;   // (a fan curve point held: the drawer stays under it)
   const a = document.activeElement, typing = !!a && d.el.contains(a) && a.matches('input:not([type=checkbox]), select, textarea');
-  if (d.hover || d.pinned || typing || (dselOpen && d.el.contains(dselOpen.b))) return true;   // (a list of its open)
+  if (d.hover || d.pinned || d.held || typing || (dselOpen && d.el.contains(dselOpen.b))) return true;   // (a list of its open)
   return k === 'L' ? !!relinkFor || (!S.L.cats.length && READ.length > 0) : d.byPick && (!!sel || !!selCat);
 }
 // the settings open on the side away from what you selected (pinned: the right). The window cut in half down the
@@ -68,6 +68,7 @@ function syncDrawers() {
       else { d.el.style.transition = 'none'; d.el.classList.toggle(cls, side); void d.el.offsetWidth; d.el.style.transition = ''; }
     }
     if (was && !o && d.sliding) { const a = d.sliding; d.sliding = null; a.commitStyles(); a.cancel(); void d.el.offsetWidth; d.el.style.transform = ''; }   // (shut mid-slide: out from where it is)
+    if (k === 'L' && o && !was) drawRows();   // (closed, it isn't drawn each second: its values now)
     d.el.classList.toggle('open', o); $(k === 'L' ? 'ebStore' : 'ebSel').classList.toggle('on', o || (k === 'R' && S.edit && !!(sel || selCat))); $(k === 'L' ? 'ebStore' : 'ebSel').setAttribute('aria-expanded', o);   // (Selected: lit while something is, the settings out or not)
   }
   slideDrawers(before);
@@ -119,14 +120,14 @@ let editPress = null;
 let popClick = null, popEat = -1e9;
 document.addEventListener('click', e => {
   if (e.detail > 1 && performance.now() - popEat < 700) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-  const m = e.target.closest && (e.target.closest('.modal') || e.target.closest('#toastUndo'));   // (the toast's Undo goes with its press too)
+  const m = e.target.closest && (e.target.closest('.modal') || e.target.closest('#toastUndo') || e.target.closest('#moreMenu'));   // (the toast's Undo goes with its press too, and the "..." menu with a pick)
   if (m) popClick = { at: performance.now(), x: e.clientX, y: e.clientY, m };
   else if (!(popClick && popClick.bd)) popClick = null;   // (a backdrop press's own click lands outside: it keeps the guard)
 }, true);
 document.addEventListener('pointerdown', e => {
   const p = popClick; popClick = null;
   if (p && e.pointerType === 'mouse' && performance.now() - p.at <= 500 && Math.abs(e.clientX - p.x) <= 6 && Math.abs(e.clientY - p.y) <= 6 &&
-      !(e.target.closest && e.target.closest('.modal.open') === p.m)) { popEat = performance.now(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+      !(e.target.closest && (e.target.closest('.modal.open') === p.m || (p.m === tmenu && tmenu.contains(e.target))))) { popEat = performance.now(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   // (a press on a popup's backdrop closes it: its second press is caught the same way)
   if (e.target.classList && e.target.classList.contains('modal') && e.target.classList.contains('open')) popClick = { at: performance.now(), x: e.clientX, y: e.clientY, m: e.target, bd: true };
 }, true);
@@ -257,10 +258,11 @@ document.addEventListener('pointerup', ev => { if (swallowUp(ev)) return; if (dr
 document.addEventListener('pointercancel', ev => { if (dragOwn(ev)) endDrag(true); });
 // the spotlight under the pointer
 let spotEl = null, spotX = 0, spotY = 0, spotRaf = 0;
-sectionsEl.addEventListener('pointermove', e => {
+const spotAt = e => {
   spotEl = e.target.closest('.tile, .card, .gtable'); spotX = e.clientX; spotY = e.clientY;
   if (!spotRaf) spotRaf = requestAnimationFrame(() => { spotRaf = 0; if (!spotEl) return; const b = spotEl.getBoundingClientRect(); spotEl.style.setProperty('--mx', Math.round(spotX - b.left) + 'px'); spotEl.style.setProperty('--my', Math.round(spotY - b.top) + 'px'); });
-});
+};
+sectionsEl.addEventListener('pointermove', spotAt);
 let scrollT = 0;
 sectionsEl.addEventListener('scroll', () => { hidePrev(); if (!scrollT) scrollT = requestAnimationFrame(() => { scrollT = 0; if (drag && drag.started) { if (drag.px != null) hitTest(drag.px, drag.py); } else updateView(false, true); }); });   // (a drag: the target under the pointer again, or a drop would go where the mark was before the scroll)
 
