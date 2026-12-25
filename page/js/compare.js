@@ -123,10 +123,11 @@ function centreOpen(el, again) {
   // (the correction below is for this row only: another opened, or the list scrolled by hand, and it lets go)
   if (!again) { card._centre = el; if (!card._wheel) { card._wheel = 1; card.addEventListener('wheel', () => { card._centre = null; }, { passive: true }); } }
   else if (card._centre !== el) return;
+  // (on the list, not on the card: a card with more padding than its largest height grows past it)
   if (!again && grow > 0) {
-    clearTimeout(card._padT); card.style.paddingBottom = '';
-    card.style.paddingBottom = (parseFloat(getComputedStyle(card).paddingBottom) + grow) + 'px';
-    card._padT = setTimeout(() => { card.style.paddingBottom = ''; }, spdMs(340));
+    const pad = el.closest('#glist, #wlist') || card; clearTimeout(card._padT); pad.style.paddingBottom = '';
+    pad.style.paddingBottom = (parseFloat(getComputedStyle(pad).paddingBottom) + grow) + 'px';
+    card._padT = setTimeout(() => { pad.style.paddingBottom = ''; }, spdMs(340));
   }
   if (Math.abs(card.scrollTop - want) > (again ? 24 : 4)) card.scrollTo({ top: want, behavior: motionMode() === 'off' ? 'auto' : 'smooth' });
   // (once it is open: a correction, only when it ended up well off)

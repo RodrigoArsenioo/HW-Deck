@@ -12,6 +12,7 @@ function cellKeys() {
     if (XP.under[c.key]) set.add(XP.under[c.key]);   // (a build's reading drawn under another: it too)
   }
   if (EXT.keys) for (const k of EXT.keys()) set.add(k);
+  for (const k of tkKeys()) set.add(k);   // (Tasks' Performance, while it is open)
   if (modalCid && TCELL[modalCid]) { set.add(TCELL[modalCid].key); if (XP.under[TCELL[modalCid].key]) set.add(XP.under[TCELL[modalCid].key]); }   // (a popup with no cell: its reading too, while it is open)
   return [...set];
 }
@@ -23,6 +24,6 @@ function subscribe() {
     lastvAsk(cells);
     if (m === lastSub) return; lastSub = m;
     send({ t: 'sub', cells, rows });
-  }, 60);
+  }, app.classList.contains('boot') && READ.length ? 0 : 60);   // (a start waits for the answer: asked at once)
 }
 

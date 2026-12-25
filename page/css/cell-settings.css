@@ -1,5 +1,5 @@
 /* ---------- cell settings ---------- */
-.insp { border-left: 1px solid var(--line); min-height: 0; overflow-y: auto; background: var(--side); scrollbar-width: thin; scrollbar-color: var(--g2a, #2a2a2a) transparent; font-size: 13px; }
+.insp { border-left: 1px solid var(--line); min-height: 0; overflow-x: hidden; overflow-y: auto; background: var(--side); scrollbar-width: thin; scrollbar-color: var(--g2a, #2a2a2a) transparent; font-size: 13px; }
 .insp-body { padding: 0 14px 18px; display: flex; flex-direction: column; gap: 16px; }
 .insp .src { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .insp .src .k { font-family: var(--f-mono); font-size: 11.5px; color: var(--dim); }
@@ -90,7 +90,7 @@ select.dsel-n { display: none; }
 #insp .fsum { margin-left: auto; padding-left: 12px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: opacity 140ms; }
 #insp .fsec.open > .fsh .fsum { opacity: 0; }
 #insp .fsh:hover, #insp .fsh:hover .fsum, #insp .fsh:focus-visible, #insp .fsh:focus-visible .fsum { color: var(--fg); outline: none; }
-#insp .fsb { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms var(--e-move); }
+#insp .fsb { display: grid; grid-template: 0fr / minmax(0, 1fr); transition: grid-template-rows 280ms var(--e-move); }
 #insp .fsec.open > .fsb { grid-template-rows: 1fr; }
 #insp .fsbi { overflow: hidden; min-height: 0; }
 #insp .fsec.open:not(.mv) > .fsb > .fsbi { overflow: visible; }   /* (open and still: a size list may hang out of it) */

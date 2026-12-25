@@ -11,7 +11,7 @@ function dropGone() {
   if (!Object.values(S.L.cells).some(c => c && c.key === 'hwdeck.0/12v')) { c12Since = 0; c12Ep.on = false; c12Ep.calm = 0; }   // (no connector cell left: its pin episode ends)
 }
 function saveState() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
-function saveNow() { clearTimeout(saveT); saveT = 0; dropGone(); send({ t: 'save', file: 'state', gen: stateGen, data: Object.assign({ v: 1, L: S.L, active: S.active, edit: S.edit, screen: S.screen, motion: S.motion, gameCalm: S.gameCalm !== false, calmBg: !!S.calmBg, aSpd: S.aSpd && S.aSpd !== 'normal' ? S.aSpd : undefined, numSw: S.numSw && S.numSw !== 'roll' ? S.numSw : undefined, pins: [DR.L.pinned, DR.R.pinned], sides: [DR.L.side, DR.R.side], rPlaced: DR.R.placed || undefined, title: S.title, clock: S.clock, look: lookPlain() ? undefined : S.look, lookSaved: S.lookSaved.length ? S.lookSaved : undefined, hide: S.hide, listFilt: S.listFilt.g || S.listFilt.w ? { g: S.listFilt.g, w: S.listFilt.w } : undefined, setFold: S.setFold.look ? { look: S.setFold.look } : undefined, starter: S.starterSeen === true || undefined, starterNoted: S.starterNoted === true || undefined, czTab: czTab !== 'look' ? czTab : undefined, recent: S.recent.length ? S.recent : undefined, savedCols: S.savedCols.length ? S.savedCols : undefined }, ...XP.save.map(f => f())) }); }
+function saveNow() { clearTimeout(saveT); saveT = 0; dropGone(); send({ t: 'save', file: 'state', gen: stateGen, data: Object.assign({ v: 1, L: S.L, active: S.active, edit: S.edit, screen: S.screen, motion: S.motion, gameCalm: S.gameCalm !== false, calmBg: !!S.calmBg, aSpd: S.aSpd && S.aSpd !== 'normal' ? S.aSpd : undefined, numSw: S.numSw && S.numSw !== 'roll' ? S.numSw : undefined, pins: [DR.L.pinned, DR.R.pinned], sides: [DR.L.side, DR.R.side], rPlaced: DR.R.placed || undefined, title: S.title, clock: S.clock, look: lookPlain() ? undefined : S.look, lookSaved: S.lookSaved.length ? S.lookSaved : undefined, hide: S.hide, listFilt: S.listFilt.g || S.listFilt.w ? { g: S.listFilt.g, w: S.listFilt.w } : undefined, setFold: S.setFold.look ? { look: S.setFold.look } : undefined, starter: S.starterSeen === true || undefined, starterNoted: S.starterNoted === true || undefined, guide: S.guideDue === true || undefined, guideRead: S.guideRead && S.guideRead.length ? S.guideRead : undefined, czTab: czTab !== 'look' ? czTab : undefined, recent: S.recent.length ? S.recent : undefined, savedCols: S.savedCols.length ? S.savedCols : undefined }, ...XP.save.map(f => f())) }); }
 // (a change in the last moments before a quit must not be lost with its save still waiting: the host asks
 // for this before it quits, when Windows ends the session and when the PC goes to sleep: every waiting save goes now)
 function flushAll() { try { if (nudge) flushNudge(); lkFlush(); for (const t of CZ_EXT) if (t.flush) t.flush(); } catch (e) { } if (saveT) saveNow(); send({ t: 'flushed' }); }
@@ -71,10 +71,13 @@ function remeasureSoon(ms, glide) { clearTimeout(rmT); if (glide !== undefined) 
 // page gets none of it, so this waits for the window to open; whatever is still missing 2.5 s after the page shows,
 // it comes in anyway
 const boot = { cat: false, tick: false, x: false, t: 0 };
+// (the first second comes before the page has said which readings it shows, so it has none of their values: the view came
+// in with dashes and was fitted to them)
+const bootVals = () => { if (feed.status !== 'ok') return true; const ks = cellKeys().filter(k => BYKEY.has(k)); return !ks.length || ks.some(k => BYKEY.get(k).at); };
 function bootCheck(force) {
   if (!app.classList.contains('boot')) return;
-  if (!force && !(boot.cat && boot.tick && (!feed.ext || (EXT.ready && boot.x)))) return;
-  clearTimeout(boot.t); clearTimeout(rmT); app.classList.remove('boot'); packMemo.clear(); renderView(true);   // (the boot draw measures the filled bodies: no remeasure after it)
+  if (!force && !(boot.cat && boot.tick && bootVals() && (!feed.ext || (EXT.ready && boot.x)))) return;
+  clearTimeout(boot.t); clearTimeout(rmT); app.classList.remove('boot', 'pre'); packMemo.clear(); renderView(true);   // (the boot draw measures the filled bodies: no remeasure after it)
 }
 function bootArm() { if (app.classList.contains('boot') && !document.hidden && !boot.t) boot.t = setTimeout(() => bootCheck(true), 2500); }
 document.addEventListener('visibilitychange', bootArm);

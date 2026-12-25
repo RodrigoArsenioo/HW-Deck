@@ -13,6 +13,7 @@
 .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; transition: color var(--t-state); }
 .val small { color: #666; font-weight: 400; font-size: 0.88rem; margin-left: 0.15rem; }
 .lbl { color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; line-height: 1.25; }
+.lbl > i.soon { min-height: 1lh; }   /* (a caption still to come, with its reading's first value: its line kept, or the row grows then, past a view fitted without it) */
 .lbl i { display: block; font-style: normal; color: #767676; font-size: 0.81rem; overflow: hidden; text-overflow: ellipsis; transition: color 300ms; }
 i.y, .hc.y, .tc.y, td.ginfo.y { color: #c9ad3f; } i.r, .hc.r, .tc.r, td.ginfo.r { color: var(--red); }
 /* a soft light under the pointer that follows it across the box it is on */

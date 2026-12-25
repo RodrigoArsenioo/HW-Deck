@@ -88,6 +88,7 @@ partial class DeckForm
         // was in front (otherFront, kept by the Tick)
         if (NoFocus && m.Msg == 0x0006 /*WM_ACTIVATE*/ && ((int)m.WParam & 0xFFFF) != 0 && otherFront != IntPtr.Zero && otherFront != Handle)
         { var w = otherFront; BeginInvoke((Action)(() => { if (GetForegroundWindow() == Handle) SetForegroundWindow(w); })); }
+        if (m.Msg == 0x0312 /*WM_HOTKEY*/ && (int)m.WParam == TasksKey) { Try(TasksOpen); return; }
         if (m.Msg == 0x0024 /*WM_GETMINMAXINFO*/)
         {
             base.WndProc(ref m);
@@ -364,6 +365,7 @@ partial class DeckForm
         if (!IsHandleCreated) { showAsked = true; return; }
         showAsked = false;
         Try(WinBack);   // (its saved place's screen back while it was in the tray: it opens there)
+        SlimPage(false);
         Try(() => wv.Visible = true);
         // (a copy that never takes the focus comes back without being activated: a restore through WindowState activates,
         // SW_SHOWNOACTIVATE brings a minimized window back as it was, maximized or not)

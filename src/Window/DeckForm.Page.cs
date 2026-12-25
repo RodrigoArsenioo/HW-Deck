@@ -43,12 +43,21 @@ partial class DeckForm
     {
         SaveWin();
         Try(() => wv.Visible = false);
+        SlimPage(true);
         Hide();
         if (!true.Equals(settings.ContainsKey("trayHint") ? settings["trayHint"] : null))
         {
             settings["trayHint"] = true; SaveSettings();
             Try(() => tray.ShowBalloonTip(6000, Brand.Name + " is still running", "It keeps checking your lines from here. Click the icon to open it, right-click it to exit.", ToolTipIcon.None));
         }
+    }
+
+    // in the tray the page's processes give back what memory they can (caches, unused pages); on the show, normal again. Not
+    // while the hidden page is still fed (ExtFeedHidden): it works on
+    void SlimPage(bool on)
+    {
+        if (on) { bool fed = false; ExtFeedHidden(ref fed); if (fed) return; }
+        Try(() => { var l = on ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal; if (wv.CoreWebView2 != null && wv.CoreWebView2.MemoryUsageTargetLevel != l) wv.CoreWebView2.MemoryUsageTargetLevel = l; });
     }
 
     static bool Try(Action a) { try { a(); return true; } catch { return false; } }   // runs a; false when it threw (for calls whose failure doesn't matter, such as a setting an older WebView2 runtime may not have)
@@ -319,7 +328,7 @@ partial class DeckForm
                 case "fakeGame": if (fake) games.Pretend(m.ContainsKey("game") ? m["game"] as string : null, m.ContainsKey("front") && true.Equals(m["front"])); break;
                 case "fakePin": if (fake) ((FakeSource)src.Inner).Pin(m["key"] as string, m["v"] == null ? double.NaN : Convert.ToDouble(m["v"], System.Globalization.CultureInfo.InvariantCulture)); break;
                 case "fakeFrames": if (fake) { Func<string, double> d = k => m.ContainsKey(k) && m[k] != null ? Convert.ToDouble(m[k], System.Globalization.CultureInfo.InvariantCulture) : 0; ((FakeSource)src.Inner).SetFrames(d("fps"), d("jitter"), d("swing"), m.ContainsKey("stable") && true.Equals(m["stable"])); } break;
-                default: if (t != null && t.StartsWith("x.")) ExtMessage(t, m); else ExtOther(t, m); break;
+                default: if (t != null && t.StartsWith("tk")) TasksMsg(t, m); else if (t != null && t.StartsWith("x.")) ExtMessage(t, m); else ExtOther(t, m); break;
             }
         }
         catch (Exception ex) { Log("message " + t + " failed: " + ex.Message); }
