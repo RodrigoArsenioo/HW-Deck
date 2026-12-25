@@ -163,6 +163,8 @@ Quit-Deck $p 9242
 Reset-Data 'data-ovfit'
 $p = Start-Deck 'data-ovfit' 9245 300 -starter
 Run 'Overview fit' test/e2e-ovfit.mjs 9245 ''
+# the first drawing after a start: the title bar, the values, the view's size, the tabs' highlight
+Run 'first view' test/e2e-first.mjs 9245 ''
 Quit-Deck $p 9245
 
 # the bottleneck with a made-up game (port 9236): the test quits the app itself, to check the saved history
@@ -236,6 +238,22 @@ $p = Start-Deck 'data-st' 9241 300 -starter
 Remove-Item Env:HWDECK_FAKEPINS
 Run 'starter' test/e2e-starter.mjs 9241 test/data-st
 Quit-Deck $p 9241
+
+# the guide (port 9246): a new user's look around the window, once; an EMPTY folder and WITHOUT --no-starter
+Reset-Data 'data-guide'
+$env:HWDECK_FAKEPINS = '1'
+$p = Start-Deck 'data-guide' 9246 300 -starter
+Remove-Item Env:HWDECK_FAKEPINS
+Run 'guide' test/e2e-guide.mjs 9246 test/data-guide
+Quit-Deck $p 9246
+
+# Task Manager (port 9247): this PC's own programs, but only the test's own small one is ever ended or changed
+Reset-Data 'data-tasks'
+$env:HWDECK_TASKTEST = 'hwdecktest.exe'
+$p = Start-Deck 'data-tasks' 9247 300
+Remove-Item Env:HWDECK_TASKTEST
+Run 'task manager' test/e2e-tasks.mjs 9247 test/data-tasks
+Quit-Deck $p 9247
 
 # layouts (port 9238): rows, columns and stacks, the looks, the handles, the drawers, the title bar; a fresh folder
 Reset-Data 'data-lay'

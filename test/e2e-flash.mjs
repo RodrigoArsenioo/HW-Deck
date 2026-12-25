@@ -105,7 +105,11 @@ await ev(`(setEdit(false), 1)`); await sleep(500);
 
 // the sweep
 await shut();
-await sweep('Settings', '#setbody', `($('setBtn').click(), 1)`, 200);
+const auto0 = await ev(`feed.autostart`);
+let auto1 = null;
+try { await sweep('Settings', '#setbody', `($('setBtn').click(), 1)`, 200); }
+finally { for (let i = 0; i < 3 && (auto1 = await ev(`feed.autostart`)) !== auto0; i++) { await ev(`(send({ t: 'autostart', on: ${!!auto0} }), 1)`); await sleep(700); } }   // (Start with Windows was clicked too: as it was, or each run leaves this copy in Windows' startup list)
+ok('Start with Windows is back as it was', auto1 === auto0, [auto0, auto1]);
 await shut();
 await sweep('Customize', '#setbody', `($('czBtn').click(), 1)`, 200);   // (Look's controls live there)
 await shut();

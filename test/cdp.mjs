@@ -22,6 +22,8 @@ export async function connect(port = 9230, at = 'hwdeck.example') {   // at: wha
   };
   const mouse = (type, x, y, buttons = 0, clickCount = 1) => cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount });
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // (the address answers before its page has run: a test that starts then finds nothing of it)
+  if (at === 'hwdeck.example') for (let i = 0; i < 100 && !(await evaluate('typeof READ !== "undefined"').catch(() => false)); i++) await sleep(150);
   // the center of the element a page expression picks, in CSS pixels (shown first if it is in a shut section), or null
   const centerBy = expr => evaluate(`(() => { const e = (${expr}); if (!e) return null; if (window.ctlReveal) ctlReveal(e); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; })()`);
   return {

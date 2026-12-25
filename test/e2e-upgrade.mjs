@@ -17,7 +17,7 @@ let launches = 0;
 const { ok, done } = checks();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ALL = ['2.0.0', '2.1.0', '2.2.0', '2.3.0', '2.4.0', '2.4.1', '2.4.2'];
-const TITLE = { '2.0.0': 'New in 2.0', '2.1.0': 'New in 2.1', '2.2.0': 'New in 2.2', '2.3.0': 'New in 2.3', '2.4.0': 'New in 2.4', '2.4.1': 'New in 2.4.1', '2.4.2': 'New in 2.4.2' };
+const TITLE = { '2.0.0': 'New in 2.0', '2.1.0': 'New in 2.1', '2.2.0': 'New in 2.2', '2.3.0': 'New in 2.3', '2.4.0': 'New in 2.4', '2.4.1': 'New in 2.4.1', '2.4.2': 'New in 2.4.2', '3.1.0': 'New in 3.1' };
 const errs = [];
 
 const dirOf = name => join(root, 'test', 'data-upg-' + name);
@@ -173,6 +173,18 @@ for (const [from, due, hist] of [['2.4.1', ['2.4.2']], ['2.4.0', ['2.4.1', '2.4.
   const n = fresh('num'); writeFileSync(join(n, 'app.log'), startLines(['2.4.1'])); writeFileSync(join(n, 'settings.json'), JSON.stringify({ notesSeen: 5, updates: true }));
   await run(n, '2.4.2', async ev => ok('notesSeen not a string: from app.log (2.4.1)', shows(await view(ev), ['2.4.2']), await view(ev)));
   ok('and it is written as a version now, the other settings kept', seen(n) === '2.4.1' && JSON.parse(readFileSync(join(n, 'settings.json'), 'utf8')).updates === true, readFileSync(join(n, 'settings.json'), 'utf8'));
+}
+
+// ---- 3.0.2 to 3.1: one card, the views' new place first ----
+{
+  const d = fresh('v31'); writeFileSync(join(d, 'app.log'), startLines(['3.0.2'])); writeFileSync(join(d, 'settings.json'), JSON.stringify({ notesSeen: '3.0.2' }));
+  await run(d, '3.1.0', async (ev, p) => {
+    const v = await view(ev); ok('3.0.2 to 3.1: its card, inside the window', shows(v, ['3.1.0']) && v.inWin && await ev(`/^Tiles, Overview and Grid moved/.test($('upnL').textContent)`), v);
+    if (process.argv[3]) await p.shot(process.argv[3]);
+    await ev('guideOpen(0, 0); 1'); await sleep(900); const vis = 'getComputedStyle($("upw")).visibility'; const a = await ev(vis); await ev('guideEnd(); 1'); await sleep(900);
+    ok('it waits while the guide shows, and is back after', a === 'hidden' && await ev(vis) === 'visible' && shows(await view(ev), ['3.1.0']), [a, await ev(vis)]);
+    await x(ev); ok('put away, it stays away', none(await view(ev)), await view(ev)); });
+  ok('3.1.0 kept as seen', seen(d) === '3.1.0', seen(d));
 }
 
 // ---- the sessions note (2.1) and Starter's note come first; the cards after them ----

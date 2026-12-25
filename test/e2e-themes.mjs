@@ -214,12 +214,12 @@ ok('undo: Muted and white again', await ev('S.look.pal === "muted" && S.look.acc
 
 // ---- the other views ----
 await ev('$("setmodal").classList.remove("open"); 1');
-await click('nav#screens button[data-s="overview"]'); await p.sleep(700);
+await click('#moreBtn'); await click('#moreMenu [data-v="overview"]'); await p.sleep(700);
 ok('Overview: each card\'s name and icon in its colour', await until(`S.L.cats.every((c, i) => { const e = document.querySelector('#view .dcat[data-cat="' + c.id + '"]'); if (!e) return false; const n = e.querySelector('.ch .cn'); return n && (${JSON.stringify(WRGB)}[i] === null || getComputedStyle(n).color === ${JSON.stringify(WRGB)}[i]); })`, 3000));
 ok('Overview: its graphs too', await until(`${graphsIn}.every((cols, i) => cols.length === 0 || !${JSON.stringify(WANT)}[i] || cols.some(x => x === ${JSON.stringify(WANT)}[i]))`, 4000), await ev(`JSON.stringify(${graphsIn})`));
-await click('nav#screens button[data-s="grid"]'); await p.sleep(700);
+await click('#moreBtn'); await click('#moreMenu [data-v="grid"]'); await p.sleep(700);
 ok('Grid: each category\'s header in its colour', await until(`S.L.cats.every((c, i) => { const h = document.querySelector('#view tbody[data-cat="' + c.id + '"] tr.ghdr td'); return h && (${JSON.stringify(WRGB)}[i] === null || getComputedStyle(h).color === ${JSON.stringify(WRGB)}[i]); })`, 3000));
-await click('nav#screens button[data-s="tiles"]'); await p.sleep(700);
+await click('#moreBtn'); await click('#moreMenu [data-v="tiles"]'); await p.sleep(700);
 
 // ---- what a category is: by most of its cells ----
 const mixed = await ev(`(() => { const by = re => READ.find(r => re.test(SENS[r.s] ? SENS[r.s].name : '') && r.unit !== 'RPM' && !hidOf(r));
@@ -258,12 +258,12 @@ await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: sb.y + 30
 ok('and gone when the pointer leaves', await ev('!document.querySelector(".tip").classList.contains("show")'));
 
 // ---- Tab walks nothing, no rings ----
-await click('nav#screens button[data-s="overview"]'); await p.sleep(500);
+await click('#moreBtn'); await click('#moreMenu [data-v="overview"]'); await p.sleep(500);
 const before = await ev('document.activeElement ? document.activeElement.outerHTML.slice(0, 60) : ""');
 await p.key('Tab', 'Tab', 9); await p.key('Tab', 'Tab', 9);
 ok('Tab: the focus stays where it was', await ev('document.activeElement ? document.activeElement.outerHTML.slice(0, 60) : ""') === before, before);
 ok('a key after a click: no ring on the button', await ev('(() => { const a = document.activeElement; return !a || a === document.body || getComputedStyle(a).outlineStyle === "none"; })()'));
-await click('nav#screens button[data-s="tiles"]'); await p.sleep(400);
+await click('#moreBtn'); await click('#moreMenu [data-v="tiles"]'); await p.sleep(400);
 
 // ---- Mono shows the accent nowhere (and its going is animated): its box folds away behind the control and slides back out with Accent or Spectrum; edit mode's colour
 // is the plain white there, and the look keeps its accent ----

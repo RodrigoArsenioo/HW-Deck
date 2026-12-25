@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.1.0
+
+- Task Manager: a button in the title bar, or the 4 key, opens the programs that run on your PC, with their processor, memory, graphics card, disk and network use. Click a heading to sort by it, drag it to move the column, click a program for its last 15 minutes, right-click it for End, Restart, its priority and more. Its other pages have graphs for the whole PC, the programs that start with Windows, the services, and who is signed in.
+- Ctrl+Alt+Esc can open Task Manager from any program. It is off until you switch it on in the "..." menu.
+- Guide: nine short parts show what HW Deck can do, on your own readings. A new user gets the first one by itself; later it is in the "..." menu, in Settings and under F1.
+- Tiles, Overview and Grid moved from the title bar to the top of the "..." menu. The keys 1, 2 and 3 work as before.
+- Keep on top, in the "..." menu, holds the window over the others.
+- In the tray HW Deck uses about 160 MB of memory instead of about 530.
+- The first look at each view after a start is right at once: numbers instead of dashes, whole graphs, rows that stay put, and a view that fits the window.
+- Edit layout: a cell's settings no longer get a scroll bar along the bottom.
+- Overview: a card no longer says "all normal" when HWiNFO sends nothing.
+- Overview: resizing a small window no longer now and then leaves it a few pixels too tall, with a scroll bar.
+- Opening a session or a warning near the end of its list no longer makes the popup taller than the window.
+
 ## 3.0.2
 
 - In Customize, the Opacity, Strength and Corners sliders now line up with the controls below them.

@@ -39,6 +39,7 @@ ok('memory: RAM used, its sticks (up to 4); drives: the drive once (by its lette
 ok('the game: fps, 1% low, what limits it, the time', /^Game: FPS, 1% low FPS, Bottleneck, Game time$/.test(first[0]), first[0]);
 ok('the connector starts with its lines, nothing else has lines', await ev('Object.values(S.L.cells).filter(c => c.gates && c.gates.mode !== "none").map(c => c.key).join() === CONN'));
 ok('in view mode, no note', await ev('!S.edit && !$("notice").classList.contains("show")'));
+ok('and the guide with it (e2e-guide.mjs checks it): skipped here', await until('!!gd', 6000) && await ev('guideEnd(true); !gd'));
 await p.sleep(600);
 ok('remembered: Starter seen, saved with the view', !!state() && state().starter === true && state().L.cats.length === 7, JSON.stringify(state() && { starter: state().starter, cats: state().L.cats.length }));
 ok('no note after a reload either', await reload() && await ev('!$("notice").classList.contains("show") && S.L.cats.length === 7'));

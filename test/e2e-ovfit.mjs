@@ -13,6 +13,7 @@ const ev = x => p.evaluate(x), J = async x => JSON.parse(await ev(`JSON.stringif
 const until = p.until;
 
 ok('the Starter layout is in', await until('feed.got && READ.length > 100 && S.L.cats.some(c => cellsOf(c).length > 3)', 20000), await ev('S.L.cats.length'));
+await until('!!gd', 6000); await ev('gd && guideEnd(true); 1');   // (the new user's guide, e2e-guide.mjs checks it)
 await ev(`(() => { if (S.edit) setEdit(false); showScreen('overview'); return 1; })()`); await p.sleep(1500);
 const at = async (w, h) => {
   await p.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1.5, mobile: false });
@@ -28,6 +29,9 @@ ok('700 x 500: its graphs still there (no compact cards: "tiles dont do that")',
 ok('700 x 500: the PC\'s name still in the title bar', await ev(`(() => { const n = document.querySelector('.tbar .name'); return !!n && n.getBoundingClientRect().width >= 40; })()`));
 const back = await at(1405, 860);
 ok('grown back to 1405 x 860: no scrolling, down to the bottom', back.scroll <= 0 && back.left <= 30, back);
+// a second in which every row is off the screen: each keeps its caption, and so its height (a fit just then ended 13 px too tall)
+const caps = await J(`(() => { const rows = [...E.values()].filter(r => r.kind === 'row' && r.cap), at = () => rows.map(r => r.root.offsetHeight + (r.cap.textContent ? '' : '!')).join(); updateView(true, true); const a = at(); sightPre = new Map([...E.keys()].map(k => [k, false])); updateView(false, false, true); const b = at(); updateView(true, true); return { same: a === b, rows: rows.length, a, b }; })()`);
+ok('rows off the screen keep their captions and heights', caps.same && caps.rows > 10, caps);
 // the PC's name whole in the title bar at every width (it was cut to "..." while resizing:
 // the bar's steps came at fixed widths, a bar with a button more ran out of room between them)
 const nameWhole = `(() => { const t = $('title'), rg = document.createRange(); rg.selectNodeContents(t); return getComputedStyle(t).visibility === 'visible' && t.getBoundingClientRect().width >= rg.getBoundingClientRect().width - 0.5; })()`;
@@ -50,9 +54,9 @@ ok('edit mode, a button more in the bar: the name whole from 1300 down to 900 px
 // over many frames, not in one step, the name whole and the window buttons inside the bar at every frame of it
 await p.cmd('Emulation.setDeviceMetricsOverride', { width: 1500, height: 860, deviceScaleFactor: 1, mobile: false }); await p.sleep(700);
 const ew = { mid: 0, cut: 0, out: 0, open: await ev(`getComputedStyle(document.querySelector('.ebb')).fontSize`) };
-for (let w = 1496; w >= 1100; w -= 8) { await p.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: 860, deviceScaleFactor: 1, mobile: false }); await ev('new Promise(r => requestAnimationFrame(r))'); const f = parseFloat(await ev(`getComputedStyle(document.querySelector('.ebb')).fontSize`)); if (f > 0.5 && f < 11.5) ew.mid++; if (!await ev(nameWhole)) ew.cut++; if (!await ev(inBar)) ew.out++; }
+for (let w = 1496; w >= 800; w -= 8) { await p.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: 860, deviceScaleFactor: 1, mobile: false }); await ev('new Promise(r => requestAnimationFrame(r))'); const f = parseFloat(await ev(`getComputedStyle(document.querySelector('.ebb')).fontSize`)); if (f > 0.5 && f < 11.5) ew.mid++; if (w >= 900 && !await ev(nameWhole)) ew.cut++; if (!await ev(inBar)) ew.out++; }
 await p.sleep(400); ew.end = await ev(`getComputedStyle(document.querySelector('.ebb')).fontSize`);
-ok('edit mode, a drag from 1496 to 1100 px: the words of the edit buttons shrink over many frames, gone at the end, the name whole and the window buttons inside the bar at every frame', ew.open === '12px' && ew.mid >= 4 && ew.end === '0px' && !ew.cut && !ew.out, ew);
+ok('edit mode, a drag from 1496 to 800 px: the words of the edit buttons shrink over many frames, gone at the end, the name whole and the window buttons inside the bar at every frame', ew.open === '12px' && ew.mid >= 4 && ew.end === '0px' && !ew.cut && !ew.out, ew);
 await ev(`(() => { setEdit(false); return 1; })()`); await p.sleep(800);
 // the bar's steps move while the window's edge is dragged (the clock no longer just disappears): the time fades and closes over some frames, the name whole all the way; a jump takes them at once
 // where the time starts to fade depends on how many buttons the bar has: found first, then dragged across from 60 px above it to 120 px below it

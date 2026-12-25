@@ -21,15 +21,16 @@ Windows 10 and 11, 64-bit.
 
 ## Use
 
-- It starts with a layout made from your PC's sensors. Press **E** to change it.
-- Click a cell to see its graph. Select one to give it warning lines.
-- The clock shows past warnings, the gamepad your game sessions.
-- Customize, beside the gear, sets how it looks.
+- It starts with a layout made from your PC's sensors, and a short guide shows you around (**F1** brings it back).
+- The **...** menu has the three views (Tiles, Overview, Grid) and Edit layout.
+- Click a cell to see its graph. In Edit layout, click one to give it warning lines.
+- The bell shows past warnings, the gamepad your game sessions, the pulse line Task Manager.
+- Customize, in the **...** menu, sets how it looks.
 - Settings has the rest.
 
 ## Good to know
 
-- The free HWiNFO stops sharing after 12 hours. Turn on **Keep HWiNFO sharing** in Settings and HW Deck restarts it for you.
+- The free HWiNFO stops sharing after 12 hours. **Keep HWiNFO sharing**, in Settings, restarts it for you.
 - No account, no tracking. It only contacts GitHub for updates, and Cloudflare for the speed test once you turn it on (LibreSpeed when Cloudflare refuses).
 - Your data is in `%APPDATA%\HW Deck`.
 - What changed in each version: [CHANGELOG.md](CHANGELOG.md).
