@@ -8,7 +8,7 @@ let lastLogCount = 0;
 const WSEEN = 'hwdeck.warnSeen', wStore = () => host && host.demo ? sessionStorage : localStorage;   // (the browser demo keeps nothing past its tab)
 let wSeen = (() => { try { return +wStore().getItem(WSEEN) || 0; } catch (e) { return 0; } })(), wPeekT = 0, wRiseT = 0, wRiseT2 = 0, wPeek = false;
 function wDot(lv) { const d = $('logDot'); if (!d) return; d.classList.toggle('on', !!lv); d.classList.toggle('r', lv === 'RED'); }
-function wSeenNow() { wSeen = Date.now(); try { wStore().setItem(WSEEN, String(wSeen)); } catch (e) { } wDot(null); }
+function wSeenNow() { if (gd && (gd.turn || !gd.away) && gd.sc.includes('warns')) return; wSeen = Date.now(); try { wStore().setItem(WSEEN, String(wSeen)); } catch (e) { } wDot(null); }
 function wPeekSoon(ms) { if (!host) return; clearTimeout(wPeekT); wPeekT = setTimeout(() => { if (wmodal.classList.contains('open')) return; wPeek = true; send({ t: 'alerts' }); }, ms); }
 // (5 s after a rise and again at 35 s, a line with a hold logs its crossing only once it held; a reading that keeps
 // crossing doesn't push them back)
@@ -230,9 +230,11 @@ function wxCell(name) {
     wxCellAt = new Map(); const any = new Map();
     for (const id in S.L.cells) { const c = S.L.cells[id], n = cellName(c); if (gatesOn(c.gates) || c.curve) wxCellAt.set(n, wxCellAt.has(n) ? null : id); else if (!any.has(n)) any.set(n, id); }
     for (const [n, id] of any) if (!wxCellAt.has(n)) wxCellAt.set(n, id);
+    // (named with its category, "CPU temperature": the cell Temperature in CPU)
+    for (const k of S.L.cats) for (const id of k.cells) { const c = S.L.cells[id], n = c && (k.name + ' ' + cellName(c)).toLowerCase(); if (n && !wxCellAt.has(n)) wxCellAt.set(n, id); }
   }
   const at = n => wxCellAt.get(n);
-  if (at(name)) return { cid: at(name) };
+  if (at(name) || at(name.toLowerCase())) return { cid: at(name) || at(name.toLowerCase()) };
   if (/ fan curve$/.test(name) && at(name.slice(0, -10))) return { cid: at(name.slice(0, -10)), curve: true };
   if (/ pins$/.test(name) && at(name.slice(0, -5))) return { cid: at(name.slice(0, -5)), pins: true };
   return null;
