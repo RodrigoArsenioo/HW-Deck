@@ -20,6 +20,7 @@ partial class DeckForm
             if (!logged.TryGetValue(k, out at) || now - at >= 60) { logged[k] = now; Log("tick failed: " + ex); }
         }
     }
+    int? awayFrom;       // the TickCount from which on nobody sees the window
     IntPtr otherFront;   // NoFocus: the last window in front that wasn't this one
     void Tick()
     {
@@ -37,6 +38,7 @@ partial class DeckForm
         bool pmOk = false;
         if (second)
         {
+            if (lastSecond > 0 && now - lastSecond > 10) wokeAt = now;   // (the PC slept: HWiNFO's next numbers take a few seconds)
             lastSecond = now;
             // a game seen running by the last poll, not one in its 30 s grace after closing (plain reads of fields the game poll sets)
             // (the poll looks every 3 s; an alt-tab counts at once, so a game's background fps cap is never its numbers)
@@ -90,7 +92,7 @@ partial class DeckForm
             if (gamesLive && pageReady && wasShowing) { if (games.LogChanged) { games.LogChanged = false; PostLive(); SendLog("games.log", "games"); } else if (now % 5 == 0) PostLive(); }   // (the live one first: the log that comes after has it)
             else if (!gamesLive) games.LogChanged = false;
             if (DateTime.Now.Date != trimDay) { trimDay = DateTime.Now.Date; TrimLogs(); }   // the days you keep, also on a PC that never restarts
-            if (!fake && now - lastHwPath >= 60) { lastHwPath = now; RememberHwinfo(); }
+            if (!fake && (now - lastHwPath >= (src.Status == "ok" ? 60 : 4) || now < lastHwPath)) { lastHwPath = now; RememberHwinfo(); StartAfterSignIn(now); }   // (nothing comes: often, the page says what it finds)
             // (a view save another program's handle refused: the page sends its view again, with its gen; a settings save the
             // same: written again)
             if (stateRetryAt > 0 && pageReady && (Source.Unix() >= stateRetryAt || stateRetryAt - Source.Unix() > 5)) { stateRetryAt = 0; Post(Msg("saveView")); }   // (or the clock set back)
@@ -137,34 +139,23 @@ partial class DeckForm
         wasShowing = showing; TasksTick(showing);
         bool feedHidden = false;
         if (pageReady && !showing) ExtFeedHidden(ref feedHidden);   // (a build whose page draws something else from the seconds, the dashboard's small screen)
-        if (!(showing || feedHidden) || !(second || force)) return;
+        // minimized, or started into the tray, for a minute: as slim as after the X (a try that failed: again in a minute)
+        if (showing || !pageReady) { awayFrom = null; if (showing && slim) SlimPage(false); }
+        else if (awayFrom == null) awayFrom = Environment.TickCount;
+        else if (slim ? feedHidden : !feedHidden && unchecked(Environment.TickCount - awayFrom.Value) >= 60000) { SlimPage(!slim); awayFrom = Environment.TickCount; }
+        bool toPage = showing || feedHidden, toPhones = AnyPhone;   // (a phone gets each second, the window here open or not)
+        if (!(toPage || toPhones) || !(second || force)) return;
         force = false;
-        if (src.Version != sentVersion)
+        if (toPage && src.Version != sentVersion)
         {
             sentVersion = src.Version;
-            var r = Msg("catalog");
-            r["ver"] = src.Version;
-            r["sensors"] = src.Sensors.Select(x => (object)new object[] { x.Key, x.Name }).ToList();
-            r["readings"] = src.Readings.Select(x => (object)new object[] { x.Sensor, x.Type, x.Key, x.Label, x.Unit, x.Kind }).ToList();
-            r["bneck"] = src.Bneck.Inputs;
-            r["c12"] = src.Conn.Has ? src.Conn.Keys : null;
-            r["zero"] = ZeroKeys(); zeroSent = string.Join("|", (List<object>)r["zero"]);
+            var r = Catalog(); zeroSent = string.Join("|", (List<object>)r["zero"]);
             Post(r);
-        }
-        var want = new HashSet<string>(subCells); want.UnionWith(subRows);
-        var ix = new List<object>(); var vs = new List<object>(); var mn = new List<object>(); var mx = new List<object>(); var av = new List<object>();
-        foreach (var k in want)
-        {
-            int i;
-            if (!index.TryGetValue(k, out i) || i >= src.Values.Length) continue;
-            ix.Add(i); vs.Add(Num(src.Values[i]));
-            bool cell = subCells.Contains(k);
-            mn.Add(cell ? Num(src.Min[i]) : null); mx.Add(cell ? Num(src.Max[i]) : null); av.Add(cell ? Num(src.Avg[i]) : null);
         }
         var tk = Msg("tick");
         tk["ver"] = src.Version; tk["status"] = src.Status; tk["age"] = src.Age; tk["ts"] = now;
+        if (src.Status != "ok") { if (hwState >= 0) tk["hw"] = hwState; if (restarting) tk["hwGo"] = true; if (now - wokeAt < 20) tk["woke"] = true; }
         tk["gameGap"] = games.GapSecs;   // (the session's breaks: not play)
-        tk["i"] = ix; tk["v"] = vs; tk["mn"] = mn; tk["mx"] = mx; tk["av"] = av;
         tk["game"] = games.Game; tk["front"] = gameFront; tk["gameSince"] = games.Since;   // plain reads of fields the game poll sets
         tk["pm"] = pmOk || !second && lastPm; lastPm = (bool)tk["pm"];
         char bl = src.Bneck.Live; tk["bnl"] = bl == 'g' ? (object)1 : bl == 'c' ? (object)2 : bl == 'f' ? (object)3 : null;   // the call with no game too
@@ -175,7 +166,8 @@ partial class DeckForm
         var gs = games.SessionPm(); if (gs != null) tk["gs"] = gs;
         var sf = games.SessionFps(); if (sf != null) tk["sf"] = sf;   // (this session's average fps and 1% low)
         tk["rec"] = games.Running();   // your own sessions running: [start, name]
-        Post(tk);
+        if (toPhones) { lastTk = tk; FeedPhones(now); } else lastTk = null;
+        if (toPage) { Values(tk, subCells, subRows); Post(tk); }
         CheckLastGame();   // (after the tick: the page has it by the next)
     }
 }

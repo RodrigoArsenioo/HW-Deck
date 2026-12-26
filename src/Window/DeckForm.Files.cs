@@ -109,7 +109,7 @@ partial class DeckForm
             if (freed.Count > 0) { var rf = Msg("slots"); rf["slots"] = freed; Post(rf); }
             return;
         }
-        r["gen"] = ++stateGen;   // (only for a view that goes out: the page saves with the number it got)
+        pageStale = false; r["gen"] = ++stateGen;   // (only for a view that goes out: the page saves with the number it got)
         if (!heldFiles.Contains("state")) { var sd = st as Dictionary<string, object>; layout = sd != null && sd.ContainsKey("L") ? sd["L"] : null; RefreshRules(); }
         var held = new List<object>(); for (int i = 0; i < 5; i++) if (heldFiles.Contains("slots\\slot" + (i + 1))) held.Add(i);
         r["held"] = held;   // (the slots another program holds: a missing or damaged one is empty for good)
@@ -146,7 +146,7 @@ partial class DeckForm
     {
         var r = Msg("settings");
         r["autostart"] = Autostart(); r["hwinfo"] = settings.ContainsKey("hwinfo") ? settings["hwinfo"] : null;
-        keepLast = 0; keepOld = false; r["keep"] = KeepSharing(); r["keepNote"] = KeepNote(); r["keepBusy"] = keepBusy; r["keepDone"] = keepDone;   // (until done, the page shows what was asked)
+        keepLast = 0; keepOld = false; r["keep"] = KeepSharing(); r["keepNote"] = KeepNote(); r["keepCant"] = !true.Equals(r["keep"]) && KeepCant() != null; r["keepBusy"] = keepBusy; r["keepDone"] = keepDone;   // (until done, the page shows what was asked)
         r["fps"] = src.Frames != null && FpsWanted; r["fpsState"] = FpsState(); r["fpsBusy"] = fpsBusy; r["fpsDone"] = fpsDone;
         r["updates"] = UpdatesOn();
         r["gameDays"] = DaysSet("gameDays") ? KeepDays("gameDays") : (object)null; r["warnDays"] = DaysSet("warnDays") ? KeepDays("warnDays") : (object)null;   // (null: not set, nothing cut)

@@ -99,8 +99,8 @@ partial class DeckForm
         {
             long pbt = m.WParam.ToInt64();
             // going to sleep: open episodes end here, not after the wake with the whole sleep in them
-            if (pbt == 4 /*PBT_APMSUSPEND*/ && !asleep) { asleep = true; sleptAt = Environment.TickCount; alerts.Mark("PC going to sleep"); WriteAlerts(); Try(SaveData); FlushPage(); }   // (a power cut while asleep loses nothing)
-            else if (pbt == 0x12 /*PBT_APMRESUMEAUTOMATIC*/ || pbt == 7 /*PBT_APMRESUMESUSPEND*/) asleep = false;
+            if (pbt == 4 /*PBT_APMSUSPEND*/ && !asleep) { asleep = true; sleptAt = Environment.TickCount; alerts.Mark("PC going to sleep"); WriteAlerts(); Try(SaveData); FlushPage(); if (phones != null) Try(() => phones.Sleep(true)); }   // (a power cut while asleep loses nothing)
+            else if (pbt == 0x12 /*PBT_APMRESUMEAUTOMATIC*/ || pbt == 7 /*PBT_APMRESUMESUSPEND*/) { asleep = false; if (phones != null) phones.Sleep(false); }
             else if (pbt == 0x8013 /*PBT_POWERSETTINGCHANGE*/ && m.LParam != IntPtr.Zero) ExtPowerSetting(m.LParam);
         }
         else if (m.Msg == 0x11 /*WM_QUERYENDSESSION*/) { ending = true; FlushPage(); }   // (the page's waiting saves now)
@@ -108,6 +108,7 @@ partial class DeckForm
         // tick to have seen
         // (and when it hid, as the tick does for the tray: the restore sends only the seconds missed)
         else if (m.Msg == 0x05 /*WM_SIZE*/ && m.WParam.ToInt64() == 1 /*SIZE_MINIMIZED*/) { if (wasShowing) hiddenAt = Source.Unix(); wasShowing = false; }
+        else if (m.Msg == 0x05 && slim && Visible) SlimPage(false);   // (back from the taskbar: at once, not at the next tick)
         else if (m.Msg == 0x16 /*WM_ENDSESSION*/)
         {
             if (m.WParam != IntPtr.Zero) { tray.Visible = false; EndMark(); exiting = true; BeginInvoke((Action)Application.Exit); }   // the session ends (or an installer asked): quit

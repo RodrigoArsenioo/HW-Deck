@@ -13,13 +13,26 @@ class History
     class Track
     {
         public float[] Sec = NaNs(SecLen), MAvg = NaNs(MinLen), MMax = NaNs(MinLen), TAvg = NaNs(TenLen), TMax = NaNs(TenLen);
-        public float[] HAvg, HMax;   // (made when its first hour is: most readings never need a year of slots)
+        public Year HAvg, HMax;   // (made when its first hour is)
         public double MSum, MPeak = double.MinValue, TSum, TPeak = double.MinValue, HSum, HPeak = double.MinValue; public int MCnt, TCnt, HCnt;
         public bool Share;   // 1 or 0 a second (the bottleneck's calls): a minute holds its part of the whole minute, not of the seconds sampled
         public double MVal(int len) { return Share ? MSum / len : MSum / MCnt; }
         public double TVal(int len) { return Share ? TSum / len : TSum / TCnt; }
         public double HVal(int len) { return Share ? HSum / Math.Max(len, HCnt) : HSum / HCnt; }   // (a clock set back inside the hour counts its seconds twice: a share never over the whole)
-        public void Hours() { if (HAvg == null) { HAvg = NaNs(HourLen); HMax = NaNs(HourLen); } }
+        public void Hours() { if (HAvg == null) { HAvg = new Year(); HMax = new Year(); } }
+    }
+    // a year of hours, NaN where there is none, in 24 pieces made when their first hour is (every reading held 70 KB from
+    // its first hour on, nearly all of it empty)
+    class Year
+    {
+        const int Piece = HourLen / 24;
+        readonly float[][] p = new float[24][];
+        public float this[int k]
+        {
+            get { var a = p[k / Piece]; return a == null ? float.NaN : a[k % Piece]; }
+            set { var a = p[k / Piece]; if (a == null) { if (float.IsNaN(value)) return; p[k / Piece] = a = NaNs(Piece); } a[k % Piece] = value; }
+        }
+        public Year Copy() { var y = new Year(); for (int i = 0; i < p.Length; i++) if (p[i] != null) y.p[i] = (float[])p[i].Clone(); return y; }
     }
     readonly Dictionary<string, Track> tracks = new Dictionary<string, Track>();
     readonly long[] secAt = new long[SecLen];
@@ -50,7 +63,7 @@ class History
     int hTries; long hRetryAt; bool hJrnRead, hSeeded, hSeedLater, hMerge;
     readonly HashSet<int> hSeedAt = new HashSet<int>();   // (the hours the seed filled: a file read later replaces them)
     volatile bool hjFailed;   // a journal write failed: the next save writes hist-h.bin whole
-    static void WriteHours(BinaryWriter w, string key, int[] at, float[] avg, float[] max, Func<int, bool> take)
+    static void WriteHours(BinaryWriter w, string key, int[] at, Year avg, Year max, Func<int, bool> take)
     {
         int n = 0; for (int k = 0; k < HourLen; k++) if (take(at[k]) && !float.IsNaN(avg[k])) n++;
         w.Write(key); w.Write(n);
@@ -520,7 +533,7 @@ class History
     }
 
     // a copy of what is closed (cheap, on the UI thread); the writing happens on a pool thread unless the app is quitting
-    class Snap { public string Key; public float[] MAvg, MMax, TAvg, TMax; }
+    class Snap { public string Key; public float[] MAvg, MMax, TAvg, TMax; public Year HAvg, HMax; }
     volatile bool saving;
     public void Save(bool wait)
     {
@@ -547,7 +560,7 @@ class History
         // the hours too (a copy of the slots that hold one, from the readings that have any)
         var ha = (int[])hourAt.Clone(); int oldHour = curHour - HourLen, sHour = curHour - 1;
         var hl = new List<Snap>(); bool hWrite = !hHeld;
-        if (hWrite) foreach (var kv in tracks) if (kv.Value.HAvg != null && HasHours(kv.Value)) hl.Add(new Snap { Key = kv.Key, TAvg = (float[])kv.Value.HAvg.Clone(), TMax = (float[])kv.Value.HMax.Clone() });
+        if (hWrite) foreach (var kv in tracks) if (kv.Value.HAvg != null && HasHours(kv.Value)) hl.Add(new Snap { Key = kv.Key, HAvg = kv.Value.HAvg.Copy(), HMax = kv.Value.HMax.Copy() });
         var hOpen = openH; int oHour = openHour;
         System.Threading.ThreadStart write = delegate
         {
@@ -585,7 +598,7 @@ class History
                     {
                         var w = new BinaryWriter(fs);
                         w.Write(HMagic); w.Write(hl.Count);
-                        foreach (var t in hl) WriteHours(w, t.Key, ha, t.TAvg, t.TMax, at => at > oldHour);
+                        foreach (var t in hl) WriteHours(w, t.Key, ha, t.HAvg, t.HMax, at => at > oldHour);
                         if (hOpen != null) { w.Write(0x4E45504F); w.Write(oHour); w.Write(hOpen.Count); foreach (var kv in hOpen) { w.Write(kv.Key); foreach (double d in kv.Value) w.Write(d); } }
                         w.Flush();
                     });

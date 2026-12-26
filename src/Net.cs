@@ -37,14 +37,20 @@ static class Net
     public static string Link = "";                            // "Ethernet, 1 Gbit/s link"
     [DllImport("iphlpapi.dll")] static extern int GetBestInterface(uint dest, out uint index);
     static System.Net.NetworkInformation.NetworkInterface nic; static long pickedAt, inB = -1, outB = -1; static readonly Stopwatch clock = Stopwatch.StartNew(); static double lastAt, wokeAt;
+    // (listing the adapters takes 12 ms: only when the way out is another one, an address came or went, or the last list
+    // is 2 minutes old, 30 s on Wi-Fi, whose speed changes as it goes)
+    static uint nicIdx; static volatile bool relist = true; static int listedAt;
     static void Pick()
     {
         string was = nic == null ? null : nic.Id;
+        uint idx = 0; bool way = false;
+        try { way = GetBestInterface(BitConverter.ToUInt32(new byte[] { 1, 1, 1, 1 }, 0), out idx) == 0; } catch { }
+        if (way && nic != null && idx == nicIdx && !relist && unchecked(Environment.TickCount - listedAt) < 115000 && nic.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211) return;
         nic = null; Link = "";
         try
         {
-            uint idx;
-            if (GetBestInterface(BitConverter.ToUInt32(new byte[] { 1, 1, 1, 1 }, 0), out idx) != 0) return;   // (no route out: no internet)
+            if (!way) return;   // (no route out: no internet)
+            relist = false; nicIdx = idx; listedAt = Environment.TickCount;
             foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
             {
                 try { var p = n.GetIPProperties().GetIPv4Properties(); if (p == null || p.Index != idx) continue; } catch { continue; }
@@ -90,6 +96,7 @@ static class Net
     }
     public static void Load()
     {
+        try { System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += delegate { relist = true; }; } catch { }
         lock (gate)
         {
             baseAt = Source.Unix() - Every * 3600L + 120;   // (never tested: the first one 2 minutes after the start)

@@ -26,12 +26,12 @@ function cellSeries(c, n) {
 // 15 min as 6 s buckets on fixed boundaries, so a graph scrolls with time instead of being re-stretched
 const BUCKET = 6, NB = HLEN / BUCKET;
 function buckets(c, peak) {
-  const s = cellSeries(c, HLEN), start = nowTs - HLEN + 1, out = [];
+  const s = c.pred ? cellSeries(c, HLEN) : null, g = s ? null : rings.get(c.key), start = nowTs - HLEN + 1, out = [];   // (read in place: a copy of 900 seconds a graph, every second, was only added up)
   const b0 = Math.floor(start / BUCKET), b1 = Math.floor(nowTs / BUCKET);
   for (let b = b0; b <= b1; b++) {
     let sum = 0, n = 0;
     let mx = -Infinity;
-    for (let t = Math.max(start, b * BUCKET); t <= Math.min(nowTs, b * BUCKET + BUCKET - 1); t++) { const x = s[t - start]; if (isFinite(x)) { sum += x; n++; if (x > mx) mx = x; } }
+    for (let t = Math.max(start, b * BUCKET); t <= Math.min(nowTs, b * BUCKET + BUCKET - 1); t++) { const x = s ? s[t - start] : g && g.at[t % HLEN] === t ? g.v[t % HLEN] : NaN; if (isFinite(x)) { sum += x; n++; if (x > mx) mx = x; } }
     out.push({ b, v: n ? (peak ? mx : sum / n) : null });
   }
   return out;

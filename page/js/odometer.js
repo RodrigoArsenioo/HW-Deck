@@ -1,5 +1,6 @@
 // ---------- odometer numbers: the digits roll to their new places, forward when it goes up, back when it goes down ----------
 const REEL = '0123456789'.repeat(3).split('').join('\n');   // three turns of digits: rest in the middle one, roll into a neighbour
+const reelFill = rl => { if (!rl.firstChild) rl.textContent = REEL; };   // (the digits of a reel: from its first roll on)
 const reelAt = (rl, p) => { rl._p = p; rl.style.transform = 'translateY(' + (-p * 100 / 30).toFixed(4) + '%)'; };
 const ODO_HOLD = 1500;
 // numbers held back by ODO_HOLD wait in one set and roll together, not each on its own timer
@@ -33,17 +34,18 @@ function odoFlip(el, old, up) {
   if (was.length !== old.length) return null;
   return s => {
     const R2 = el.getBoundingClientRect(), kids = [...el.children], off = s.length - old.length, kept = new Set(), o2 = { duration: ROLL_MS, easing: ODO_EASE };
+    const X = kids.map(k => (k.getBoundingClientRect().left - R2.left) / z), uL = u ? u.getBoundingClientRect().left : 0;   // (every place read first, then the moves: a read between two of them works the page out again)
     const isNew = (o, ch) => !o || (nsIsD(o.ch) ? !nsIsD(ch) : o.ch !== ch);
     let K = 0;   // (the kept ones' shift, all the same: a coming / going digit travels with it)
-    for (let j = kids.length - 1; j >= 0; j--) { const i = j - off, o = i >= 0 && i < was.length ? was[i] : null; if (!isNew(o, s[j])) { K = o.x - (kids[j].getBoundingClientRect().left - R2.left) / z; break; } }
+    for (let j = kids.length - 1; j >= 0; j--) { const i = j - off, o = i >= 0 && i < was.length ? was[i] : null; if (!isNew(o, s[j])) { K = o.x - X[j]; break; } }
     const comes = []; let lead = null;
     kids.forEach((sp, j) => {
       const i = j - off, o = i >= 0 && i < was.length ? was[i] : null, ch = s[j];
-      if (isNew(o, ch)) { comes.push([sp, ch]); if (Math.abs(K) > 0.5) sp.animate([{ transform: 'translateX(' + K.toFixed(1) + 'px)' }, { transform: 'none' }], o2); return; }
+      if (isNew(o, ch)) { comes.push([sp, ch]); if (Math.abs(K) > 0.5) clkAnim(sp, [{ transform: 'translateX(' + K.toFixed(1) + 'px)' }, { transform: 'none' }], o2); return; }
       kept.add(i);
       if (nsIsD(ch)) { const c = el._ocells[j]; if (c && c.rl) { reelAt(c.rl, +o.ch + 10); rollTo(c, +ch, up); if (!lead) lead = c; } }
-      const dx = o.x - (sp.getBoundingClientRect().left - R2.left) / z;
-      if (Math.abs(dx) > 0.5) sp.animate([{ transform: 'translateX(' + dx.toFixed(1) + 'px)' }, { transform: 'none' }], o2);
+      const dx = o.x - X[j];
+      if (Math.abs(dx) > 0.5) clkAnim(sp, [{ transform: 'translateX(' + dx.toFixed(1) + 'px)' }, { transform: 'none' }], o2);
     });
     // (a counter gains or drops a digit when the digit beside it wraps, 9 to 0 going up, 0 to 9 going down: the coming /
     // going digit follows that digit's reel step for step (nsFollow). No wrap in its roll: over the whole roll)
@@ -51,18 +53,18 @@ function odoFlip(el, old, up) {
     const fol = (x, in_, isDig) => {   // x: the digit's own face (.odh) or the whole span (a point, a comma)
       const set = k => { if (isDig) x.style.transform = 'translateY(' + ((in_ ? (1 - k) : k) * (up === in_ ? 100 : -100)).toFixed(2) + '%)'; else x.style.opacity = (in_ ? k : 1 - k).toFixed(3); };
       if (wraps) { set(0); (lr._fol = lr._fol || []).push({ at: set, end() { set(1); x.style.transform = ''; x.style.opacity = in_ ? '' : '0'; if (isDig && in_ && x.parentNode) x.parentNode.classList.remove('odin'); } }); lr._up = up; return; }
-      const a = x.animate(isDig ? [{ transform: 'translateY(' + (in_ ? (up ? 100 : -100) : 0) + '%)' }, { transform: 'translateY(' + (in_ ? 0 : (up ? -100 : 100)) + '%)' }] : [{ opacity: in_ ? 0 : 1 }, { opacity: in_ ? 1 : 0 }], Object.assign({ fill: 'both' }, o2));
+      const a = clkAnim(x, isDig ? [{ transform: 'translateY(' + (in_ ? (up ? 100 : -100) : 0) + '%)' }, { transform: 'translateY(' + (in_ ? 0 : (up ? -100 : 100)) + '%)' }] : [{ opacity: in_ ? 0 : 1 }, { opacity: in_ ? 1 : 0 }], Object.assign({ fill: 'both' }, o2));
       const done = () => { if (isDig && in_) { if (x.parentNode) x.parentNode.classList.remove('odin'); try { a.cancel(); } catch (e) { } } }; a.finished.then(done, done);
     };
     for (const [sp, ch] of comes) { if (nsIsD(ch) && sp.firstChild) { sp.classList.add('odin'); fol(sp.firstChild, true, true); } else fol(sp, true, false); }
     was.forEach((o, i) => {   // (gone: the old one, where it was, rolling or fading out, travelling with the rest)
       if (kept.has(i)) return;
       const g = ghostOut(el, o, 'odg');
-      if (Math.abs(K) > 0.5) g.animate([{ transform: 'none' }, { transform: 'translateX(' + (-K).toFixed(1) + 'px)' }], Object.assign({ fill: 'forwards' }, o2));
+      if (Math.abs(K) > 0.5) clkAnim(g, [{ transform: 'none' }, { transform: 'translateX(' + (-K).toFixed(1) + 'px)' }], Object.assign({ fill: 'forwards' }, o2));
       if (nsIsD(o.ch) && g.firstChild) { g.classList.add('odin'); fol(g.firstChild, false, true); } else fol(g, false, false);
       setTimeout(() => g.remove(), spdMs(ROLL_MS) + 40);
     });
-    if (u) { const dx = (u0 - u.getBoundingClientRect().left) / z; if (Math.abs(dx) > 0.5) u.animate([{ transform: 'translateX(' + dx.toFixed(1) + 'px)' }, { transform: 'none' }], o2); }
+    if (u) { const dx = (u0 - uL) / z; if (Math.abs(dx) > 0.5) clkAnim(u, [{ transform: 'translateX(' + dx.toFixed(1) + 'px)' }, { transform: 'none' }], o2); }
   };
 }
 // (a roll's window is the digits' own height (.odf: their top to their line, --odT / --odB), not the whole text line,
@@ -96,7 +98,7 @@ function odFitTo(el) {
 // digit's (the browser rounds the font's ascent and descent: worked out from the metrics it sat up to 0.27 px high, a
 // 1 to 2 px jump at the end of every roll). null: not laid out (hidden), measured at a later roll
 function odMeasure(el, c, fs) {
-  const od = c.rl.parentNode, had = el.classList.contains('odf'), y0 = el.style.getPropertyValue('--odY');
+  reelFill(c.rl); const od = c.rl.parentNode, had = el.classList.contains('odf'), y0 = el.style.getPropertyValue('--odY');
   el.style.setProperty('--odY', '0px'); el.classList.add('odf');
   const oh = od.offsetHeight, rr = (n, a) => { const r = document.createRange(); r.setStart(n, a); r.setEnd(n, a + 1); return r.getBoundingClientRect(); };
   let Y = null;
@@ -145,6 +147,17 @@ function odo(el, s, due, cut) {   // (cut: a different number, not a change of t
 // (the browser animating these itself redraws at the screen's rate: 240 times a second on a 240 Hz screen, 48% of a
 // core against 27%)
 const rolling = new Set();
+// a slide or a fade that goes with a roll: an animation held still and set by the motion clock, step for step with the
+// digits. Left to run by itself it had the whole page drawn at the screen's rate for as long as it went
+const clkAnims = new Set(), CLK_DRIVER = { clk: true };
+function clkAnim(x, k, o) { const a = x.animate(k, o); a.pause(); a._c0 = performance.now(); a._cx = x; clkAnims.add(a); rolling.add(CLK_DRIVER); motionRun(); return a; }
+function clkStep(now) {   // (now Infinity: all of them to their end)
+  for (const a of clkAnims) {
+    if (a.playState === 'idle' || !a._cx.isConnected) { clkAnims.delete(a); a.cancel(); continue; }
+    const t = Math.max(0, now - a._c0); if (t >= a.effect.getComputedTiming().endTime) { clkAnims.delete(a); a.finish(); } else a.currentTime = t;
+  }
+  return clkAnims.size > 0;
+}
 const ROLL_MS = 600;
 function rollTo(c, d, up) {
   const rl = c.rl;
@@ -155,12 +168,14 @@ function rollTo(c, d, up) {
   for (let k = 0; k < 3; k++) { const q = d + 10 * k; if (up ? q >= p && (t === null || q < t) : q <= p && (t === null || q > t)) t = q; }
   if (t === null) t = d + 10;
   if (t === p) { reelAt(rl, p); return; }
+  reelFill(rl);
   rl.parentNode.classList.add('roll');
   rl._from = p; rl._to = t; rl._r0 = performance.now(); rl._dur = spdMs(ROLL_MS);
   reelAt(rl, p); rolling.add(rl); motionRun();
 }
 function rollStep(now) {
   for (const rl of rolling) {
+    if (rl === CLK_DRIVER) { if (!clkStep(now)) rolling.delete(rl); continue; }
     if (rl === NS_DRIVER) { if (!nsStep(now)) rolling.delete(rl); continue; }   // (the number switch's changes)
     if (!rl.isConnected) { rolling.delete(rl); nsUnfollow(rl); continue; }
     const q = Math.min(1, (now - rl._r0) / rl._dur);

@@ -241,7 +241,9 @@ partial class Games
             if (devices == null || pollNo % 200 == 0) devices = Procs.Devices();   // (the drives' names: every 10 minutes)
             int fg = Procs.Foreground();
             var alive = new HashSet<int>(); var inRoot = new HashSet<int>();
-            foreach (var pid in Procs.Pids())
+            // (no session open, and none to go on with: only the window in front can start one, so only it is looked at)
+            bool all; lock (lk) all = Game != null || resumeGame != null;
+            foreach (var pid in all ? Procs.Pids() : fg != 0 ? new[] { fg } : new int[0])
             {
                 alive.Add(pid);
                 string path;

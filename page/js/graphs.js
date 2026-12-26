@@ -36,11 +36,12 @@ function pastState(a, c) {
   if (yn) { lo = 0; hi = 1; }
   return { pts, end: 2 * a.length, span: 2 * a.length, lo, hi, past: true, step: isBneck(c) || yn, map: new Map(pts.map(q => [q.s, q])) };
 }
+const mapOf = st => st.map || (st.map = new Map(st.pts.map(q => [q.s, q])));   // (a step on the way makes its own only when it is asked)
 function lerpState(a, b, p) {
   if (!a || !b) return b;
-  const e = easeInOut(p);
-  const pts = b.pts.map(q => { const o = a.map.get(q.s); return o ? { s: q.s, v: o.v + (q.v - o.v) * e, x: o.x + (q.x - o.x) * p } : q; });
-  return { pts, end: a.end + (b.end - a.end) * p, span: a.span + (b.span - a.span) * p, lo: a.lo + (b.lo - a.lo) * e, hi: a.hi + (b.hi - a.hi) * e, map: new Map(pts.map(q => [q.s, q])) };
+  const e = easeInOut(p), am = mapOf(a);
+  const pts = b.pts.map(q => { const o = am.get(q.s); return o ? { s: q.s, v: o.v + (q.v - o.v) * e, x: o.x + (q.x - o.x) * p } : q; });
+  return { pts, end: a.end + (b.end - a.end) * p, span: a.span + (b.span - a.span) * p, lo: a.lo + (b.lo - a.lo) * e, hi: a.hi + (b.hi - a.hi) * e };
 }
 function graphFeed(cv, c, col, past) {
   const now = performance.now();
@@ -57,32 +58,42 @@ function graphFeed(cv, c, col, past) {
   // (a slide too small to see isn't played: nothing a pixel would show, the last drawing stays and the change adds up
   // until it shows. Most seconds a steady reading's line moves under a pixel, and those slides were most of Full's cost:
   // 27% of a core with 40 cells against 19% without them)
+  G.trav = Infinity;
   const shows = !G.to || !!G.to.past !== !!st.past || !same || seenMove(G.cur || G.to, st, G);
   if (!shows && !G.t0 && !G.colT0 && !G.rev0) return;
   if (st.step || !G.to || !motionOn() || catchUp || stillUnder(cv) || !!G.to.past !== !!st.past || !shows) { G.cur = G.from = G.to = st; G.t0 = 0; }   // (a step graph, the bottleneck's calls: never slid)
-  else { G.from = G.cur || G.to; G.to = st; G.t0 = now; }
+  else { G.from = G.cur || G.to; G.to = st; G.t0 = now; G.pd = 0; }
   G.dirty = true; kickGraphs();
 }
 // would a slide from a to b show? The line's scroll, its span and each point's height, in pixels on this canvas
+// (trav: how far the point that goes furthest goes, for graphLoop; Infinity where that isn't known)
 function seenMove(a, b, G) {
   if (!a || !b) return true;
   const w = G.cw || 300, h = G.ch || 60, px = 0.75;
-  if (Math.abs(b.end - a.end) / b.span * w >= px || Math.abs(b.span - a.span) / b.span * w >= px) return true;
+  let m = Math.max(Math.abs(b.end - a.end), Math.abs(b.span - a.span)) / b.span * w, t = m;
   const ya = v => (v - a.lo) / (a.hi - a.lo) * h, yb = v => (v - b.lo) / (b.hi - b.lo) * h;
-  for (const q of b.pts) { const o = a.map.get(q.s); if (!o || Math.abs(yb(q.v) - ya(o.v)) >= px) return true; }
-  return false;
+  const am = mapOf(a); let more = false;   // (more: a point that wasn't there: it stands in its place from the first step on, only the rest moves)
+  for (const q of b.pts) {
+    const o = am.get(q.s); if (!o) { more = true; continue; }
+    if (!b.past && q.x < b.end - b.span + 1) continue;   // (the oldest, half out at the left edge: its average wobbles as its seconds leave, and had nearly every graph slide every second)
+    m = Math.max(m, Math.abs(yb(q.v) - ya(o.v))); t = Math.max(t, Math.abs(q.x - o.x) / b.span * w);
+  }
+  if (Math.abs((b.hi - b.lo) - (a.hi - a.lo)) < (b.hi - b.lo) * 0.2) G.trav = Math.max(m, t);
+  return more || m >= px;
 }
 function kickGraphs() { if (!graphRaf) graphRaf = requestAnimationFrame(graphLoop); }
 function graphLoop(now) {
   graphRaf = 0;
   let more = false;
-  const todo = [];
+  const todo = [], dpr = window.devicePixelRatio || 1;
   for (const [cv, G] of graphs) {
     if (!cv.isConnected) { graphs.delete(cv); continue; }
-    const p = G.t0 ? Math.max(0, Math.min(1, (now - G.t0) / spdMs(GDUR))) : 1, rv = G.rev0 ? Math.max(0, Math.min(1, (now - G.rev0) / spdMs(800))) : 1, cp = G.colT0 ? Math.max(0, Math.min(1, (now - G.colT0) / spdMs(300))) : 1;   // (a frame stamped before its start: 0, not below)
+    const colEnd = !!G.colT0, p = G.t0 ? Math.max(0, Math.min(1, (now - G.t0) / spdMs(GDUR))) : 1, rv = G.rev0 ? Math.max(0, Math.min(1, (now - G.rev0) / spdMs(800))) : 1, cp = G.colT0 ? Math.max(0, Math.min(1, (now - G.colT0) / spdMs(300))) : 1;   // (a frame stamped before its start: 0, not below)
     G.drawCol = cp < 1 ? mixHex(G.colFrom, G.col, cp) : G.col; if (cp >= 1) G.colT0 = 0;
     const moving = p < 1 || rv < 1 || cp < 1;
-    if (!moving && !G.dirty && !G.rev0) continue;   // (rev0: the sweep's last picture, the one with the dot at the end)
+    if (!moving && !G.dirty && !G.rev0 && !colEnd && !(G.t0 && G.pd < 1)) continue;   // (rev0: the sweep's last picture, the one with the dot at the end; pd: the slide's own end)
+    // (a step that would move the line less than a seventh of a pixel isn't drawn: a steady reading's slide is a pixel in 15 steps)
+    if (p > 0 && p < 1 && !G.dirty && !G.rev0 && !colEnd && G.trav * dpr * Math.max(p - G.pd, easeInOut(p) - easeInOut(G.pd)) < 0.15) { more = true; continue; }
     todo.push({ cv, G, p, rv, moving });
   }
   // every size first, then the drawing: a size read after a canvas was resized would lay out the page each time
@@ -92,7 +103,7 @@ function graphLoop(now) {
     G.cur = p < 1 ? lerpState(G.from, G.to, p) : G.to;
     if (rv >= 1) G.rev0 = 0;
     drawGraph(cv, G, rv < 1 ? easeOut(rv) : 1);
-    G.dirty = false;
+    G.dirty = false; G.pd = p; if (p >= 1) G.t0 = 0;
     if (moving) more = true;
   }
   if (more) { graphMore = true; motionRun(); }   // (the next step on the motion clock, 30 a second)

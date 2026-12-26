@@ -54,10 +54,12 @@ partial class DeckForm
 
     // in the tray the page's processes give back what memory they can (caches, unused pages); on the show, normal again. Not
     // while the hidden page is still fed (ExtFeedHidden): it works on
+    bool slim;   // (so it is now)
     void SlimPage(bool on)
     {
         if (on) { bool fed = false; ExtFeedHidden(ref fed); if (fed) return; }
-        Try(() => { var l = on ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal; if (wv.CoreWebView2 != null && wv.CoreWebView2.MemoryUsageTargetLevel != l) wv.CoreWebView2.MemoryUsageTargetLevel = l; });
+        bool did = Try(() => { var l = on ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal; if (wv.CoreWebView2 != null && wv.CoreWebView2.MemoryUsageTargetLevel != l) wv.CoreWebView2.MemoryUsageTargetLevel = l; });
+        if (did && wv.CoreWebView2 != null) slim = on;   // (not done: tried again)
     }
 
     static bool Try(Action a) { try { a(); return true; } catch { return false; } }   // runs a; false when it threw (for calls whose failure doesn't matter, such as a setting an older WebView2 runtime may not have)
@@ -151,7 +153,14 @@ partial class DeckForm
         FlushPage();
     }
     void QuitFlushed() { if (flushDone) return; flushDone = true; Application.Exit(); }
-    void Post(Dictionary<string, object> m) { try { string j = json.Serialize(m); long a = UiTrace.Now(); wv.CoreWebView2.PostWebMessageAsJson(j); if (UiTrace.on) UiTrace.Took("post " + m["t"] + " " + j.Length + " B", a); } catch { } }
+    // to the page; a phone's question is answered to that phone, and what concerns everyone goes to the phones too (awayOnly: only there, the window here is hidden)
+    void Post(Dictionary<string, object> m, bool awayOnly = false)
+    {
+        string t = m["t"] as string ?? "", j; try { j = json.Serialize(m); } catch { return; }
+        if (cur != null && (Answers.Contains(t) || t.StartsWith("x.tz"))) { cur.Send(j); return; }
+        if (!awayOnly) try { long a = UiTrace.Now(); wv.CoreWebView2.PostWebMessageAsJson(j); if (UiTrace.on) UiTrace.Took("post " + t + " " + j.Length + " B", a); } catch { }
+        if (phones != null && !PageOnly.Contains(t) && !t.StartsWith("x.tz") && !t.StartsWith("tk")) foreach (var c in PhonesOn()) c.Send(j, t == "x.live");
+    }
     static Dictionary<string, object> Msg(string t) { return new Dictionary<string, object> { { "t", t } }; }
 
     void OnMsg(object s, CoreWebView2WebMessageReceivedEventArgs e)
@@ -160,11 +169,16 @@ partial class DeckForm
         Dictionary<string, object> m;
         try { m = json.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson); } catch { return; }
         if (m == null) return;
-        string t = m.ContainsKey("t") ? m["t"] as string : null;
+        OnAsk(m.ContainsKey("t") ? m["t"] as string : null, m);
+    }
+    // a message from the page here, or from a phone's (cur)
+    void OnAsk(string t, Dictionary<string, object> m)
+    {
         try
         {
             switch (t)
             {
+                case "phones": PhoneAsk(m); break;
                 case "ready": pageReady = true; sentVersion = -1; subCells.Clear(); subRows.Clear(); lgLen = -2; SendState(); PostMax(); force = true; OnTick(null, null); break;
                 case "sub": Subscribe(m); break;
                 case "save":
@@ -193,6 +207,7 @@ partial class DeckForm
                         // (the warnings and game reports follow the view as written: not one that was only refused)
                         if (f == "state" && saved && stateFailing) { stateFailing = false; stateRetryAt = 0; Log("state saved after all"); }
                         if (f == "state" && saved) { var d = m["data"] as Dictionary<string, object>; layout = d != null && d.ContainsKey("L") ? d["L"] : null; RefreshRules(); }
+                        if (saved && phones != null) { if (AnyPhone) pageSig = Sig() ?? pageSig; SaidShared(); }   // (its phones show it too)
                     }
                     break;
                 case "hist":
@@ -304,7 +319,8 @@ partial class DeckForm
                     }
                     break;
                 case "autostart": SetAutostart(true.Equals(m["on"])); SendSettings(); break;
-                case "restartHwinfo": RestartHwinfo(); break;
+                case "restartHwinfo": RestartHwinfo(cur != null ? 'f' : 'p'); break;
+                case "getHwinfo": if (!Brand.NoActions) Process.Start("https://www.hwinfo.com/download/"); break;   // (this address alone, never one the page names)
                 case "keepSharing": SetKeepSharing(true.Equals(m["on"])); break;
                 case "getSettings": SendSettings(); break;
                 case "gameFps": SetGameFps(true.Equals(m["on"])); break;

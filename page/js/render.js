@@ -242,17 +242,10 @@ function buildGrid() {
   const [t1, t2] = gridCut(gridItems(), gridTwo());
   return '<div class="gsplit" id="view">' + (t1.length ? table(t1) : '') + (t2.length ? table(t2) : '') + '</div>';
 }
-function setupHtml() {
-  return '<div class="setup" id="view"><h2>HWiNFO isn\'t sharing its sensors yet</h2><span>' + esc(feed.brand || 'HW Deck') + ' shows what HWiNFO measures. Set HWiNFO up once:</span><ol>' +
-    '<li>Install HWiNFO from hwinfo.com and start it with <b>Sensors-only</b> ticked.</li><li>In its sensors window, click <b>Config</b>, then <b>Main Settings</b>.</li>' +
-    '<li>On the <b>General / User Interface</b> tab, tick <b>Shared Memory Support</b>, then OK.</li>' +
-    '<li>Keep HWiNFO running. The free version stops sharing after 12 hours. ' + (feed.keep ? esc(feed.brand || 'HW Deck') + ' restarts it before that (<b>Keep HWiNFO sharing</b> in Settings).' : 'Optional: turn on <b>Keep HWiNFO sharing</b> in Settings and ' + esc(feed.brand || 'HW Deck') + ' restarts it for you, so it never runs out.') + '</li></ol>' +
-    '<span>This screen goes away by itself once the readings arrive. Already set up, and still nothing?</span>' +
-    '<span><button class="btn" id="setupRestart"' + (feed.fake ? ' disabled' : '') + '>Restart HWiNFO</button></span></div>';
-}
 function emptyHtml() {
+  if (feed.starterWait) return '<div class="empty" id="view">' + ICONS.pad + '<b>Reading your sensors</b><span>Your first layout is here in a moment.</span></div>';
   return '<div class="empty" id="view">' + ICONS.pad + '<b>No cells yet</b><span>' + (S.edit ? 'Drag readings from Storage here, or press + on a row.<br>Drop one on the box below to make a category.'
-    : 'Turn on Edit layout, in the ... menu or with E, to add readings.') + '</span>' +
+    : PHONE ? 'Load one of your saved layouts, in the ... menu. Readings are added on the PC.' : 'Turn on Edit layout, in the ... menu or with E, to add readings.') + '</span>' +
     (!feed.ext && READ.some(r => !r.key.startsWith('hwdeck.')) ? '<span>Or start from a layout built from this PC\'s sensors: <button class="btn" id="starterBtn">Starter layout</button></span>' : '') + '</div>';
 }
 function buildView() {
@@ -269,10 +262,13 @@ function buildView() {
   const fa = document.activeElement, fq = fa && fa.matches && fa.matches('#view .dc[data-cid]') ? '.dc[data-cid="' + CSS.escape(fa.dataset.cid) + '"]' : fa && fa.matches && fa.matches('#view .dch') && fa.closest('.dcat') ? '.dcat[data-cat="' + CSS.escape(fa.closest('.dcat').dataset.cat) + '"] .dch' : null;
   for (const cv of old.querySelectorAll('canvas')) { cv.width = 0; cv.height = 0; }   // their memory goes now, not at some later collection
   const none = !S.L.cats.length || (!S.edit && !S.L.cats.some(c => cellsOf(c).length));   // (categories with no cells, out of edit mode: the empty state, not a blank view)
-  const html = none ? (feed.got && !READ.length && feed.status === 'missing' && !feed.fake ? setupHtml() : emptyHtml())
+  const html = none ? (suWant() ? setupHtml() : emptyHtml())
     : S.screen === 'grid' ? buildGrid() : S.screen === 'overview' ? buildOverview() : buildTiles();
   const tmp = document.createElement('div'); tmp.innerHTML = html;
+  if (old.matches('.setup') && !tmp.firstChild.matches('.setup')) suLeave(old);   // (the setup screen fades as the view comes)
   old.replaceWith(tmp.firstChild);
+  setupLive(true);
+  if (app.classList.toggle('insetup', !!suOn()) !== suWas) { suWas = !suWas; syncDrawers(); if (!app.classList.contains('boot')) titleFit(); }   // (nothing to edit yet: its bar and Storage wait until there is)
   if (fq) { const n = document.querySelector('#view ' + fq); if (n) n.focus({ preventScroll: true }); }
   sweepSpins();   // (after: the old view's fans are out of the page now; before, it kept them and the view alive)
   app.classList.toggle('nocats', !S.L.cats.length && READ.length > 0);
@@ -318,6 +314,7 @@ function playEntrance() {
     a.onfinish = a.oncancel = () => { if (sectionsEl._slide === a) { sectionsEl._slide = null; sectionsEl.classList.remove('sliding'); } };
   } else { view.classList.add('enter'); setTimeout(() => view.classList.remove('enter'), spdMs(1000)); }
 }
+let suWas = false;   // (the setup screen was there)
 let drawnHidden = false;   // (a view drawn in the tray: measured again when the window shows)
 function renderView(enter) {
   if (enter) enterNext = true;
