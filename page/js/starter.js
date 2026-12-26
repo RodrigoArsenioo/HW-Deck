@@ -114,8 +114,8 @@ function starterCheck() {
   }
   const L = starterLayout(); if (!L) return;   // (HWiNFO not sharing yet: when it does)
   S.L = L; S.active = null; S.starterSeen = true; sel = null;
-  enterNext = true; setEdit(false); subscribe(); syncSaves();
-  toast('Starter: a layout built from this PC\'s sensors. The pencil, or E, edits it', false, 7000);
+  S.guideDue = true;   // (and the guide, once: guide.js says what they are looking at)
+  enterNext = true; setEdit(false); subscribe(); syncSaves(); guideSoon();
 }
 function starterSeen() { if ($('notice').classList.contains('swap')) return; S.starterSeen = true; saveState(); pileNext($('notice'), ((feed.estNote || 0) > 0 && !estGone) || notesDue().length > 0, estCheck); }
 // a card of the pile put away with another after it: its words fade and the next card's come up

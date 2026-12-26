@@ -13,13 +13,14 @@ $js = @(
   'graphs', 'render', 'fit', 'title-bar', 'layout-pass', 'view-switch', 'storage', 'add-remove', 'drag', 'arrange',
   'tile-sizes', 'move-category', 'view-events', 'edit-mode', 'panel', 'reading-picker', 'panel-category', 'drawer-sections', 'select',
   'chart-window', 'popup', 'hover', 'saves', 'starter', 'update-notes', 'warnings', 'bins', 'sessions', 'session-details',
-  'sessions-list', 'compare', 'settings', 'customize-motion', 'look', 'own-looks', 'toast-tooltips', 'keys',
+  'sessions-list', 'compare', 'settings', 'customize-motion', 'look', 'own-looks', 'toast-tooltips', 'guide', 'guide-parts',
+  'tasks', 'tasks-pages', 'keys',
   'window-chrome', 'host'
 )
 $css = @(
   'base', 'title-bar', 'panes', 'views', 'tiles', 'overview', 'grid', 'bottleneck', 'arrangement', 'arranging',
   'cell-settings', 'popups', 'sessions', 'saves', 'settings', 'connector', 'look', 'warnings', 'look-page', 'popup-looks',
-  'customize', 'reading-picker'
+  'customize', 'reading-picker', 'guide', 'tasks'
 )
 
 # a build's own parts (HW Deck has none): page-own\js and page-own\css, each placed by a line of page-own\order.txt,

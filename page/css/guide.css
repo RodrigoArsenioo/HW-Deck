@@ -1,0 +1,83 @@
+
+/* ---------- the guide (guide.js): the window dimmed but for one part, the card always in one place along the bottom ---------- */
+.guide { position: fixed; inset: 0; z-index: 150; pointer-events: none; transition: opacity 160ms; }
+.guide.away { opacity: 0; }
+#upw { transition: opacity 140ms, visibility 140ms; } .gd-on #upw { opacity: 0; visibility: hidden; }   /* (the notes in the corner wait: they stand over the first tile) */
+.gd-spot { position: absolute; border-radius: 14px; box-shadow: 0 0 0 1px #6a6a6a, 0 0 0 200vmax rgba(0,0,0,0.45); transition: background-color 180ms, box-shadow 180ms, opacity 160ms; }
+.gd-spot.shut { background-color: rgba(0,0,0,0.45); box-shadow: 0 0 0 1px transparent, 0 0 0 200vmax rgba(0,0,0,0.45); transition-duration: 70ms; }
+.gd-card { --gd-w: min(400px, 100vw - 24px); position: absolute; left: calc(50% - var(--gd-w) / 2); bottom: var(--gd-up, 16px); box-sizing: border-box; width: var(--gd-w); max-height: 62vh; display: flex; flex-direction: column; background: var(--g1d, #1d1d1d); border: 1px solid var(--line2); border-radius: 12px; padding: 16px; box-shadow: 0 18px 44px rgba(0,0,0,0.55);
+           font-size: 14px; line-height: 1.5; color: #b0b0b0; pointer-events: auto; transition: opacity 110ms; }
+.gd-card.list { max-height: calc(100vh - 32px); }
+/* (from step to step only its words change; Next stays under the same finger) */
+.gd-h b, .gd-b { transition: opacity 80ms; } .gd-card.swap :is(.gd-h b, .gd-b) { opacity: 0; } .gd-card.grow .gd-b { overflow: hidden; }
+.guide.away .gd-card { pointer-events: none; }
+/* (a cell in the hand: all of the view is seen) */
+.guide.hold .gd-spot { opacity: 0; } .guide.hold .gd-card { opacity: 0.12; pointer-events: none; }
+.gd-h { flex: none; display: flex; align-items: center; gap: 4px; }
+.gd-h b { color: #ececec; font-size: 16px; font-weight: 600; margin-right: auto; }
+.gd-h .ib { flex: none; padding: 4px; } .gd-h .ib:last-child { margin-right: -4px; } .gd-h .ib svg { width: 14px; height: 14px; } .gd-h .ib[hidden] { display: none; }
+.gd-ok { flex: none; width: 0; height: 16px; fill: none; stroke: #ececec; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: width 160ms var(--e-move), stroke-dashoffset 220ms 100ms ease-out; }
+.gd-h .gd-ok { margin-right: -4px; } .gd-card.ok .gd-ok { width: 18px; margin-right: 4px; stroke-dashoffset: 0; }
+.gd-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 4px -8px 16px -10px; padding: 0 8px 0 10px; scrollbar-width: thin; scrollbar-color: var(--g34, #343434) transparent; }
+/* (more of it under the edge: it fades out there) */
+.gd-b.cut { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+.gd-b p { margin: 0; text-wrap: pretty; } .gd-b > * + *:not(:empty) { margin-top: 12px !important; }
+.gd-b b { color: #dcdcdc; font-weight: 600; }
+.gd-b kbd, .gd-bye kbd { font: inherit; font-size: 12px; color: #dcdcdc; background: var(--g2a, #2a2a2a); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.gd-l { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line2); display: grid; gap: 8px; font-size: 13px; color: #a0a0a0; }
+.gd-l li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; } .gd-l li > b { align-self: start; }
+.gd-alt { color: #8a8a8a; font-size: 13px; }
+.gd-pic { border: 1px solid var(--line); border-radius: 8px; background: var(--g15, #151515); padding: 12px; } .gd-pic svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gd-pic text { font: 11px var(--f-body); fill: #8a8a8a; }
+.gd-seg { margin-bottom: 12px; } .gd-out { font-size: 13px; min-height: 3em; margin-top: 10px !important; font-variant-numeric: tabular-nums; }
+.gd-sl { display: flex; align-items: center; gap: 12px; margin-top: 12px; } .gd-sl .lk-rng { flex: 1 1 auto; width: auto; min-width: 60px; } .gd-c { flex: none; width: 42px; color: #dcdcdc; font-size: 13px; font-variant-numeric: tabular-nums; } .gd-sl + .gd-out { min-height: 1.5em; }
+.gd-pts { display: grid; gap: 2px; margin: 0 -4px 0 -10px; }
+.gd-pts button { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; text-align: left; background: none; border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; color: inherit; cursor: pointer; transition: background 120ms; }
+.gd-pts button:is(:hover, :focus-visible) { background: var(--g26, #262626); } .gd-pts b { font-size: 14px; } .gd-pts i { grid-row: 2; font-style: normal; font-size: 12.5px; line-height: 1.4; color: #8f8f8f; }
+/* (what was seen: a filled ring with a check and quieter words; the rest an empty ring) */
+.gd-pts em { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: 8px; font-style: normal; font-size: 12px; color: #8a8a8a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gd-pts em svg { display: block; width: 20px; height: 20px; fill: none; stroke: #5a5a5a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gd-pts .seen b { color: #8f8f8f; } .gd-pts .seen i { color: #707070; } .gd-pts .seen em circle { fill: #d6d6d6; stroke: #d6d6d6; } .gd-pts .seen em path { stroke: #151515; stroke-width: 2.4; }
+.gd-f { flex: none; display: flex; align-items: center; gap: 8px; } .gd-f span { margin: 0 4px 0 auto; white-space: nowrap; font-size: 12px; color: #7a7a7a; font-variant-numeric: tabular-nums; } .gd-f span i { font-style: normal; } @media (max-width: 392px) { .gd-f span i { display: none; } }
+.gd-f .btn { justify-content: center; text-align: center; min-width: 68px; } .gd-f .btn[hidden], .gd-m[hidden] { display: none; }
+.gd-m { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; color: #8f8f8f; cursor: pointer; transition: color 120ms; } .gd-m:is(:hover, :focus-visible) { color: #dcdcdc; }
+.gd-m svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate 180ms var(--e-move); } .gd-m[aria-expanded="true"] svg { rotate: 180deg; }
+/* (where it went when it was closed) */
+.gd-bye { position: fixed; z-index: 160; padding: 8px 12px; border-radius: 8px; background: var(--g1f, #1f1f1f); border: 1px solid var(--g33, #333333); color: #d6d6d6; font-size: 13px; line-height: 1.45; pointer-events: none; opacity: 0; translate: 0 -4px; transition: opacity 160ms, translate 160ms var(--e-move); }
+.gd-bye.on { opacity: 1; translate: 0 0; } #moreBtn.gd-here { background: var(--g26, #262626); color: #ececec; }
+/* (a popup stands in the room over the card; its own shade over the view is lighter here, the guide's is there already) */
+.gd-on .modal:not(#cmodal) { background: rgba(0,0,0,0.2); }
+.gd-dock .modal.gd-in:not(#cmodal) { box-sizing: border-box; padding-bottom: var(--gd-h, 190px); transition: padding-bottom 240ms cubic-bezier(0.23, 1, 0.32, 1), opacity 280ms, visibility 0s; } .gd-dock .modal.gd-in:not(#cmodal) .mcard { max-height: calc(100vh - var(--gd-h, 190px) - 28px) !important; }
+.gd-dock #tkmodal.gd-in { padding-top: 14px; }   /* (it hangs from the top, the others stand in the middle: as far from the card as they are) */
+:root:not(.phone) .gd-dock #setmodal.cz .cz-pin { flex: 0 1 auto; min-height: 0; overflow: hidden; } :root:not(.phone) .gd-dock #setmodal.cz .lk-th-l { flex-basis: 140px; min-height: 96px; }
+:root:not(.phone) .gd-dock #setmodal.cz .lk-th-l.lk-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 38px), transparent calc(100% - 4px)); mask-image: linear-gradient(#000 calc(100% - 38px), transparent calc(100% - 4px)); }   /* (more themes under its edge: they fade out there, the light's line crosses none) */
+.gd-dock :is(.storage, .insp) { bottom: var(--gd-pb, 0px); }
+/* (while it is up nothing under it takes the mouse but what a step lights (.gd-use), the view while a cell is moved
+   (.gd-move), and the window's own buttons; the title bar still moves the window. What a lit part brings up itself, a list,
+   a tip, a graph, a word at the bottom, stands over the dark) */
+.gd-on :is(.storage, .insp, #editbar, .notice.show, .smenu:not(.dsel-m), .modal, .modal *, #moreMenu, #moreMenu *, #screens, #titlebar button):not(.gd-at *), .gd-on:not(.gd-use) #toast, .gd-on:not(.gd-move) .viewwrap, .gd-on #titlebar nav { pointer-events: none !important; }
+.gd-on #tkP .ft button { pointer-events: none !important; opacity: 0.4; }   /* (End ends a program at once: not from a guide) */
+.gd-on.gd-use :is(.gd-at, #moreMenu.gd-at, #screens.gd-at, #titlebar .gd-at), .gd-on #titlebar .winbtns button { pointer-events: auto !important; }
+.gd-on:not(.gd-use) :is(.tip, #hprev) { display: none; } .gd-on { user-select: none; }
+.gd-on > :is(.dsel-m, .sp-m), .gd-on #hprev { z-index: 152; } :root .gd-on .toast.show { z-index: 152; } :root .gd-on:not(.gd-side) #toast { bottom: calc(var(--gd-up, 16px) + var(--gd-ch, 0px) + 10px); } :root.phone .gd-side #toast { left: calc(50% - 166px); max-width: calc(100vw - 368px); }
+/* (one view melts into another; the card stays pressable meanwhile) */
+::view-transition { pointer-events: none; } ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--gd-melt, 280ms); }
+/* (a low window: the details stand beside a drawing, not under it) */
+@media (max-height: 600px) { :root:not(.phone) .gd-card.deep.pic:not(.wide) { --gd-l: min(150px, (100vw - var(--gd-w)) / 2 - 12px); left: calc(50% - var(--gd-w) / 2 - var(--gd-l)); width: calc(var(--gd-w) + var(--gd-l)); }
+  :root:not(.phone) .gd-card.deep.pic:not(.wide) .gd-b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 20px; align-items: start; } :root:not(.phone) .gd-card.deep.pic:not(.wide) .gd-b > p { grid-column: 1 / -1; }
+  :root:not(.phone) .gd-card.deep.pic:not(.wide) .gd-l { border-top: 0; padding-top: 0; } :root:not(.phone) .gd-card.deep.pic:not(.wide) .gd-l li { grid-template-columns: 76px 1fr; gap: 10px; } }
+/* (a low window: a drawing with controls gets them beside it, in a card wider to the left; Next stays where it is) */
+@media (max-height: 600px) { :root:not(.phone) .gd-card.wide { --gd-l: min(150px, (100vw - var(--gd-w)) / 2 - 12px); left: calc(50% - var(--gd-w) / 2 - var(--gd-l)); width: calc(var(--gd-w) + var(--gd-l)); }
+  :root:not(.phone) .gd-card.wide.deep { max-height: 80vh; } :root:not(.phone) .gd-card.wide.deep .gd-l { grid-template-columns: 1fr 1fr; gap: 8px 20px; align-items: start; } :root:not(.phone) .gd-card.wide.deep .gd-l li { grid-template-columns: 64px 1fr; gap: 10px; }
+  :root:not(.phone) .gd-card.wide .gd-pic { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 20px; align-items: center; } :root:not(.phone) .gd-card.wide .gd-seg { grid-column: 1 / -1; }
+  :root:not(.phone) .gd-card.wide .gd-pic > svg:not(:nth-child(2)) { grid-row: 1 / span 2; } :root:not(.phone) .gd-card.wide .gd-sl { flex-wrap: wrap; margin-top: 0; } :root:not(.phone) .gd-card.wide .gd-out { margin-top: 0 !important; } }
+:root[data-motion="off"] :is(.guide, .gd-spot, .gd-card, .gd-ok, .gd-bye, .gd-h b, .gd-b, .gd-m svg) { transition: none !important; }
+/* (on a phone it stands over the views' bar; what is pressed is a finger high. A phone on its side has it at the right, and
+   everything else in the room beside it) */
+:root.phone .gd-card { border-radius: 16px; font-size: 15px; max-height: calc((100dvh - var(--gd-up, 64px)) * 0.64); } :root.phone .gd-card.pic { max-height: calc((100dvh - var(--gd-up, 64px)) * 0.73); } :root.phone .gd-card.list { max-height: calc(100dvh - var(--gd-up, 64px) - 12px - var(--pt)); }
+:root.phone .gd-dock .modal.gd-in:not(#cmodal) { padding-bottom: calc(var(--gd-h, 230px) - 18px); } :root.phone .gd-dock .modal.gd-in:not(#cmodal) :is(.mcard, .mwrap) { max-height: calc(100dvh - var(--gd-h, 230px) + 18px - var(--pt) - 10px) !important; }
+:root.phone .gd-side .gd-card { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); width: 320px; max-height: calc(100dvh - 24px); padding: 12px 16px; } :root.phone .gd-side .gd-b { margin-bottom: 8px; } :root.phone .gd-side .gd-f span i { display: none; }
+:root.phone .gd-side :is(.tbar, #sections) { margin-right: 336px; } :root.phone .gd-side nav#screens { right: 336px; }
+:root.phone .gd-side .modal.gd-in:not(#cmodal) { padding: 0 336px 0 0; } :root.phone .gd-side .modal.gd-in:not(#cmodal) :is(.mcard, .mwrap) { width: 100%; max-height: calc(100dvh - 14px) !important; }
+:root.phone .gd-h b { font-size: 17px; } :root.phone .gd-f .btn { min-height: 42px; min-width: 72px; } :root.phone .gd-m { padding: 10px 8px 10px 0; font-size: 14px; } :root.phone .gd-h .ib { padding: 10px; margin: -8px 0; } :root.phone .gd-h .ib:last-child { margin-right: -10px; }
+:root.phone .gd-pts button { padding: 9px 10px; } :root.phone .gd-seg button { padding: 9px 4px; font-size: 13.5px; } :root.phone .gd-sl .lk-rng { height: 32px; }
