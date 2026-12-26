@@ -82,7 +82,7 @@ function graphLoop(now) {
     const p = G.t0 ? Math.max(0, Math.min(1, (now - G.t0) / spdMs(GDUR))) : 1, rv = G.rev0 ? Math.max(0, Math.min(1, (now - G.rev0) / spdMs(800))) : 1, cp = G.colT0 ? Math.max(0, Math.min(1, (now - G.colT0) / spdMs(300))) : 1;   // (a frame stamped before its start: 0, not below)
     G.drawCol = cp < 1 ? mixHex(G.colFrom, G.col, cp) : G.col; if (cp >= 1) G.colT0 = 0;
     const moving = p < 1 || rv < 1 || cp < 1;
-    if (!moving && !G.dirty) continue;
+    if (!moving && !G.dirty && !G.rev0) continue;   // (rev0: the sweep's last picture, the one with the dot at the end)
     todo.push({ cv, G, p, rv, moving });
   }
   // every size first, then the drawing: a size read after a canvas was resized would lay out the page each time
@@ -128,8 +128,8 @@ function drawGraph(cv, G, rev) {
   grad.addColorStop(0, col + '2e'); grad.addColorStop(1, col + '00');
   ctx.globalAlpha = 1; ctx.fillStyle = grad; ctx.fill();
   if (rev >= 1) {
-    ctx.fillStyle = col + '38'; ctx.beginPath(); ctx.arc(X(tip.x), Y(tip.v), 4.2 * dpr, 0, 7); ctx.fill();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(tip.x), Y(tip.v), 1.9 * dpr, 0, 7); ctx.fill();
+    if (!G.plain) { ctx.fillStyle = col + '38'; ctx.beginPath(); ctx.arc(X(tip.x), Y(tip.v), 4.2 * dpr, 0, 7); ctx.fill(); }   // (Tasks' small ones: only the dot)
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(tip.x), Y(tip.v), G.plain ? 2.2 * dpr : 1.9 * dpr, 0, 7); ctx.fill();
   }
   ctx.restore();
 }

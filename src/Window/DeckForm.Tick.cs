@@ -134,7 +134,7 @@ partial class DeckForm
             if (notes.Count > 0) { var tn = Msg("toast"); tn["text"] = string.Join(" ", notes.Select(n => n.TrimEnd().EndsWith(".") ? n.TrimEnd() : n.TrimEnd() + ".")); tn["ms"] = notes.Count > 1 ? 20000 : 15000; Post(tn); }
         }
         if (wasShowing && !showing) hiddenAt = now;
-        wasShowing = showing;
+        wasShowing = showing; TasksTick(showing);
         bool feedHidden = false;
         if (pageReady && !showing) ExtFeedHidden(ref feedHidden);   // (a build whose page draws something else from the seconds, the dashboard's small screen)
         if (!(showing || feedHidden) || !(second || force)) return;
