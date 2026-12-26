@@ -71,17 +71,18 @@ function onHost(m) {
     if (st && Array.isArray(st.sides)) { DR.L.side = st.sides[0] === 'r' ? 'r' : 'l'; DR.R.placed = st.rPlaced === true; DR.R.side = st.sides[1] === 'l' ? 'l' : 'r'; if (DR.R.placed && DR.L.side === DR.R.side) DR.R.side = DR.L.side === 'l' ? 'r' : 'l'; }
     S.title = st && typeof st.title === 'string' && st.title.trim() ? st.title.slice(0, 60) : undefined; S.clock = !st || st.clock !== false;
     S.hide = cleanHide(st && st.hide); hideSets();
-    feed.noStarter = !!m.noStarter; S.starterSeen = !!(st && st.starter === true); S.starterNoted = !!(st && st.starterNoted === true); feed.stateIn = !m.stateHeld;
+    feed.noStarter = !!m.noStarter; S.starterSeen = !!(st && st.starter === true); S.starterNoted = !!(st && st.starterNoted === true); S.guideDue = !!(st && st.guide === true) && !m.noStarter && !m.ext; S.guideRead = st && Array.isArray(st.guideRead) ? st.guideRead.filter(x => typeof x === 'string') : []; feed.stateIn = !m.stateHeld;
     for (const f of XP.load) f(st, m);   // (a build's own parts: what they keep in the view)
     // (a new user: the view came with nothing in it. A view set aside as unreadable, or one emptied later, is not)
     feed.starterFresh = !m.stateBad && !(st && st.L && Array.isArray(st.L.cats) && st.L.cats.length);
+    if (S.clock && app.classList.contains('pre')) setText($('clock'), hhmmss(Date.now() / 1000));   // (its room from the first drawing on; the first second sets it)
     renderTitle(); $('rstBtn').disabled = feed.fake; if (feed.fake) $('rstBtn').title = 'Demo data: there is no HWiNFO to restart';
     undoStack = []; redoStack = []; keyStep.t = 0; sel = null; selCat = null; preview = null; if (dragPt) dragPt.before = null;   // (a point held takes no step from the view it was in)
     app.classList.toggle('editing', S.edit); $('editBtn').classList.toggle('on', S.edit); $('editBtn').setAttribute('aria-pressed', S.edit);
     for (const b of document.querySelectorAll('#screens button[data-s]')) b.classList.toggle('active', b.dataset.s === S.screen);
-    placeTabInd(true);
+    placeTabInd(true); app.classList.remove('pre');
     lastSub = ''; subscribe(); enterNext = true; if (!app.classList.contains('boot')) renderView(false); renderStorage(); renderInsp(); syncUndo(); syncSaves();   // (at a start, bootCheck builds the view once)
-    starterCheck();
+    starterCheck(); guideSoon();   // (a guide a quit cut short)
   } else if (m.t === 'updDone') {   // (Settings' check now: how it went)
     feed.updBusy = false; clearTimeout(feed.updT);
     toast(m.ok ? (m.latest && verNewer(m.latest, feed.version) ? 'HW Deck ' + m.latest + ' is out' : 'HW Deck is up to date') : m.why === 'test' ? 'Test copy: no update check' : m.why === 'off' ? 'Update checks are Off' : m.why === 'answer' ? 'GitHub gave no version: try again in a while' : 'Couldn\'t reach GitHub', false);
@@ -126,7 +127,7 @@ function onHost(m) {
       if (c && c.curve && c.curve.src === curveWait.src && s2.length) { c.curve.pts = startCurve(BYKEY.get(c.key), { v: s2[s2.length - 1], unit: src ? src.unit : '' }); saveState(); if (sel === curveWait.cid) renderInsp(); }
       curveWait = null;
     }
-    updateView(true, true);   // (the second is judged at its tick, as the host does)
+    if (TK.on) tkPerfSoon(); updateView(true, true, true);   // (the second is judged at its tick, as the host does)
     catchUp = false;
   } else if (m.t === 'tick') {
     const was = feed.status, first = !feed.got;
@@ -165,14 +166,14 @@ function onHost(m) {
     for (const k of cellKeys()) { const r = BYKEY.get(k); ringPut(k, m.ts, live && r ? r.v : null); }
     showFeed(); showGame();
     if ((first || was !== m.status) && (!READ.length || !S.L.cats.length)) renderView(false);
-    if (!drag || !drag.started) { updateView(false, sameSec); tickInsp(); if (!dragPt && drawerOpen('L')) drawRows(vlPre); }
+    if (!drag || !drag.started) { updateView(false, sameSec, true); tickInsp(); if (!dragPt && drawerOpen('L')) drawRows(vlPre); }
     if (!sameSec) judgeRest(!drag || !drag.started);   // (the cells not drawn, or all of them under a drag: judged each second as the host does)
     if (dselOpen && dselOpen.sp) spVals();
-    if (!boot.tick) { boot.tick = true; if (m.status !== 'ok') boot.cat = boot.x = true; bootCheck(m.status !== 'ok' && !READ.length); }   // (no HWiNFO: nothing more to wait for)
+    if (app.classList.contains('boot')) { if (!boot.tick && m.status !== 'ok') boot.cat = boot.x = true; boot.tick = true; bootCheck(m.status !== 'ok' && !READ.length); }   // (no HWiNFO: nothing more to wait for)
     if (modalCid) { refreshModal(); if (bigRange !== '15m' && !modalOwn && Date.now() - histAsked > 60000) askHist(); }
     if (HP.shown) { if ((HP.ext ? prevBlocked(HP.el) : anyModalOpen()) || !cellAt(HP.cid)) hidePrev(); else { fillPrev(); if (!HP.rev0) drawPrev(); } }
   } else if (XP.msg[m.t]) XP.msg[m.t](m);   // (a build's own parts' messages)
-  else if (m.t === 'hist' && !wxTake(m)) {   // (a warning row's chart asked for it: only it, unless the cell popup asked for the same)
+  else if (m.t === 'hist' && !wxTake(m) && !tkHistTake(m)) {   // (a warning row's chart asked for it: only it, unless the cell popup asked for the same)
     { const c0 = modalCid != null && cellAt(modalCid); if (!c0 || m.range !== bigRange || m.key !== histKey(c0)) return; }   // (for a range or cell no longer shown: dropped)
     const again = bigHist && bigHist.key === m.key && bigHist.range === m.range;   // (the same graph a minute on: no new draw-in, one under way goes on)
     bigHist = m;
@@ -243,5 +244,5 @@ function onHost(m) {
   }
 }
 if (host) { app.classList.add('boot'); bootArm(); host.addEventListener('message', e => onHost(e.data)); send({ t: 'ready' }); }
-else { feed.got = true; renderView(true); renderInsp(); syncUndo(); showFeed(); }   // opened outside the app: the empty first-run view
+else { app.classList.remove('pre'); feed.got = true; renderView(true); renderInsp(); syncUndo(); showFeed(); }   // opened outside the app: the empty first-run view
 document.fonts && document.fonts.ready.then(() => placeTabInd(true));

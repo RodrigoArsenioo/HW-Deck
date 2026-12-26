@@ -8,13 +8,14 @@ let odoT = 0;
 function odoFlush() {
   clearTimeout(odoT); odoT = 0;
   const now = performance.now();
-  let next = Infinity;
+  let next = Infinity, caps = false;
   for (const el of [...odoWait]) {
     if (!el.isConnected) { odoWait.delete(el); continue; }
     const left = ODO_HOLD - (now - el._at);
-    if (left <= 150) { odoWait.delete(el); const p = el._pend; el._pend = null; if (p != null) odo(el, p, true); }   // due: shown now
+    if (left <= 150) { odoWait.delete(el); const p = el._pend; el._pend = null; if (p != null) odo(el, p, true); if (el._cap) { el._cap(); el._cap = null; caps = true; } }   // due: shown now, its caption with it
     else next = Math.min(next, left);
   }
+  if (caps) capMeasure();
   if (next < Infinity && !odoT) odoT = setTimeout(odoFlush, next);
 }
 let catchUp = false;   // (this draw brings minutes the page missed, back from the tray: shown at once)

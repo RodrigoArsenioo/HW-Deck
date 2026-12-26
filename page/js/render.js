@@ -252,7 +252,7 @@ function setupHtml() {
 }
 function emptyHtml() {
   return '<div class="empty" id="view">' + ICONS.pad + '<b>No cells yet</b><span>' + (S.edit ? 'Drag readings from Storage here, or press + on a row.<br>Drop one on the box below to make a category.'
-    : 'Turn on Edit layout with the pencil or E to add readings.') + '</span>' +
+    : 'Turn on Edit layout, in the ... menu or with E, to add readings.') + '</span>' +
     (!feed.ext && READ.some(r => !r.key.startsWith('hwdeck.')) ? '<span>Or start from a layout built from this PC\'s sensors: <button class="btn" id="starterBtn">Starter layout</button></span>' : '') + '</div>';
 }
 function buildView() {
@@ -327,10 +327,18 @@ function renderView(enter) {
   TINT.clear();   // (cells may have moved between categories)
   buildView();
   updateView(true, true);
-  autofit();
+  autofit(); nqWords();
   playEntrance();
   if (was) playFlip(was);
   pxFresh();
+}
+// (a tile drawn anew is known to be narrow only now, once fitted: its short words at once, not a second later)
+function nqWords() {
+  for (const r of E.values()) {
+    const e = r._e; if (!e || e.tsub == null || !r.root.classList.contains('nq')) continue;
+    if (r.cap && e.tsubS) capSet(r.cap, e.tsubS);
+    if (r.tq) setText(r.tq, '');
+  }
 }
 // the selected tile's px size fields follow its drawn size (a resize, the banner, a remeasure): in place, not the
 // field being typed in (a whole renderInsp would drop a paste box, the scroll, half-typed curve cells)
@@ -496,7 +504,7 @@ function readSight() {
   for (const [cid, r] of E) { const b = r.root.getBoundingClientRect(); m.set(cid, b.bottom > sr.top - 60 && b.top < sr.bottom + 60 && b.height > 0); }
   return m;
 }
-function updateView(all, peek) {   // (peek: a redraw between seconds, a spark's, judges nothing)
+function updateView(all, peek, tick) {   // (peek: a redraw between seconds, a spark's, judges nothing; tick: values that just came in)
   paintTint(); paintGc(); paintMc();   // (write only when a colour changed: readings that just came in, a new view; the popups' graphs)
   // seen: gets its number this time (all of them after a rebuild); sight: its graph is drawn (only what is on screen)
   let pre = sightPre; sightPre = null;
@@ -528,12 +536,15 @@ function updateView(all, peek) {   // (peek: a redraw between seconds, a spark's
     if (r.vbox) { if (r._col === undefined && colCls) { r.vbox.style.transition = 'none'; (fresh || (fresh = [])).push(r.vbox); } r._col = colCls; for (const k of ['yellow', 'red', 'grey', 'past']) r.vbox.classList.toggle(k, colCls === k); }
     // (a tile's caption can be shorter, what it leaves out in the name's corner: tsub and tag; a narrow tile's shorter
     // still: tsubS and tagS)
-    const nq = r.kind === 'tile' && r.root.classList.contains('nq');
-    if (r.cap) {
+    const nq = r.kind === 'tile' && r.root.classList.contains('nq'); r._e = e;
+    if (r.cap && (vis || e.sub || e.tsub != null)) {   // (off the screen its 15 min max isn't worked out: its caption stays, or Overview's row got lower, and a view fitted in that second ended too tall)
       const full = r.kind === 'tile' && e.tsub != null ? (nq && e.tsubS ? e.tsubS : e.tsub) : e.sub;
-      capSet(r.cap, full, capShort(e, full, r.kind === 'tile'));   // (cut: its shorter words)
+      const words = () => capSet(r.cap, full, capShort(e, full, r.kind === 'tile')), n = r.v || {};   // (cut: its shorter words)
+      const wait = n._pend != null && (tick || (!!n._cap && n._capT === full)); n._cap = wait ? words : null; n._capT = full;   // (its number waits its turn: the words with it; words a click or a drag changed show at once)
+      if (!wait) words();
       r.cap.classList.toggle('y', e.lvl === 1); r.cap.classList.toggle('r', e.lvl === 2);
     }
+    if (r.cap && r.kind === 'row') r.cap.classList.toggle('soon', !!rd && !rd.at && !isYN(rd));   // (Overview: its line is kept for it; a Yes/No row has none)
     if (r.tq) setText(r.tq, e.tsub != null && e.tag && !nq ? e.tag : '');   // (a narrow tile: none, its name keeps the room)
     if (r.kind === 'tile') {
       r.root.classList.toggle('yellow', e.lvl === 1); r.root.classList.toggle('red', e.lvl === 2); r.root.classList.toggle('warm', e.warm > 0 || e.warmR > 0);
@@ -575,7 +586,7 @@ function updateView(all, peek) {   // (peek: a redraw between seconds, a spark's
   for (const k of CARDS) {
     const cat = S.L.cats.find(c => c.id === k.cat); if (!cat) continue;
     const ids = cellsOf(cat), lv = cardLvl[cat.id] || 0;
-    const miss = ids.filter(id => isMissing(S.L.cells[id])).length;   // (every reading missing: no "all normal")
+    const miss = feed.got && !READ.length ? ids.length : ids.filter(id => isMissing(S.L.cells[id])).length;   // (every reading missing: no "all normal")
     let n = 0; for (const id of ids) { const r = E.get(id); if (r && r._lvl && !isMissing(S.L.cells[id])) n++; }
     const fans = ids.length && ids.every(id => isFanCell(S.L.cells[id]));
     const own = !n && EXT.tag ? EXT.tag(cat, ids, n) : null;

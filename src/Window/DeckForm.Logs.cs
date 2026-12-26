@@ -346,8 +346,10 @@ partial class DeckForm
         var cells = new HashSet<string>(((System.Collections.ArrayList)m["cells"]).Cast<object>().Select(x => x as string).Where(x => x != null));
         var rows = new HashSet<string>(((System.Collections.ArrayList)m["rows"]).Cast<object>().Select(x => x as string).Where(x => x != null));
         var fresh = cells.Where(k => !subCells.Contains(k)).ToList();
+        bool ask = fresh.Count > 0 || rows.Any(k => !subRows.Contains(k) && !subCells.Contains(k));
         subCells = cells; subRows = rows;
-        if (fresh.Count > 0) { SendSparks(fresh); force = true; }
+        if (fresh.Count > 0) SendSparks(fresh);
+        if (ask) { force = true; OnTick(null, null); }   // (their values at once, as at "ready": a start waits for its cells', Storage showed dashes until the next second)
     }
     long hiddenAt;   // the second the window last stopped showing
     void SendSparks(IEnumerable<string> keys, int last = History.SecLen)

@@ -104,6 +104,7 @@ partial class DeckSource : Source
     public void Second(bool game, bool pmGame = false, bool front = false)
     {
         try { Net.Tick(); } catch (Exception ex) { Net.Failed(ex); }   // (the internet's rate this second, and its speed test when one is due; a failure there never skips the rest of the second)
+        if (!Net.Fake) TaskDisks.Tick(Source.Unix());   // (the drives' use, for Tasks' Disk graph)
         foreach (var x in Extras) x.Second();   // first: the bottleneck may go by a build's own measurements
         if (Frames != null) Frames.Second();   // (and by this second's pace of the game's frames)
         var fs = Inner as FakeSource;

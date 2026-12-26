@@ -6,7 +6,7 @@
 .ch > svg { width: 1.15rem; height: 1.15rem; stroke: #6a6a6a; stroke-width: 1.7; }
 .ch .cn { font-size: 1rem; font-weight: 600; color: #bdbdbd; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tag { margin-left: auto; font-size: 0.88rem; color: #6a6a6a; border: 1px solid var(--g2a, #2a2a2a); border-radius: 0.77rem; padding: 0.08rem 0.62rem; white-space: nowrap; transition: color 300ms, border-color 300ms; }
-.app.editing .tag { visibility: hidden; }   /* (its room kept: the band's header doesn't reflow in edit mode) */
+:is(.app.editing .tag, .tag:empty) { visibility: hidden; }   /* (its room kept: the band's header doesn't reflow in edit mode) */
 .tag.y { color: #c9ad3f; border-color: #5c4f1d; } .tag.r { color: var(--red); border-color: #6b2020; }
 .vert { display: flex; flex-direction: column; }
 .hero { display: grid; grid-template-columns: minmax(0, auto) minmax(40%, 1fr); align-items: end; gap: 1.08rem; padding-bottom: 0.62rem; cursor: pointer; border-bottom: 1px solid var(--g23, #232323); }
