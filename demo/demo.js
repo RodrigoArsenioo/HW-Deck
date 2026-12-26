@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const RELEASES = 'https://github.com/RodrigoArsenioo/HW-Deck/releases/latest';
-  const VERSION = '3.0.2';
+  const VERSION = '3.1.0';
   const T0 = Math.floor(Date.now() / 1000);
   const nowS = () => Math.floor(Date.now() / 1000);
   const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -317,7 +317,7 @@
     const all = made.concat((load('own') || []).filter(x => !goneSet.has(sid(x)))).filter(x => x.end >= cut).sort((a, b) => a.start - b.start);
     return all.map(x => JSON.stringify(report(x))).join('\r\n');
   };
-  const settingsMsg = () => ({ t: 'settings', autostart: false, hwinfo: 'Made-up readings in this demo', updates: false, latest: null, gameDays: days('gameDays'), warnDays: days('warnDays'), gameMerge: Math.round(mergeS() / 60) });
+  const settingsMsg = () => ({ t: 'settings', autostart: false, keep: true, hwinfo: 'Made-up readings in this demo', updates: false, latest: null, gameDays: days('gameDays'), warnDays: days('warnDays'), gameMerge: Math.round(mergeS() / 60) });
 
   // ---- the long history a popup asks for: 1 h to 24 h as minutes, 7 days as 10-minute blocks, 30 days, 90 days and
   // All (here 120 days) as hours, as the app keeps them ----
@@ -390,6 +390,7 @@
   }
   function onPage(m) {
     if (!m || typeof m !== 'object') return;
+    if (typeof m.t === 'string' && m.t.startsWith('tk')) { onTasks(m); return; }   // (Tasks, below)
     switch (m.t) {
       case 'ready': {
         const st = load('state') || DEMO_STATE, slots = [0, 1, 2, 3, 4].map(i => { const s = load('slots/slot' + (i + 1)); return s !== undefined ? s : i === 0 ? { v: 1, name: 'Demo layout', layout: DEMO } : null; });
@@ -473,12 +474,45 @@
     }
   }
   window.chrome = window.chrome || {};
+  // ---- Tasks: made-up programs, their numbers from the time alone like the readings; ending one is only in this tab ----
+  // name, kind, maker, file, processes, memory MB, CPU %, GPU %, disk KB/s, network KB/s
+  const TKD = [['Firefox', 'app', 'Mozilla', 'firefox.exe', 24, 2650, 3.4, 4, 700, 210], ['Discord', 'app', 'Discord Inc.', 'Discord.exe', 6, 780, 1.6, 1.2, 60, 14], ['Spotify', 'app', 'Spotify AB', 'Spotify.exe', 5, 420, 0.5, 0.3, 20, 40], ['Steam', 'app', 'Valve Corporation', 'steam.exe', 11, 690, 0.8, 0.2, 90, 5], ['Windows Explorer', 'app', 'Microsoft Corporation', 'explorer.exe', 1, 260, 0.6, 0.4, 10, 0],
+    ['OneDrive', 'bg', 'Microsoft Corporation', 'OneDrive.exe', 2, 140, 0.2, 0, 30, 6], ['Logitech G HUB', 'bg', 'Logitech', 'lghub.exe', 4, 210, 0.3, 0, 0, 0], ['HWiNFO', 'bg', 'REALiX', 'HWiNFO64.exe', 1, 62, 0.7, 0, 0, 0], ['HW Deck', 'bg', 'HW Deck', 'HWDeck.exe', 7, 105, 0.3, 0.2, 4, 0], ['NVIDIA Container', 'bg', 'NVIDIA Corporation', 'nvcontainer.exe', 5, 170, 0.2, 0, 0, 0], ['Realtek Audio', 'bg', 'Realtek Semiconductor', 'RtkAudUService64.exe', 2, 18, 0, 0, 0, 0], ['Epic Games Launcher', 'bg', 'Epic Games, Inc.', 'EpicGamesLauncher.exe', 4, 330, 0.4, 0, 12, 2],
+    ['Windows services', 'win', 'Microsoft Corporation', 'svchost.exe', 82, 940, 1.1, 0, 160, 8], ['Windows Defender', 'win', 'Microsoft Corporation', 'MsMpEng.exe', 3, 310, 0.9, 0, 240, 0], ['Desktop Window Manager', 'win', 'Microsoft Corporation', 'dwm.exe', 1, 190, 0.8, 2.4, 0, 0], ['System', 'win', null, 'System', 1, 1, 0.9, 0, 300, 0], ['Search', 'win', 'Microsoft Corporation', 'SearchHost.exe', 3, 165, 0.1, 0, 8, 0], ['Windows Audio', 'win', 'Microsoft Corporation', 'audiodg.exe', 1, 24, 0.2, 0, 0, 0]];
+  const tkGone = new Set(), tkSu = [['Discord', 1, 0], ['Spotify', 0, 0], ['Steam', 1, 0], ['OneDrive', 1, 0], ['Epic Games Launcher', 0, 0], ['Logitech G HUB', 1, 1], ['Realtek Audio', 1, 1]], tkSv = [['AudioSrv', 'Windows Audio', 4], ['BITS', 'Background Intelligent Transfer Service', 1], ['Dnscache', 'DNS Client', 4], ['Spooler', 'Print Spooler', 4], ['SysMain', 'SysMain', 4], ['Themes', 'Themes', 4], ['W32Time', 'Windows Time', 1], ['WSearch', 'Windows Search', 4], ['wuauserv', 'Windows Update', 1]];
+  let tkV = null, tkT = 0, tkSent = false, tkAt = 0;
+  const tkVal = (i, k, t) => { const d = TKD[i], m = d[5 + k]; return m * (k === 0 ? 0.95 + 0.1 * smooth(500 + i, t, 240) : 0.35 + 1.1 * smooth(600 + i * 7 + k, t, 23) * (hash(700 + i * 7 + k, t) + 0.4)); };
+  const tkRow = (id, i, t, f) => [id, tkVal(i, 1, t) * f, Math.round(tkVal(i, 0, t) * 1024 * f), tkVal(i, 2, t) * f, tkVal(i, 3, t) * 1024 * f, tkVal(i, 4, t) * 1024 * f, Math.max(1, Math.round(TKD[i][4] * 17 * f)), Math.max(40, Math.round(TKD[i][4] * 410 * f)), Math.round(tkVal(i, 2, t) * 30000 * f)];
+  function tkList(still) {   // (still: the last look again, for a list on pause that is shown another way)
+    const t = still && tkAt || nowS(), g = gameAt(t), rows = [], apps = [], kids = []; tkAt = t;
+    TKD.forEach((d, i) => {
+      if (tkGone.has(i)) return; const id = i + 1, pid = 1200 + i * 412; if (!tkSent) apps.push([id, d[0], d[1], null, d[2], d[3] === 'System' ? null : 'C:\\Program Files\\' + d[0] + '\\' + d[3], pid, T0 - 7000 - i * 60, d[3]]);
+      rows.push(tkRow(id, i, t, 1).concat([d[4], 8, 0, 40 + i * 13]));
+      if (tkV.flat || tkV.open.includes(id) || tkV.sel === id) for (let n = 0; n < Math.min(40, d[4]); n++) kids.push(tkRow(pid + n * 4, i, t, (n ? 0.5 / Math.max(1, d[4] - 1) : d[4] > 1 ? 0.5 : 1)).concat([1, 8, 0, 4 + n, id, d[0], null, T0 - 7000 + n, d[3], n ? pid : 900]));
+    });
+    if (!TK.run.get('disk')) for (let s = t - 900; s < t; s += 4) tkRunPut('disk', s, TKD.reduce((n, d, i) => n + tkVal(i, 3, s) * 1024, 0));   // (HWiNFO has none for the disk: the app keeps its own from the start, this page has just opened)
+    const now = (s, l) => { const r = BYKEY.get(key(s, l)), v = r && val(r, t); return v || 0; }, so = k => rows.reduce((s, r) => s + r[k], 0);
+    if (g) { if (!tkSent || tkSent !== g.name) apps.push([99, g.name, 'app', null, null, 'C:\\Games\\' + g.name + '\\game.exe', 31416, g.start, 'game.exe']); rows.push([99, Math.max(3, now(0, 'Total CPU Usage') - so(1)), 11.4 * 1048576, Math.max(3, now(1, 'GPU Core Load') - so(3)), 3e6 * smooth(803, t, 5), 2.2e4, 148, 2100, 9.6 * 1048576, 1, 8, 0, t - g.start]); }
+    tkSent = g ? g.name : 'none'; const sum = k => rows.reduce((s, r) => s + r[k], 0);
+    post({ t: 'tk', ts: t, fresh: apps.length > 3, tot: [Math.max(now(0, 'Total CPU Usage'), sum(1)), now(7, 'Physical Memory Used') * 1024, Math.max(now(1, 'GPU Core Load'), sum(3)), sum(4), sum(5), sum(6), sum(7), sum(9), RAM * 1024, t - T0 + 18200], has: [1, 1], apps, rows, kids, users: [[1, 'You', 0, 1, sum(1) * 100, sum(2), Math.min(100, sum(3)) * 100, sum(4), sum(5), sum(9)]], pc: { read: sum(4) * 0.7, write: sum(4) * 0.3, cores: 8, commit: sum(2) * 1.6, ram: 64 * 1048576, commitMax: 72 * 1048576, cache: 7.5 * 1048576, drives: [['C', 412, 930], ['D', 1180, 1862]] } });
+  }
+  const tkSuPost = () => post({ t: 'tkStartup', rows: tkSu.map(s => { const d = TKD.find(x => x[0] === s[0]); return ['Run', s[0], s[0], d[3], 'C:\\Program Files\\' + d[0] + '\\' + d[3], null, s[2], s[1]]; }) }), tkSvPost = () => post({ t: 'tkServices', rows: tkSv.map(s => [s[0], s[1], s[2], 1, s[2] === 4 ? 4000 : 0]) });
+  function onTasks(m) {
+    if (m.t === 'tkView') { const was = tkV && tkV.on; tkV = m; if (m.fresh || !was) tkSent = false; clearInterval(tkT); if (m.on && m.speed && /^(programs|performance|users)$/.test(m.tab)) { tkList(); tkT = setInterval(() => tkList(), m.speed); } else if (m.on && !m.speed && /^(programs|users)$/.test(m.tab)) tkList(true); }
+    else if (m.t === 'tkHist') { const s = Math.floor(nowS() / 5), g = gameAt(nowS()), game = (k, t) => { const l = [[0, 'Total CPU Usage'], null, [1, 'GPU Core Load']][k], r = l && BYKEY.get(key(l[0], l[1])); return t < g.start ? null : l ? Math.max(3, val(r, t) * 0.9) : k === 1 ? 11.4 * 1048576 : k === 3 ? 3e6 * smooth(803, t, 5) : 2.2e4; }, of = (g && m.ids.includes(99) ? [[99].concat([0, 1, 2, 3, 4].map(k => Array.from({ length: 180 }, (_, j) => game(k, (s - 180 + j) * 5))))] : []).concat(m.ids.filter(id => TKD[id - 1]).map(id => [id].concat([1, 0, 2, 3, 4].map(k => Array.from({ length: 180 }, (_, j) => { const v = tkVal(id - 1, k, (s - 180 + j) * 5); return k === 0 ? v * 1024 : k > 2 ? v * 1024 : v; }))))); post({ t: 'tkHist', step: 5, ts: s * 5, of }); }
+    else if (m.t === 'tkInfo') { const d = TKD[m.id - 1]; post({ t: 'tkInfo', id: m.id, pid: m.pid, why: m.why, prio: 2, eco: false, adm: !!d && d[1] === 'win', set: true, core: !!d && (d[0] === 'System' || d[0] === 'Windows services'), again: 0, cpus: '65535', cpuAll: '65535', user: d && d[1] === 'win' ? 'SYSTEM' : 'You', cmd: null, path: d && d[0] !== 'System' ? 'C:\\Program Files\\' + d[0] + '\\' + d[3] : null }); }
+    else if (m.t === 'tkEnd') { if (m.ask) post({ t: 'tkAsk', m, admin: false, self: false }); else if (TKD[m.id - 1] && !m.pid) { tkGone.add(m.id - 1); post({ t: 'tkEnded', id: m.id, pid: 0, name: m.name, again: false }); tkList(); } else toast(IN_APP); }
+    else if (m.t === 'tkStartup') tkSuPost(); else if (m.t === 'tkStartupSet') { const s = tkSu.find(x => x[0] === m.key); if (s) s[1] = m.on ? 1 : 0; tkSuPost(); }
+    else if (m.t === 'tkServices') tkSvPost(); else if (m.t === 'tkServiceAsk') post(Object.assign({}, m, { with: [] })); else if (m.t === 'tkService') { const s = tkSv.find(x => x[0] === m.name); if (s) s[2] = m.do === 'stop' ? 1 : 4; tkSvPost(); }
+    else if (m.t === 'tkRun') post({ t: 'tkRan', bad: IN_APP, line: m.line }); else if (m.t !== 'tkSet') toast(IN_APP);
+  }
+
   window.chrome.webview = { demo: true, postMessage: m => onPage(m), addEventListener: (type, f) => { if (type === 'message') listeners.push(f); }, removeEventListener: () => { } };
 
   // ---- around the page: the window buttons go, a bar at the bottom says what this is ----
   const css = document.createElement('style');
-  css.textContent = '#wmin, #wmax, #wclose, .winbtns, #rstBtn, #moreMenu [data-for="rstBtn"], #moreMenu i[role=separator] { display: none !important; }\n' +   // (no window, no HWiNFO to restart)
-    '@media (max-width: 520px) { .tbar { gap: 2px !important; padding-left: 10px !important; } .tbar .name { display: none !important; } #screens button { padding-left: 8px !important; padding-right: 8px !important; } }\n' +
+  css.textContent = '#wmin, #wmax, #wclose, .winbtns, #rstBtn, #moreMenu [data-for="rstBtn"], #moreMenu [data-sw], #moreMenu i[role=separator]:not(.tmv + i) { display: none !important; }\n' +   // (no window to keep on top, no shortcut, no HWiNFO to restart)
+    '@media (max-width: 520px) { .tbar { gap: 2px !important; padding-left: 10px !important; } .tbar .name { display: none !important; } }\n' +
     'body[style*="resize"] { cursor: auto !important; }\n' +   // (the page's window edges mean nothing here)
     'html.demo .app { height: calc(100% - 38px); }\n' +
     '#demobar { position: fixed; left: 0; right: 0; bottom: 0; height: 38px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #121212; border-top: 1px solid #242424;' +
@@ -491,7 +525,8 @@
   document.documentElement.classList.add('demo');
   const bar = document.createElement('div'); bar.id = 'demobar';
   bar.innerHTML = '<span><b>HW Deck demo</b></span><span class="sp"></span>' +
-    '<a href="#" id="demoReset">Reset demo</a><a class="dl" href="' + RELEASES + '" target="_blank" rel="noopener">Download HW Deck</a>';
+    '<a href="#" id="demoGuide">Guide</a><a href="#" id="demoReset">Reset demo</a><a class="dl" href="' + RELEASES + '" target="_blank" rel="noopener">Download HW Deck</a>';
   document.body.appendChild(bar);
+  bar.querySelector('#demoGuide').addEventListener('click', e => { e.preventDefault(); guideHelp(); });   // (the page's own, as F1)
   bar.querySelector('#demoReset').addEventListener('click', e => { e.preventDefault(); resetDemo(); });
 })();

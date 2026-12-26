@@ -24,7 +24,7 @@ using System.Windows.Forms;
 
 static class AppInfo
 {
-    public const string Version = "3.0.2";
+    public const string Version = "3.1.0";
     // the version this copy runs as: a made-up copy (--fake) can run as another with HWDECK_RUNVER (the update
     // notes' test: an install going from one version to the next on one data folder)
     public static string Run = Version;

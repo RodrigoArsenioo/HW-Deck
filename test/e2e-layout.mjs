@@ -341,7 +341,7 @@ ok('a slot keeps the arrangement exactly', await E('JSON.stringify(cleanSlot({ n
 let saved = {};
 for (let i = 0; i < 20; i++) { await p.sleep(250); try { saved = JSON.parse(readFileSync(join(data, 'state.json'), 'utf8')); } catch (e) { } if (saved.L && saved.L.views && saved.L.views.grid) break; }
 ok('state.json has the views', !!(saved.L && saved.L.views && saved.L.views.grid && saved.L.views.tiles), Object.keys(saved.L.views || {}).join());
-await click('#screens button[data-s="tiles"]'); await until('S.screen === "tiles"', 3000); await p.sleep(400);
+await click('#moreBtn'); await click('#moreMenu [data-v="tiles"]'); await until('S.screen === "tiles"', 3000); await p.sleep(400);
 await E('clearSel()'); await p.sleep(300);
 await click('#insp .seg[data-lay="arr"] button[data-v="auto"]');
 ok('Arrangement Automatic: back to automatic', !(await rows('tiles')) && await E('!!document.querySelector("#view.arr.auto")') && !!(await J('S.L.views.tiles.cell')));

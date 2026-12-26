@@ -63,6 +63,19 @@ try {
   ok('the warning history has its lines', await until('/CPU temperature/.test($("wlist").textContent)', 3000));
   await E('$("wmodal").classList.remove("open")');
 
+  // ---- Task Manager: made-up programs, on every page of it; the guide from the bar ----
+  await E('tasksBtn.click()');
+  ok('Task Manager: made-up programs, the busy numbers move', await until('TK.on && TK.live.length > 12 && TK.items.length > 12', 5000), await E('TK.live.length'));
+  const kids = () => E('[!TK.flat, TK.paused, document.querySelectorAll("#tkL tr.r").length].join()');
+  await E('tkPause(true)'); await sleep(300); const k0 = await kids(), c0 = await E('TK.live.map(x => x.cpu).join()');
+  await E('tkMoreMenu().find(x => x && x.t === "Group by app").act()'); await sleep(900);
+  ok('on pause: Group by app off shows the single processes, the numbers stay', await until('TK.flat && TK.items.length > 30', 3000) && await E('TK.live.map(x => x.cpu).join()') === c0, k0 + ' ' + await kids() + ' ' + await E('TK.items.length'));
+  await E('tkMoreMenu().find(x => x && x.t === "Group by app").act()'); ok('(and back)', await until('!TK.flat && TK.items.length < 30', 3000), await E('TK.items.length')); await E('tkPause(false)'); await sleep(1500);
+  await E('send({ t: "tkEnd", id: 3, pid: 0, name: "Spotify" })'); ok('End: gone from the list, only in this tab', await until('!TK.live.some(x => x.name === "Spotify")', 3000));
+  for (const t of ['performance', 'startup', 'services', 'users']) { await E(`tkWant('${t}')`); await sleep(1300); ok('its page ' + t + ' has something on it', await E(`TK.tab === '${t}' && document.querySelectorAll('#tkBody canvas, #tkBody tbody tr').length > 0`), await E("$('tkBody').textContent.slice(0, 80)")); }
+  await E('tkShut()'); await sleep(700);
+  await E('document.getElementById("demoGuide").click()'); ok('Guide in the bar opens it', await until('!!gd', 2000)); await E('guideEnd(false, true)'); await sleep(600);
+
   // ---- PC-only things: a note, nothing done ----
   await E('send({ t: "restartHwinfo" })'); await sleep(200);
   ok('things that need the PC say they work in the app', /Works in the app/.test(await E('$("toast").textContent')), await E('$("toast").textContent'));
@@ -99,7 +112,7 @@ try {
   {
     const click = async (x, y) => { await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 }); await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 }); };
     await E(`(() => { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); S.motion = 'full'; if (typeof applyMotion === 'function') applyMotion(); window.__prev = showPrev; showPrev = function () {};
-      const b = [...document.querySelectorAll('nav#screens button')].find(b => b.textContent.trim() === 'Tiles'); if (b) b.click(); return 1; })()`);
+      requestScreen('tiles'); return 1; })()`);
     await sleep(1500);
     const tiles = JSON.parse(await E(`JSON.stringify([...document.querySelectorAll('#view .tile')].filter(t => { const b = t.getBoundingClientRect(); return b.top > 60 && b.bottom < innerHeight - 40 && t.querySelector('canvas'); }).slice(0, 6).map(t => { const b = t.getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2), t.dataset.cid || '']; }))`));
     const A = tiles[0] || [0, 0, ''], B = tiles[tiles.length - 1] || A;

@@ -253,8 +253,8 @@ await E(`(() => { S.motion = 'full'; applyMotion(); saveState(); return 1; })()`
 // Automatic Grid: one table or two, decided by the fit (not by the size the view before it left): the same from another
 // view and after a redraw; one table only when it isn't smaller than two side by side could be
 const gridSt = () => E('[isCustom("grid"), document.querySelectorAll("#view .gtable").length, parseFloat(document.documentElement.style.fontSize), gridLim()]');
-await E('document.querySelector(\'#screens button[data-s="tiles"]\').click()'); await p.sleep(900);
-await E('document.querySelector(\'#screens button[data-s="grid"]\').click()'); await p.sleep(900);
+await E('requestScreen("tiles")'); await p.sleep(900);
+await E('requestScreen("grid")'); await p.sleep(900);
 const gA = await gridSt(); await E('renderView(false)'); await p.sleep(400); const gB = await gridSt();
 ok('Automatic Grid: one table or two by the fit, the same after a redraw', !gA[0] && gA[1] === gB[1] && Math.abs(gA[2] - gB[2]) < 0.3 && (gA[1] === 1 ? gA[2] >= gA[3] - 0.06 : gA[2] <= gA[3] + 0.01), JSON.stringify([gA, gB]));
 
