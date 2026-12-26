@@ -4,8 +4,8 @@ const setmodal = $('setmodal');
 // the gear. It is Settings' window in another dress (.cz: wider, tabs in its head, one thing on show, undo and redo), so
 // everything those editors lean on stays where it was. One thing only (no build): no tabs, the window is "Look". A
 // build's tab (CZ.add): its name, has() it shows, nw() a dot after its name, box / at its box's class and the id its
-// part goes in, opened() each time it is the tab on show ----
-const czTabs = () => [{ key: 'look', name: 'Look' }].concat(CZ_EXT.filter(t => !t.has || t.has()).map(t => ({ key: t.key, name: t.name, nw: t.nw ? t.nw() : undefined })));
+// part goes in, opened() each time it is the tab on show; phone: it is there on a phone too ----
+const czTabs = () => [{ key: 'look', name: 'Look' }].concat(CZ_EXT.filter(t => (!PHONE || t.phone) && (!t.has || t.has())).map(t => ({ key: t.key, name: t.name, nw: t.nw ? t.nw() : undefined })));
 const czExt = () => CZ_EXT.find(t => t.key === czTab) || null;
 function czHead() {
   { const x = czExt(); if (czOn && x && x.opened) x.opened(); }   // (a build's tab on show: what it does each time)
@@ -85,7 +85,7 @@ function czOpen(tab) {
   lkPick = null; czOn = true; if (tab && czTabs().some(t => t.key === tab)) czTab = tab;
   if (!was) { czBase = undoStack.length; czRedoN = 0; czScrollKey = null; lkBg = lkCells = false; window.czSession = (window.czSession || 0) + 1; }   // (everything in every tab collapsed each time it opens; kept while moving between its tabs: a build's tabs fold theirs at their first drawing of this opening)
   for (const k in S.setFold) S.setFold[k] = false;   // (their fold was Settings': here each has the window to itself)
-  czHead(); feed.setSig = null; renderSettings();
+  czHead(); feed.setSig = null; renderSettings(); if (PHONE && !was) setmodal.querySelector('.mcard').scrollTop = 0;   // (there the whole sheet scrolls, and Settings shares it)
   // (the fade and the card's rise would start before the window's first painting and come out late with a jump:
   // drawn first, held painted at 1% for two frames, then they start)
   if (!was && !setmodal.classList.contains('open') && motionMode() !== 'off') {
@@ -112,11 +112,14 @@ function lkUnder(l) {
     const sw = t.querySelector('.lk-sw'); t.classList.toggle('lk-uh', !!sw && sw.getBoundingClientRect().bottom <= hb + 1); }
 }
 document.addEventListener('scroll', e => { const l = e.target; if (l && l.classList && l.classList.contains('lk-th-l')) lkUnder(l); }, true);
+// (turned with an editor open: under its chip again, in the column that scrolls now)
+function lkAgain() { const b = $('setbody'), p = b.querySelector('.lk-pop.lk-float:not(.lk-gh)'), c = b.querySelector('.lk-chip.on, .lk-chip[aria-expanded="true"]'), l = c && c.closest('.cz-l'); if (p && l) { p.classList.remove('lk-float'); l.append(p); lkFloat(); } }
 function lkFloat() {
   const pop = [...$('setbody').querySelectorAll('.lk-pop')].find(p => !p.hasAttribute('aria-hidden') && !p.closest('.lk-fl') && !p.closest('.lk-gh')); if (!pop) return;   // (not a closing copy; the category / accent editors float already: .lk-fl)
   const chip = $('setbody').querySelector('.lk-chip.on, .lk-chip[aria-expanded="true"]') || pop.previousElementSibling; if (!chip) return;
   let cont = pop.parentElement; while (cont && cont !== document.body && !/(auto|scroll)/.test(getComputedStyle(cont).overflowY)) cont = cont.parentElement;
   if (!cont || cont === document.body) return;
+  const sc = cont; if (!$('setbody').contains(cont)) cont = $('setbody');   // (on a phone the whole sheet scrolls: the editor still belongs to the page in it, whose handlers and looks it needs)
   if (getComputedStyle(cont).position === 'static') cont.style.position = 'relative';
   if (pop.parentElement !== cont) cont.appendChild(pop);
   pop.classList.add('lk-float');
@@ -129,8 +132,8 @@ function lkFloat() {
   if (lkFlWas && lkFlWas.key !== key && lkFlWas.el !== pop && !lkFlWas.el.isConnected) lkGhostOut(lkFlWas);   // (another chip's: the old one fades out where it was)
   if (motionMode() !== 'off' && (!lkFlWas || lkFlWas.key !== key)) pop.animate([{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 140, easing: 'ease-out' });
   lkFlWas = { key, el: pop, cont, top, left };
-  const over = br.bottom + 6 + ph - (cr.bottom - 8);   // (no room in sight: the column glides down to show it)
-  if (over > 0) { const to = cont.scrollTop + over; if (motionMode() === 'off') cont.scrollTop = to; else if (cont.classList.contains('cz-l') && typeof czScrollTo === 'function') czScrollTo(cont, to); else cont.scrollTo({ top: to, behavior: 'smooth' }); }
+  const over = br.bottom + 6 + ph - (sc.getBoundingClientRect().bottom - 8);   // (no room in sight: the column glides down to show it)
+  if (over > 0) { const to = sc.scrollTop + over; if (motionMode() === 'off') sc.scrollTop = to; else if (sc.classList.contains('cz-l') && typeof czScrollTo === 'function') czScrollTo(sc, to); else sc.scrollTo({ top: to, behavior: 'smooth' }); }
 }
 // (the floated editor last seen: its chip, its element, where it sat; one gone with no new one: it fades out there)
 let lkFlWas = null;
@@ -229,5 +232,5 @@ function czScrollTo(l, top, from, sync) {   // (sync: an animation it goes with,
 }
 window.czToPiece = czToPiece;
 function czPin() { const l = $('setbody').querySelector('.cz-l'), pin = l && l.querySelector('.cz-pin, .hs-stick, .tz-stick'); if (l) l.style.scrollPaddingTop = pin ? (pin.offsetHeight + 6) + 'px' : ''; }
-addEventListener('resize', () => { if (czOn && setmodal.classList.contains('open')) { czPin(); clearTimeout(czRzT); czRzT = setTimeout(() => { if (czOn && setmodal.classList.contains('open')) segPills($('setbody'), null); }, 60); } });   // (the pills' highlight put back on its button once the window's size settles: a narrower column moves the buttons)
+addEventListener('resize', () => { if (czOn && setmodal.classList.contains('open')) { czPin(); clearTimeout(czRzT); czRzT = setTimeout(() => { if (!czOn || !setmodal.classList.contains('open')) return; segPills($('setbody'), null); if (PHONE) lkAgain(); }, 60); } });   // (the pills' highlight put back on its button once the window's size settles: a narrower column moves the buttons)
 let czRzT = 0;

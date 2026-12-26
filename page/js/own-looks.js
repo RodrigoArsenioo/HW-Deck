@@ -28,8 +28,10 @@ function lookAskDelete(id) {
     saveState(); if (document.getElementById('setmodal').classList.contains('open')) renderSettings();
   });
 }
-$('setbody').addEventListener('dblclick', e => {
-  const n = e.target.closest && e.target.closest('.lk-sv .lk-tn'); if (!n) return; clearTimeout(lkNmT);
+$('setbody').addEventListener('dblclick', e => lkRename(e, e.target.closest && e.target.closest('.lk-sv .lk-tn')));
+$('setbody').addEventListener('click', e => { const p = e.target.closest && e.target.closest('.lk-pen'); if (p) lkRename(e, p.parentNode.querySelector('.lk-tn')); });   // (a phone has no double click)
+function lkRename(e, n) {
+  if (!n) return; clearTimeout(lkNmT);
   const sv = S.lookSaved.find(x => x.id === n.dataset.k); if (!sv) return;
   e.preventDefault();
   const i = document.createElement('input'); i.className = 'lk-rn'; i.maxLength = 40; i.value = sv.name; i.spellcheck = false; i.setAttribute('aria-label', 'Name');
@@ -37,7 +39,7 @@ $('setbody').addEventListener('dblclick', e => {
   let done = false; const end = keep => { if (done) return; done = true; const v = i.value.trim(); if (keep && v && v !== sv.name) { sv.name = v.slice(0, 40); saveState(); } renderSettings(); };
   i.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); end(true); } else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(false); } });   // (Enter keeps it, Escape leaves it as it was)
   i.addEventListener('blur', () => end(true));
-});
+}
 let lkNmT = 0, lkRadPtr = false;
 $('setbody').addEventListener('pointerdown', e => { if (e.target.id === 'lkr-rad') lkRadPtr = true; }); document.addEventListener('pointerup', () => { lkRadPtr = false; }, true);   // (the corners slider held by the pointer: its detents)
 $('setbody').addEventListener('click', e => { const n = e.target.closest && e.target.closest('.lk-sv .lk-tn'); if (!n || e.detail !== 1) return; const k = n.dataset.k; clearTimeout(lkNmT); lkNmT = setTimeout(() => lookApplySaved(k), 260); });   // (its name picks it too, after a double-click's time: a double-click renames it and picks nothing)
@@ -132,23 +134,23 @@ function renderSettings0() {
     setSec('Window',
     '<div class="setrow"><div>Title<small>Shown in the title bar. Empty: the name of this PC' + (feed.pc ? ', ' + esc(feed.pc) : '') + '.</small></div><input class="setin" id="sTitle" maxlength="60" spellcheck="false" placeholder="' + esc(feed.pc || 'HW Deck') + '" value="' + esc(S.title || '') + '"></div>' +
     '<div class="setrow"><div>Clock<small>The time of the last reading, next to the title.</small></div><button class="tog2' + (S.clock ? ' on' : '') + '" id="sClock" aria-pressed="' + S.clock + '" title="Show the clock"></button></div>' +
-    '<div class="setrow"><div>Animations<small>' + ({ full: NSW_WORD[nswPick()] + ', smoothly spinning fans, gliding graphs.', minimal: 'Nothing keeps moving: numbers just change, fans stand still, graphs step. Popups and views still slide.', off: 'Nothing moves at all.' })[motionPicked()] +
+    '<div class="setrow" data-mo="motion"><div>Animations<small>' + ({ full: NSW_WORD[nswPick()] + ', smoothly spinning fans, gliding graphs.', minimal: 'Nothing keeps moving: numbers just change, fans stand still, graphs step. Popups and views still slide.', off: 'Nothing moves at all.' })[motionPicked()] +
       (!MOTIONS.includes(S.motion) && reducedMotion.matches ? ' Windows asks apps for less motion.' : '') + (motionMode() !== motionPicked() ? (feed.game && feed.front ? ' Minimal for now: a game is in front.' : feed.game && S.calmBg ? ' Minimal for now: a game is running.' : ' Minimal for now: your session is recording.') : '') + '</small></div><span class="seg seg3" id="sMotion">' +
       [['full', 'Full'], ['minimal', 'Minimal'], ['off', 'Off']].map(([v, t]) => '<button data-m="' + v + '" class="' + (motionPicked() === v ? 'on' : '') + '">' + t + '</button>').join('') + '</span></div>' +
     '<div class="setrow"><div>Calmer during games<small>Full animations switch to Minimal while a game is in front or a session you started records, and back after. Saves CPU for the game.</small></div><button class="tog2' + (S.gameCalm !== false ? ' on' : '') + '" id="sCalm" aria-pressed="' + (S.gameCalm !== false) + '" title="Minimal animations while a game is in front"></button></div>' +
     '<div class="setrow"><div>Even with the game in the background<small>Stays on Minimal the whole time a game runs, also while you use other windows.</small></div><button class="tog2' + (S.calmBg ? ' on' : '') + '" id="sCalmBg" aria-pressed="' + !!S.calmBg + '"' + (S.gameCalm === false ? ' disabled' : '') + ' title="' + (S.gameCalm === false ? 'Switch on Calmer during games first' : 'Minimal also while the game is in the background') + '"></button></div>' +
-    '<div class="setrow"><div>Guide<small>Short parts, on your own readings. Also in "...", or press F1.</small></div><button class="btn" id="sGuide">Open</button></div>') +
+    '<div class="setrow"><div>Guide<small>Short parts, on your own readings. Also in "..."' + (PHONE ? '' : ', or press F1') + '.</small></div><button class="btn" id="sGuide">Open</button></div>') +
     setSec('Startup',
     '<div class="setrow"><div>Start with Windows<small>Opens in the tray when you sign in.</small></div><button class="tog2' + (feed.autostart ? ' on' : '') + '" id="sAuto" aria-pressed="' + feed.autostart + '" title="Start with Windows"></button></div>' +
-    (feed.updatable === false ? '' : '<div class="setrow"><div>Updates<small>' + (feed.latest ? 'HW Deck ' + esc(feed.latest) + ' is out.' : 'Asks GitHub if there is a new version when HW Deck starts, then once a day. Nothing else is sent.') + '</small></div>' +
+    (feed.updatable === false ? '' : '<div class="setrow" data-mo="upd"><div>Updates<small>' + (feed.latest ? 'HW Deck ' + esc(feed.latest) + ' is out.' : 'Asks GitHub if there is a new version when HW Deck starts, then once a day. Nothing else is sent.') + '</small></div>' +
       '<span style="display:flex;gap:10px;align-items:center">' + (feed.latest ? '<button class="btn" id="sGet">' + (feed.canUpdate ? 'Update now' : 'Get it') + '</button>' : '') + (feed.updates ? '<button class="ib' + (feed.updBusy ? ' spin' : '') + '" id="sUpdNow" title="Check now"' + (feed.updBusy ? ' aria-busy="true"' : '') + '><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg></button>' : '') + '<button class="tog2' + (feed.updates ? ' on' : '') + '" id="sUpd" aria-pressed="' + feed.updates + '" title="Check for new versions"></button></span></div>')) +
     setSec('HWiNFO',
-    '<div class="setrow"><div>HWiNFO<small' + (feed.hwinfo ? ' class="k">' + esc(feed.hwinfo) : '>Not seen running yet') + '</small><small>A restart turns its sharing back on.</small></div><button class="btn" id="sRestart"' + (feed.fake ? ' disabled' : '') + '>Restart HWiNFO</button></div>' +
-    '<div class="setrow"><div>Keep HWiNFO sharing<small>The free HWiNFO stops sharing after 12 hours. With this on, a Windows task restarts it with sharing on after about 11 hours of running, with a few seconds without readings. It turns HWiNFO\'s welcome screen off and starts it in Sensors-only mode, so it comes back by itself.</small>' +
+    '<div class="setrow" data-mo="hw"><div>HWiNFO<small' + (feed.hwinfo ? ' class="k">' + esc(feed.hwinfo) : '>Not seen running yet') + '</small><small>' + (hwIs() === 0 ? esc(feed.brand || 'HW Deck') + ' gets its numbers from this free program, and it isn\'t on this PC yet.' : 'A restart turns its sharing back on. HWiNFO then opens straight to its sensors, next to the clock.') + '</small></div><button class="btn" id="sRestart"' + (feed.fake || hwBusy() ? ' disabled' : '') + (PHONE && hwIs() === 0 ? ' hidden' : '') + '>' + hwDo() + '</button></div>' +
+    '<div class="setrow" data-mo="keep"><div>Keep HWiNFO sharing<small>The free HWiNFO stops sharing after 12 hours. With this on, a Windows task restarts it with sharing on after about 11 hours of running, with a few seconds without readings. And when the PC was restarted and HWiNFO isn\'t open, ' + esc(feed.brand || 'HW Deck') + ' starts it once. Both turn HWiNFO\'s welcome screen off and start it in Sensors-only mode, so it comes back by itself. A restart also starts HWiNFO\'s own min, max and average again, and ends a log it is writing.</small>' +
       (feed.keep && feed.keepNote && !feed.keepWait ? '<small class="y">' + esc(feed.keepNote) + '</small>' : '') + '</div>' +
       '<button class="tog2' + (feed.keep ? ' on' : '') + '" id="sKeep" aria-pressed="' + feed.keep + '" title="Keep HWiNFO sharing"' + (feed.fake || feed.keepBusy || feed.keepWait ? ' disabled' : '') + '></button></div>') +
     setSec('Games',
-    '<div class="setrow"><div>Accurate game fps<small>HWiNFO\'s fps can be another app\'s: a browser, Discord, a game\'s launcher. With this on, ' + esc(feed.brand || 'HW Deck') + ' counts the game\'s own frames in DirectX games.</small>' + fpsNote() + '</div>' +
+    '<div class="setrow" data-mo="fps"><div>Accurate game fps<small>HWiNFO\'s fps can be another app\'s: a browser, Discord, a game\'s launcher. With this on, ' + esc(feed.brand || 'HW Deck') + ' counts the game\'s own frames in DirectX games.</small>' + fpsNote() + '</div>' +
       '<button class="tog2' + (feed.fps ? ' on' : '') + '" id="sFps" aria-pressed="' + feed.fps + '" title="Accurate game fps"' + (feed.fake || feed.fpsBusy || feed.fpsWait ? ' disabled' : '') + '></button></div>' +
     '<div class="setrow"><div>Same game again<small>A game started again within this many minutes of closing goes on with its session. The break shows in its chart but doesn\'t count as play. 0: always a new session.</small></div><span class="setdays">' + spinBox('id="sGameMerge" data-min="0" data-max="240" data-idle="600" maxlength="3"', Number.isFinite(feed.gameMerge) ? feed.gameMerge : 30, '30') + '<i>min</i></span></div>') +
     setSec('Internet',
@@ -156,16 +158,18 @@ function renderSettings0() {
       '<button class="tog2' + (feed.net && feed.net.on ? ' on' : '') + '" id="sNet" aria-pressed="' + !!(feed.net && feed.net.on) + '" title="Speed test"' + (feed.net ? '' : ' disabled') + '></button></div>' +
     (feed.net && feed.net.on ? '<div class="setrow" data-mo="net"><div>Test every<small>' + (!+feed.net.every ? 'Only when you press Test now in the Internet or Upload cell.' : 'Skipped while a game runs, and tried again 30 minutes later.') + '</small></div>' + netSeg(feed.net.every, 'data-net-every') + '</div>' : '')) +
     setSec('Data',
-    keepRow('sGameDays', 'gameDays', 'Keep sessions', 'Older sessions, games and your own, go to the bin. Its icon in Sessions brings them back.') +
+    keepRow('sGameDays', 'gameDays', 'Keep sessions', 'Older sessions, games and your own, go to the bin. Its icon in Game Sessions brings them back.') +
     keepRow('sWarnDays', 'warnDays', 'Keep warnings', 'Older warnings go to the bin. Its icon in Warning history brings them back.') +
     '<div class="setrow"><div>Your files<small class="k">' + esc(feed.dataDir) + '</small><small>Layouts, slots, the logs and 7 days of history.</small></div><button class="btn" id="sData">Open</button></div>') +
+    phoneSec() +
     setSec('Keys',
     '<div class="setrow" style="display:block"><div class="keys2">' +
       [['E', 'edit layout On or Off'], ['1 2 3 4', 'Tiles, Overview, Grid, Task Manager'], ['Enter', 'open or select the cell in focus'], ['Ctrl+S', 'save to the loaded slot'], ['Ctrl+Z, Ctrl+Shift+Z', 'undo, redo'],
        ['Alt + arrows', 'move the selected cell, or swap the selected category with its neighbour'], ['Shift + Alt + arrows', 'the selected category: wider, narrower, its row taller, shorter'],
        ['R  B  S  U', 'the selected category: own row, beside the row above, stack under the left one, unstack'], ['Del', 'remove the selected cell or category'], ['Esc', 'close a popup, then select nothing']].map(k => '<span class="kbd">' + k[0] + '</span><span>' + k[1] + '</span>').join('') + '</div></div>') +
     setSec('About',
-    '<div class="setrow"><div>' + (feed.brand && feed.brand !== 'HW Deck' ? esc(feed.brand) + ', built on HW Deck ' : 'HW Deck ') + esc(feed.version) + '<small>Reads HWiNFO\'s shared memory on this PC.</small></div></div>');
+    '<div class="setrow"><div>' + (feed.brand && feed.brand !== 'HW Deck' ? esc(feed.brand) + ', built on HW Deck ' : 'HW Deck ') + esc(feed.version) + '<small>Gets its numbers from HWiNFO on this PC.</small></div></div>');
+  if (PHONE) phoneTrim();
 }
 $('setBtn').onclick = () => { czOn = false; czHead(); lkPick = null; keepPend.gameDays = keepPend.warnDays = false; feed.setSig = null; renderSettings(); setmodal.classList.add('open'); send({ t: 'getSettings' });
   // (an update waiting: its row in sight, what the dot on the gear was about; else from the top)
@@ -183,7 +187,7 @@ $('setbody').addEventListener('click', e => {
   if (e.target.closest('#sAuto')) { feed.autostart = !feed.autostart; send({ t: 'autostart', on: feed.autostart }); renderSettings(); }
   const mb = e.target.closest('#sMotion button');
   if (mb && mb.dataset.m !== S.motion) { S.motion = mb.dataset.m; applyMotion(); calmSettle(); saveState(); renderSettings(); }   // (settled in place, no rebuild; the one already on too: picked by hand, it stops following Windows)
-  if (e.target.closest('#sRestart')) restartHwinfo();
+  if (e.target.closest('#sRestart')) hwPress();
   // (it shows what was asked while Windows asks for permission; the host's answer to it (keepDone) says how it really is)
   if (e.target.closest('#sKeep') && !feed.fake && !feed.keepBusy && !feed.keepWait) { feed.keep = !feed.keep; feed.keepWait = true; send({ t: 'keepSharing', on: feed.keep }); renderSettings(); }
   if (e.target.closest('#sFps') && !feed.fake && !feed.fpsBusy && !feed.fpsWait) { feed.fps = !feed.fps; feed.fpsWait = true; send({ t: 'gameFps', on: feed.fps }); renderSettings(); }
@@ -217,7 +221,7 @@ $('setbody').addEventListener('click', e => {
   if (lw === 'line') { lookEdit(L => { L.line = !L.line; }); return; }
   if (lw === 'chip') { lkPickSet(lkPick === lq.dataset.k ? null : lq.dataset.k); return; }
   if (lw === 'c') { pickColour(lq.dataset.k, lq.dataset.c, lq.dataset.rec === '1'); return; }
-  if (lw === 'svadd' || lw === 'svdel') { if (lw === 'svadd') savedColAdd(lq.dataset.c); else savedColDel(lq.dataset.c); renderSettings(); return; }   // (saved colours: the + keeps the editor's colour, the x takes one out)
+  if (lw === 'svadd' || lw === 'svdel') { if (lw === 'svdel' && PHONE) { const c = lq.dataset.c; askConfirm('Remove this saved colour?', 'What wears it keeps it.', 'Remove', () => { savedColDel(c); renderSettings(); }); return; } if (lw === 'svadd') savedColAdd(lq.dataset.c); else savedColDel(lq.dataset.c); renderSettings(); return; }   // (saved colours: the + keeps the editor's colour, the x takes one out)
   if (lw === 'pal') { pickPalette(lq.dataset.k); return; }
   if (lkPick && !e.target.closest('.lk-pop') && !e.target.closest('.dsel')) lkPickSet(null);   // (a click anywhere else closes the open chip; a dropdown's opens its menu)
 });
@@ -301,20 +305,33 @@ $('setbody').addEventListener('input', e => {
   if (e.target.id !== 'sTitle') return;
   S.title = e.target.value.trim() ? e.target.value.slice(0, 60) : undefined; renderTitle(); saveState();
 });
-$('bannerBtn').onclick = () => restartHwinfo();
+$('bannerBtn').onclick = () => hwPress();
 // Restart HWiNFO (the button by the views, the banner, the setup screen, Settings): the host restarts it as admin after
 // checking it is signed by its maker; the button turns until the host says how it went (the result is a toast)
-let restartT = 0;
+let restartT = 0, restartOk = false;   // (restartOk: HWiNFO is back, its first numbers are on their way: the button waits for them)
+// the banner's, Settings' and the setup screen's button: with no HWiNFO on this PC, its download page (the host knows the address)
+function hwPress() {
+  if (feed.fake || PHONE || hwIs() !== 0) { restartHwinfo(); return; }
+  send({ t: 'getHwinfo' }); toast('HWiNFO\'s download page opens in your browser. Install it, then come back here', false, 8000);
+}
 function restartHwinfo() {
   const b = $('rstBtn');
   if (feed.fake || b.classList.contains('spin')) { toast(feed.fake ? 'Demo data: there is no HWiNFO to restart' : 'HWiNFO is restarting already'); return; }
-  send({ t: 'restartHwinfo' });
-  b.classList.add('spin'); b.disabled = true; b.title = 'Restarting HWiNFO...';
+  send({ t: 'restartHwinfo' }); hwGoing();
+}
+// (also when the host started it by itself)
+function hwGoing() {
+  restartOk = false; const b = $('rstBtn'); b.classList.add('spin'); b.disabled = true; b.title = 'Restarting HWiNFO...'; hwBtns();
   clearTimeout(restartT); restartT = setTimeout(restartDone, 95000);   // the host gives up after 90 s
 }
-function restartDone() {
+function restartDone(m) {
+  if (m && m.code === 0 && !hwBusy()) return;   // (a phone back from its break: nothing was going on, what the last one said stays)
   clearTimeout(restartT);
-  const b = $('rstBtn'); b.classList.remove('spin'); b.disabled = feed.fake; b.title = 'Restart HWiNFO to turn its shared memory back on';
+  if (m && m.code === 0 && !restartOk && !READ.length && hwBusy()) { restartOk = true; restartT = setTimeout(restartDone, 8000); return; }
+  restartOk = false;
+  SU.said = !m ? '' : m.code === -2 ? 'Windows asked, and the answer was no, so nothing changed. Press again whenever you like.' : typeof m.text === 'string' ? m.text.replace(/[^.?!]$/, '$&.') : '';   // (the setup screen keeps it, the toast goes)
+  SU.open = !!m && (m.code === 2 || m.code === 5);   // (its words say HWiNFO is open)
+  const b = $('rstBtn'); b.classList.remove('spin'); b.disabled = feed.fake; b.title = 'Restart HWiNFO to get the numbers back'; hwBtns();
 }
 $('rstBtn').onclick = restartHwinfo;
 

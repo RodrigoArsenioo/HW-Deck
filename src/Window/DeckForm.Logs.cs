@@ -16,14 +16,14 @@ partial class DeckForm
     int NextLog(string type) { int n; logSeq.TryGetValue(type, out n); logSeq[type] = ++n; return n; }
     void SendLog(string file, string type)
     {
-        int seq = NextLog(type);
+        var to = cur; string lk = to == null ? type : type + " " + to.C; int seq = NextLog(lk);   // (a phone's own ask: its own count, its own answer)
         System.Threading.ThreadPool.QueueUserWorkItem(delegate
         {
             string text; try { text = Tail(file); } catch { text = ""; }
-            Try(() => BeginInvoke((Action)(() => { if (logSeq[type] != seq) return; var r = Msg(type); r["log"] = text; Post(r); })));
+            Try(() => BeginInvoke((Action)(() => { if (logSeq[lk] != seq) return; var r = Msg(type); r["log"] = text; As(to, () => Post(r)); })));
         });
     }
-    void SendCleared(string type) { NextLog(type); var r = Msg(type); r["log"] = ""; Post(r); }
+    void SendCleared(string type) { NextLog(cur == null ? type : type + " " + cur.C); var r = Msg(type); r["log"] = ""; Post(r); }
     // the last game session for the page's Game cells while no game runs ("lastGame"): read again off the UI thread
     // when games.log changes (its length or time, looked at every second) and for a page that just loaded; a read that
     // failed (the file held) is tried again the next second
@@ -38,7 +38,7 @@ partial class DeckForm
         {
             Dictionary<string, object> d = null; bool ok = true;
             try { d = len < 0 ? null : Games.LastOf(Tail("games.log"), Source.Unix()); } catch { ok = false; }
-            if (!ok || !Try(() => BeginInvoke((Action)(() => { lgLen = len; lgAt = at; lgBusy = 0; var r = Msg("lastGame"); r["s"] = d; Post(r); })))) lgBusy = 0;
+            if (!ok || !Try(() => BeginInvoke((Action)(() => { lgLen = len; lgAt = at; lgBusy = 0; var r = Msg("lastGame"); r["s"] = d; lastGameMsg = r; Post(r); if (phones != null) PhonesGames(); })))) lgBusy = 0;
         });
     }
     // HWiNFO's readings it has only ever seen at 0 since it started (an empty fan header, a voltage input with nothing

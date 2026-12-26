@@ -94,7 +94,7 @@ partial class DeckForm : Form
     string stateBad;                        // a state.json that couldn't be read, kept under this name
     HashSet<string> pmKeys = new HashSet<string>(); int pmVersion = -1;
     int sentVersion = -1;
-    long lastSecond, lastSave = Source.Unix(), lastFull = Source.Unix(), lastHwPath;
+    long lastSecond, lastSave = Source.Unix(), lastFull = Source.Unix(), lastHwPath, wokeAt;
     HashSet<string> subCells = new HashSet<string>(), subRows = new HashSet<string>();
     Dictionary<string, Games.Lines> gated = new Dictionary<string, Games.Lines>();
     Dictionary<string, int> index = new Dictionary<string, int>();
@@ -223,7 +223,7 @@ partial class DeckForm : Form
         tray = new NotifyIcon { Icon = trayIcon ?? Icon ?? SystemIcons.Application, Text = Brand.Name, Visible = true };
         var menu = new ContextMenu();
         menu.MenuItems.Add("Open " + Brand.Name, delegate { ShowWin(); });
-        menu.MenuItems.Add(new MenuItem("Restart HWiNFO", delegate { RestartHwinfo(); }) { Enabled = !fake });
+        menu.MenuItems.Add(new MenuItem("Restart HWiNFO", delegate { RestartHwinfo('t'); }) { Enabled = !fake });
         autoItem = new MenuItem("Start with Windows", delegate { SetAutostart(!Autostart()); if (pageReady) SendSettings(); });   // (an open Settings shows it too)
         menu.MenuItems.Add(autoItem);
         menu.Popup += delegate { autoItem.Checked = Autostart(); };
@@ -255,6 +255,7 @@ partial class DeckForm : Form
         if (Environment.GetEnvironmentVariable("HWDECK_TRACE") == "1") UiTrace.Start(this, Path.Combine(dataDir, "trace.log"));
         ExtStart();
         ExtStartLate();
+        Try(StartPhones);
         Log("start " + AppInfo.Run + " (pid " + Process.GetCurrentProcess().Id + (fake ? ", fake " + fakeN : "") + ", data " + dataDir + ")");
     }
 
@@ -270,6 +271,7 @@ partial class DeckForm : Form
         closeStep = "game fps"; Try(() => { if (src.Frames != null) src.Frames.Stop(); });
         closeStep = "the exit mark"; EndMark();
         closeStep = "the tasks"; Try(TasksStop);
+        closeStep = "the phones"; if (phones != null) Try(phones.Stop);
         closeStep = "the extras"; try { ExtStop(); } catch { }
         ExtStopLate();
         closeStep = "the window and its page closing";

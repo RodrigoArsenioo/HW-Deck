@@ -203,7 +203,7 @@ static class Elevated
     {
         var me = System.Security.Principal.WindowsIdentity.GetCurrent().User;
         if (sid == null || me == null || me.Value != sid) return 8;
-        if (onoff == "on") { string dir = InstalledFolder(); return dir == null ? 10 : MakeTask(me, dir); }
+        if (onoff == "on") { string dir = InstalledFolder(); return dir == null ? 10 : MakeTask(me, dir, true); }
         return DeleteTask(me);
     }
     // Accurate game fps through a Windows prompt: that account into the group (an admin may let another one in): 0, 3 in
@@ -299,20 +299,24 @@ static class Elevated
         catch { return false; }
     }
     // made (or made again: a newer TaskXml, this copy's folder): 0; 9 another account's is there (one task for the whole
-    // PC, left alone while that account exists). One already there is deleted first, so nothing of it stays (its owner,
+    // PC, left alone while that account exists; the switch in Settings takes it over, take: 14); 12 no Task Scheduler,
+    // 13 Windows refused it. One already there is deleted first, so nothing of it stays (its owner,
     // its rights). Owned by the admins; the account may start it and read it, not change it
-    static int MakeTask(System.Security.Principal.SecurityIdentifier who, string dir)
+    static int MakeTask(System.Security.Principal.SecurityIdentifier who, string dir, bool take = false)
     {
-        object s = Tasks();
+        object s;
+        try { s = Tasks(); } catch (Exception ex) { T("no Task Scheduler: " + ex); return 12; }
         try
         {
             object f = Com(s, "GetFolder", Call, "\\");
             string o = Owner(f);
-            if (!string.IsNullOrEmpty(o) && o != who.Value && Alive(o)) return 9;
+            bool other = !string.IsNullOrEmpty(o) && o != who.Value && Alive(o);
+            if (other && !take) return 9;
             if (o != null) Com(f, "DeleteTask", Call, TaskName, 0);
-            Com(f, "RegisterTask", Call, TaskName, TaskXml(who.Value, dir), 6 /*create or update*/, null, null, 3 /*interactive token*/, "O:BAG:SYD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;" + who.Value + ")");
+            try { Com(f, "RegisterTask", Call, TaskName, TaskXml(who.Value, dir), 6 /*create or update*/, null, null, 3 /*interactive token*/, "O:BAG:SYD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;" + who.Value + ")"); }
+            catch (Exception ex) { T("the task was refused: " + ex); return 13; }
             Forget();
-            return 0;
+            return other ? 14 : 0;
         }
         finally { Marshal.ReleaseComObject(s); }
     }
@@ -362,6 +366,15 @@ static class Elevated
             catch { return 4.Equals(Com(t, "State", Get)); }   // (4: running)
         }
         catch { return false; }
+        finally { if (s != null) try { Marshal.ReleaseComObject(s); } catch { } }
+    }
+
+    // the task's run under way now (can't tell: yes)
+    public static bool TaskRuns()
+    {
+        object s = null;
+        try { s = Tasks(); return !3.Equals(Com(Com(Com(s, "GetFolder", Call, "\\"), "GetTask", Call, TaskName), "State", Get)); }   // (3: ready, nothing runs)
+        catch { return true; }
         finally { if (s != null) try { Marshal.ReleaseComObject(s); } catch { } }
     }
 
@@ -458,9 +471,31 @@ static class Elevated
         }
         catch { return 0; }
     }
+    // the ask is for a start after a sign in: one that runs by now is left alone
+    static bool StartOnly(long t)
+    {
+        try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key)) return k != null && Stamp(k.GetValue("StartOnly") as string) == t; }
+        catch { return false; }
+    }
     static void Answer(long t, int code)
     {
         try { using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("RestartDone", t.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + code.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        catch { }
+    }
+    // the task has the ask and works on it (its restart takes up to half a minute)
+    static void Take(long t)
+    {
+        try { using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("RestartTaken", t.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        catch { }
+    }
+    public static bool Taken(long t)
+    {
+        try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key)) return k != null && Stamp(k.GetValue("RestartTaken") as string) == t; }
+        catch { return false; }
+    }
+    public static void DropAsk()
+    {
+        try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key, true)) if (k != null) k.DeleteValue("RestartAsked", false); }
         catch { }
     }
     public static bool Answered(long t, out int code)
@@ -497,7 +532,9 @@ static class Elevated
                 if (asked == 0) asked = Asked();
                 for (int i = 0; asked != 0 && i < 5; i++)
                 {
-                    try { code = admin ? Restart(null, true) : 7; } catch { code = 1; }
+                    Take(asked);
+                    try { code = !admin ? 7 : StartOnly(asked) && Hwinfos().Count > 0 ? 0 : Restart(null, true); } catch { code = 1; }
+                    if (admin) Leave(code, true);   // (an old note under the switch goes, or a new one comes)
                     Answer(asked, code);
                     asked = Asked();
                 }
@@ -511,6 +548,17 @@ static class Elevated
     // and 2 minutes without a key or the mouse touched (HWiNFO takes the focus for a moment as it starts); from 11 h 40
     // min on, anyway. A closed HWiNFO stays closed; Keep HWiNFO sharing off: nothing. Over in a moment, so nothing holds
     // this exe for long (an update replaces it)
+    // a HWiNFO without the 12 hours: Pro (its licence file beside it), the 32-bit one, one from before version 7
+    internal static bool NoLimit(string exe)
+    {
+        try
+        {
+            if (Path.GetFileName(exe).StartsWith("HWiNFO32", StringComparison.OrdinalIgnoreCase)) return true;
+            int v = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileMajorPart;
+            return (v > 0 && v < 7) || Directory.GetFiles(Path.GetDirectoryName(exe), "*_KEY.txt").Length > 0;
+        }
+        catch { return false; }
+    }
     static int Look(bool admin)
     {
         if (!admin) return Leave(7);   // (this account isn't an admin anymore: said under the switch)
@@ -528,6 +576,7 @@ static class Elevated
         try { age = (DateTime.UtcNow - p.StartTime.ToUniversalTime()).TotalMinutes; } catch { return 0; }
         if (age < min) return 0;
         string exe = Image(p);
+        if (exe != null && NoLimit(exe)) return 0;
         if (exe == null || !Standard(exe)) return Leave(6);
         if (age < Math.Max(700, min + 50) && !Calm(idle)) return 0;   // (the next look, in 5 minutes)
         return Leave(Restart(exe, true), true);
@@ -550,12 +599,15 @@ static class Elevated
         var li = new uint[] { 8, 0 };
         return !GetLastInputInfo(li) || unchecked((uint)Environment.TickCount - li[1]) >= (uint)idle * 1000;
     }
+    // (the last two: the build for Windows on ARM, its name as its installer and as HWiNFO's help write it)
+    static readonly string[] HwNames = { "HWiNFO64", "HWiNFO32", "HWiNFO_ARM64", "HWiNFOARM64" };
+    public static bool HwinfoExe(string path) { return HwNames.Any(n => string.Equals(Path.GetFileName(path ?? ""), n + ".exe", StringComparison.OrdinalIgnoreCase)); }
     // the HWiNFOs running in this Windows session, the oldest first
     static List<Process> Hwinfos()
     {
         int ses = Process.GetCurrentProcess().SessionId;
         var l = new List<Process>();
-        foreach (var n in new[] { "HWiNFO64", "HWiNFO32" })
+        foreach (var n in HwNames)
             foreach (var p in Process.GetProcessesByName(n))
                 try { if (p.SessionId == ses) { var t = p.StartTime; l.Add(p); } } catch { }
         return l.OrderBy(x => x.StartTime).ToList();
@@ -575,6 +627,7 @@ static class Elevated
         if (a.Length > 0) yield return Path.Combine(a, @"HWiNFO64\HWiNFO64.EXE");
         if (b.Length > 0) yield return Path.Combine(b, @"HWiNFO32\HWiNFO32.EXE");
         if (a.Length > 0) yield return Path.Combine(a, @"HWiNFO32\HWiNFO32.EXE");
+        if (a.Length > 0) yield return Path.Combine(a, @"HWiNFO_ARM64\HWiNFO_ARM64.EXE");
     }
     public static bool Standard(string exe)
     {
@@ -584,7 +637,7 @@ static class Elevated
     public static string FindHwinfo() { return StandardPaths().FirstOrDefault(File.Exists); }
 
     // ---- a restart: kills HWiNFO, switches its shared memory back on in its INI (the free version writes SensorsSM=0
-    // after 12 h) and starts it again. 0 done, 1 it wouldn't start, 2 the INI couldn't be written, 3 no HWiNFO, 4 not
+    // after 12 h) and starts it again. 0 done, 5 it runs but shared nothing in 25 s, 1 it wouldn't start, 2 the INI couldn't be written, 3 no HWiNFO, 4 not
     // signed by its maker (REALiX), 6 (silent: the task's, with no prompt) that HWiNFO isn't where its installer puts it
     // (see StandardPaths). The exe is held from its check until it has started: nothing can swap it in between. Every
     // restart comes back in the tray and never bothers anyone: the INI also gets its welcome screen off, Sensors-only,
@@ -607,7 +660,7 @@ static class Elevated
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
     static int Restart(string exe, bool silent)
     {
-        if (exe != null && (!Regex.IsMatch(Path.GetFileName(exe), @"^HWiNFO(64|32)\.exe$", RegexOptions.IgnoreCase) || !File.Exists(exe))) exe = null;
+        if (exe != null && (!HwinfoExe(exe) || !File.Exists(exe))) exe = null;
         if (exe == null && silent) { var hw = Hwinfos(); if (hw.Count > 0) exe = Image(hw[0]); }   // (the one running)
         if (exe == null) exe = FindHwinfo();
         if (exe == null) return 3;
@@ -620,7 +673,7 @@ static class Elevated
     {
         if (!ByRealix(exe)) return 4;
         int ses = Process.GetCurrentProcess().SessionId;
-        foreach (var n in new[] { "HWiNFO64", "HWiNFO32" })
+        foreach (var n in HwNames)
             foreach (var p in Process.GetProcessesByName(n))
                 try { if (p.SessionId == ses) p.Kill(); } catch { }
         System.Threading.Thread.Sleep(3000);
@@ -629,7 +682,7 @@ static class Elevated
         if (!ByRealix(exe)) return 4;   // (again: the file could have changed meanwhile)
         IntPtr front = GetForegroundWindow();
         long st0 = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        int np;
+        int np; bool shares = false;
         try { np = Launch(exe); } catch (Exception ex) { T("restart: HWiNFO wouldn't start: " + ex.Message); return 1; }
         try
         {
@@ -643,7 +696,7 @@ static class Elevated
                     {
                         using (var mm = MemoryMappedFile.OpenExisting(@"Global\HWiNFO_SENS_SM2", MemoryMappedFileRights.Read))
                         using (var va = mm.CreateViewAccessor(0, 20, MemoryMappedFileAccess.Read))
-                            if (va.ReadUInt32(0) == 0x53695748 && va.ReadInt64(12) >= st0) up = DateTime.UtcNow;
+                            if (va.ReadUInt32(0) == 0x53695748 && va.ReadInt64(12) >= st0) { up = DateTime.UtcNow; shares = true; }
                     }
                     catch { }
                 IntPtr h = IntPtr.Zero;
@@ -669,7 +722,7 @@ static class Elevated
         }
         catch { }
         if (Hwinfos().Count == 0) return 1;   // (it started and left again)
-        return code;
+        return code == 0 && !shares ? 5 : code;
     }
     // HWiNFO's manifest asks for uiAccess, and CreateProcess refuses such a program (error 740) from an admin process
     // too: only Windows' own launcher starts it, which the shell reaches. So through the shell, but with the machine's
@@ -737,7 +790,7 @@ static class Elevated
             var g = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");   // WINTRUST_ACTION_GENERIC_VERIFY_V2
             if (WinVerifyTrust(new IntPtr(-1), ref g, d) != 0) return false;
             var c = new System.Security.Cryptography.X509Certificates.X509Certificate2(System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(file));
-            if (!Regex.IsMatch(c.Subject, "^CN=\"?REALiX, s\\.r\\.o\\.\"?,")) return false;
+            if (!Regex.IsMatch(c.Subject, "^CN=\"?(REALiX, s\\.r\\.o\\.|Martin Malik - REALiX)\"?(,|$)")) return false;   // (the second: up to version 8.0)
             // (and its chain ends in a root the whole PC trusts: one put in this account's own store, which its programs
             // can do, doesn't count. An expired certificate is fine: the signature has its time stamp)
             var ch = new System.Security.Cryptography.X509Certificates.X509Chain(true);
