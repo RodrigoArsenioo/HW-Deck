@@ -1,8 +1,8 @@
 // ---------- the catalog: every reading HWiNFO shares ----------
 const TYPES = ['none', 'temp', 'volt', 'fan', 'current', 'power', 'clock', 'usage', 'other'];
 const TYPE_NAME = { own: 'HW Deck', fps: 'FPS', temp: 'Temp', volt: 'Volt & amps', fan: 'Fan', power: 'Power', current: 'Current', clock: 'Clock', usage: 'Usage', other: 'Other' };
-const chipT = r => r.unit === 'FPS' || /^hwdeck\.0\/fps/.test(r.key) ? 'fps' : r.t === 'current' ? 'volt' : r.t;   // (Storage's chip for a reading: frame rates their own, amps with volts)
-const ownR = r => /^(hwdeck|x)\./.test(r.key);   // (made by the app, not HWiNFO: Storage's "HW Deck" chip)
+const chipT = r => r.unit === 'FPS' || /^hwdeck\.0\/fps/.test(r.key) ? 'fps' : r.t === 'current' ? 'volt' : r.t;   // (Storage's kind for a reading: frame rates their own, amps with volts)
+const ownR = r => /^(hwdeck|x)\./.test(r.key);   // (made by the app, not HWiNFO: Storage's "HW Deck" kind)
 let SENS = [], READ = [], BYKEY = new Map(), BYMATCH = new Map();
 const feed = { bnIn: [null, null, 0], status: 'missing', age: 0, fake: false, dataDir: '', version: '', pc: '', got: false, game: null, front: false, gameSince: 0, hwinfo: null, autostart: false, keep: false, keepBusy: false, keepWait: false, fps: false, fpsState: 'off', fpsBusy: false, fpsWait: false, updates: true, latest: null, pm: false, nonClient: true };
 
@@ -18,7 +18,7 @@ const isPM = r => !!r && !!SENS[r.s] && /^PresentMon/.test(SENS[r.s].name);   //
 const seenKeys = new Set();   // every key a catalog had this session: one that drops out for a while is not re-linked
 function setCatalog(m) {
   const old = BYKEY;
-  SENS = m.sensors.map(([key, name]) => ({ key, name, short: shortName(name) }));
+  SENS = m.sensors.map(([key, name, orig]) => ({ key, name, orig, short: shortName(name) }));
   // sensors that share a short name get what tells them apart
   const byShort = {};
   for (const sn of SENS) (byShort[sn.short] = byShort[sn.short] || []).push(sn);
@@ -37,9 +37,9 @@ function setCatalog(m) {
     }
   }
   let unknown = -1;
-  READ = m.readings.map(([s, t, key, label, unit, kind], idx) => {
+  READ = m.readings.map(([s, t, key, label, unit, kind, orig], idx) => {
     if (!SENS[s]) { if (unknown < 0) { unknown = SENS.length; SENS.push({ key: 'unknown.0', name: 'Unknown sensor', short: 'Unknown' }); } s = unknown; }
-    const r = { idx, key, s, t: TYPES[t] || 'other', label, unit, kind: kind || (key === NETU ? 'netup' : null), v: null, mn: null, mx: null, av: null };
+    const r = { idx, key, s, t: TYPES[t] || 'other', label, orig, unit, kind: kind || (key === NETU ? 'netup' : null), v: null, mn: null, mx: null, av: null };
     const o = old.get(key); if (o) { r.v = o.v; r.mn = o.mn; r.mx = o.mx; r.av = o.av; }
     r.hay = ((SENS[s] ? SENS[s].name : '') + ' ' + label + ' ' + (inGB(r) ? 'GB' : unit) + ' ' + r.t).toLowerCase();   // (the unit it shows)
     return r;
@@ -160,7 +160,7 @@ function drawLevels(cv, lv, rev, col) {
   if (!w || !h) return;
   const padL = BN_PADL * dpr, padR = 4 * dpr, padT = 9 * dpr, padB = 7 * dpr, n = Math.max(1, lv.length);
   const xL = i => padL + i / n * (w - padL - padR), Y = v => padT + (3 - v) / 2 * (h - padT - padB);   // (a column's left edge; its right is the next one's)
-  ctx.font = (11 * dpr) + 'px Segoe UI'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.font = (11 * dpr) + CVF; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let v = 1; v <= 3; v++) {
     const y = Math.round(Y(v)) + 0.5;
     ctx.strokeStyle = gv('#1e1e1e'); ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();

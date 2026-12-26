@@ -7,27 +7,57 @@ const agoTxt = s => {
 // (on and working says nothing more: the row stays two lines; only what needs you shows)
 const fpsNote = () => !feed.fps || feed.fpsWait || feed.fpsState === 'on' ? '' : '<small class="' + (feed.fpsState === 'on' ? '' : 'y') + '">' + ({ on: 'On: ' + esc(feed.brand || 'HW Deck') + ' counts the game\'s own frames.', signin: 'Almost: sign out of Windows and back in to finish.',
   denied: 'Windows doesn\'t let this account count frames: turn this off and on to ask again.', failed: 'Couldn\'t start counting frames.' }[feed.fpsState] || '') + '</small>';
-const keepTip = () => feed.keep ? '' : ' Keep HWiNFO sharing in Settings restarts it before that happens.';
+// HWiNFO as the host finds it while nothing comes (feed.hw: 0 not on this PC, 1 closed, 2 open), and what the button
+// for it says then (the banner's, Settings', the setup screen's); while it works, all of them say so
+const hwIs = () => feed.status === 'ok' || (feed.hw !== 0 && feed.hw !== 1) ? 2 : feed.hw;
+const hwBusy = () => $('rstBtn').classList.contains('spin');
+const hwDo = setup => hwBusy() ? 'Starting HWiNFO...' : hwIs() === 0 ? 'Get HWiNFO' : setup ? 'Set it up for me' : hwIs() === 1 ? 'Start HWiNFO' : 'Restart HWiNFO';
+function hwBtns() {
+  for (const id of ['bannerBtn', 'sRestart']) { const b = $(id); if (!b) continue; setText(b, hwDo()); b.disabled = hwBusy() || !!feed.fake; b.hidden = PHONE && hwIs() === 0; }   // (a phone opens no page on the PC)
+  setupLive();
+}
+const keepTip = () => feed.keep && feed.keepNote ? ' Keep HWiNFO sharing couldn\'t do it: Settings says why.' : feed.keep || feed.keepCant ? '' : ' Keep HWiNFO sharing in Settings restarts it before that happens.';
+// (the banner comes or goes: the view glides to its new place from y0, where its top was)
+let banGl = null;
+function banGlide(y0) {
+  const v = $('view'), sc = $('sections'); sc.style.overflowY = ''; const d = v ? y0 - v.getBoundingClientRect().top : 0; if (Math.abs(d) <= 1) return;
+  const cut = d > 0 && !PHONE && sc.scrollHeight <= sc.clientHeight; if (cut) sc.style.overflowY = 'hidden';   // (lower than its place for a moment: no scrollbar for that)
+  const at = parseFloat(v.style.translate.split(' ')[1]) || 0;   // (the guide may hold the view a bit higher, guideShift)
+  const a = banGl = v.animate([{ translate: '0 ' + (at + d) + 'px' }, { translate: '0 ' + at + 'px' }], { duration: 300, easing: EASE });
+  a.onfinish = a.oncancel = () => { if (banGl !== a) return; banGl = null; sc.style.overflowY = ''; };
+}
 function showFeed() {
   const dot = $('dot'), ban = $('banner'), was = ban.hidden;
   app.classList.toggle('noreadings', !READ.length && !feed.fake);
   if (feed.fake) { dot.className = 'dot fake'; dot.title = 'Demo data: ' + hwCount().toLocaleString('en-US') + ' made-up readings'; ban.hidden = true; }
-  else if (feed.status === 'ok') { dot.className = 'dot ok'; dot.title = 'HWiNFO: ' + hwCount().toLocaleString('en-US') + ' readings, polled ' + (feed.age < 2 ? 'just now' : feed.age + ' s ago'); ban.hidden = true; }
+  else if (feed.status === 'ok') { dot.className = 'dot ok'; dot.title = 'HWiNFO: ' + hwCount().toLocaleString('en-US') + ' readings, last one ' + (feed.age < 2 ? 'just now' : feed.age + ' s ago'); ban.hidden = true; }
   else {
     dot.className = 'dot bad';
-    dot.title = feed.status === 'stale' ? 'HWiNFO stopped updating' : 'HWiNFO not found';
-    ban.hidden = !feed.got || (!READ.length && !S.L.cats.length);   // the setup screen says it all when there is nothing yet
-    setText($('bannerTxt'), feed.status === 'stale' ? 'HWiNFO stopped updating its shared memory ' + agoTxt(feed.age) + '.' + (feed.age >= 60 ? ' The free version does this after 12 hours: Restart HWiNFO turns it back on.' + keepTip() : '')
-      : READ.length ? 'HWiNFO stopped sharing. Restart HWiNFO turns sharing back on, and the values come back by themselves.' + keepTip()
-      : 'HWiNFO isn\'t sharing its readings. Restart HWiNFO turns sharing back on. Never set it up? In HWiNFO: Config, Main Settings, tick Shared Memory Support.');
+    const hw = hwIs(), old = feed.status === 'stale';
+    dot.title = hw === 0 ? 'HWiNFO isn\'t on this PC' : hw === 1 ? 'HWiNFO is closed' : old ? 'HWiNFO stopped sending numbers' : 'HWiNFO is open, but isn\'t sharing';
+    ban.hidden = !feed.got || (!READ.length && !S.L.cats.length) || (old && feed.woke);   // (woken a moment ago: its next numbers are on their way. And the setup screen says it all when there is nothing yet)
+    setText($('bannerTxt'), hw === 0 ? 'HWiNFO isn\'t on this PC, and the numbers come from it.'
+      : hwBusy() && hw === 1 ? 'HWiNFO is starting. The numbers come back in a moment.'
+      : hw === 1 ? 'HWiNFO is closed, so there are no new numbers.'
+      : old ? 'The last numbers from HWiNFO came ' + agoTxt(feed.age) + '.' + (feed.age >= 60 ? ' The free version stops after 12 hours: Restart HWiNFO brings them back.' + keepTip() : '')
+      : READ.length ? 'HWiNFO stopped sharing. Restart HWiNFO turns sharing back on, and the numbers come back by themselves.' + keepTip()
+      : 'HWiNFO is open, but it isn\'t sharing its readings. Restart HWiNFO turns sharing on.');
   }
+  hwBtns();
   // (shown, and taller or shorter than when the view was fitted (its text grew a line, a stall past a minute): fitted
   // again, or the view scrolls until the next resize)
-  if (!ban.hidden && ban.hidden === was && ban._fitH && ban.offsetHeight !== ban._fitH) { clearTimeout(fitTimer); fitTimer = setTimeout(refit, 30); }
+  if (!ban.hidden && ban.hidden === was && ban._fitH && ban.offsetHeight !== ban._fitH) { clearTimeout(fitTimer); fitTimer = setTimeout(() => { if (banGl) banGl.cancel(); refit(); }, 30); }   // (its glide ended first: the fit reads the scroll area's height, which counts it)
   ban._fitH = ban.hidden ? 0 : ban.offsetHeight;
   if (ban.hidden !== was) {   // the banner takes room: fit again at once, eased in (not pushing the view down with the fit a frame later)
     clearTimeout(fitTimer);
-    if (S.L.cats.length && $('view')) refit(); else fitTimer = setTimeout(refit, 30);
+    const sees = motionMode() !== 'off' && !document.hidden && !app.classList.contains('boot'), now = S.L.cats.length && $('view'), glide = sees && now && !(drag && drag.started) && !rs; let y0 = 0;
+    if (sees) {   // (how it was, for a moment: where the view stood, and a copy of a banner that goes fades there)
+      ban.hidden = was; if (glide) { y0 = now.getBoundingClientRect().top; if (banGl) banGl.cancel(); }
+      if (!was) { const g = tkLeave(ban); if (g) for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); }
+      ban.hidden = !was;
+    }
+    if (now) refit(); else fitTimer = setTimeout(refit, 30);
+    if (glide) banGlide(y0);
     if (motionMode() !== 'off' && !ban.hidden) ban.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
   }
 }
@@ -83,12 +113,14 @@ function onHost(m) {
     placeTabInd(true); app.classList.remove('pre');
     lastSub = ''; subscribe(); enterNext = true; if (!app.classList.contains('boot')) renderView(false); renderStorage(); renderInsp(); syncUndo(); syncSaves();   // (at a start, bootCheck builds the view once)
     starterCheck(); guideSoon();   // (a guide a quit cut short)
+    if (!PHONE) send({ t: 'phones' });   // (Settings' Phones)
   } else if (m.t === 'updDone') {   // (Settings' check now: how it went)
     feed.updBusy = false; clearTimeout(feed.updT);
     toast(m.ok ? (m.latest && verNewer(m.latest, feed.version) ? 'HW Deck ' + m.latest + ' is out' : 'HW Deck is up to date') : m.why === 'test' ? 'Test copy: no update check' : m.why === 'off' ? 'Update checks are Off' : m.why === 'answer' ? 'GitHub gave no version: try again in a while' : 'Couldn\'t reach GitHub', false);
     if (setmodal.classList.contains('open')) renderSettings();
   } else if (m.t === 'settings') {
-    feed.autostart = !!m.autostart; feed.hwinfo = m.hwinfo || null; feed.keepBusy = !!m.keepBusy; if (m.keepDone) feed.keepWait = false; if (!feed.keepBusy && !feed.keepWait) feed.keep = !!m.keep; feed.keepNote = typeof m.keepNote === 'string' ? m.keepNote : '';
+    feed.autostart = !!m.autostart; feed.hwinfo = m.hwinfo || null; feed.keepBusy = !!m.keepBusy; if (m.keepDone) feed.keepWait = false; if (!feed.keepBusy && !feed.keepWait) feed.keep = !!m.keep; const kp0 = feed.keepSig; feed.keepNote = typeof m.keepNote === 'string' ? m.keepNote : ''; feed.keepCant = !!m.keepCant; feed.keepSig = [feed.keep, feed.keepNote, feed.keepCant].join('|'); if (kp0 !== feed.keepSig && document.querySelector('#view.setup')) renderView(false);   // (the setup screen speaks of the switch)
+   
     feed.fpsBusy = !!m.fpsBusy; if (m.fpsDone) feed.fpsWait = false; if (!feed.fpsBusy && !feed.fpsWait) feed.fps = !!m.fps; feed.fpsState = typeof m.fpsState === 'string' ? m.fpsState : 'off'; feed.updates = m.updates !== false; feed.latest = m.latest || null; feed.canUpdate = !!m.canUpdate; syncUpd();
     feed.estNote = Math.max(0, +m.estNote || 0); feed.notesSeen = typeof m.notesSeen === 'string' ? m.notesSeen : null; estCheck();
     const wd0 = feed.warnDays;
@@ -113,6 +145,7 @@ function onHost(m) {
     if (GZ.on && !(document.activeElement && document.activeElement.matches('#gcz .gz-name'))) renderGz();
     if (dselOpen && dselOpen.sp) spLists(dselOpen, false);   // (an open picker: its readings again; a name being typed stays: only the readings list is new)
     showFeed();
+    feed.catAt = performance.now(); if (READ.length && !feed.catFirst) feed.catFirst = feed.catAt;
     starterCheck();   // (a new user's readings came: Starter now)
     boot.cat = true; bootCheck();
   } else if (m.t === 'lastval') {
@@ -130,7 +163,7 @@ function onHost(m) {
     if (TK.on) tkPerfSoon(); updateView(true, true, true);   // (the second is judged at its tick, as the host does)
     catchUp = false;
   } else if (m.t === 'tick') {
-    const was = feed.status, first = !feed.got;
+    const was = feed.status, first = !feed.got, hw0 = feed.hw; feed.hw = Number.isFinite(m.hw) ? m.hw : 2; feed.woke = !!m.woke;
     sightPre = readSight();   // (before this second writes anything: its layout read once)
     const vlPre = S.edit && drawerOpen('L') ? { top: $('vlist').scrollTop, h: $('vlist').clientHeight } : null;   // (Storage's too)
     const calmWas = motionMode();
@@ -164,8 +197,11 @@ function onHost(m) {
     for (let j = 0; j < m.i.length; j++) { const r = READ[m.i[j]]; if (!r) continue; r.v = m.v[j]; r.at = m.ts; if (m.mn[j] != null) { r.mn = m.mn[j]; r.mx = m.mx[j]; r.av = m.av[j]; } }
     const live = m.status === 'ok';
     for (const k of cellKeys()) { const r = BYKEY.get(k); ringPut(k, m.ts, live && r ? r.v : null); }
+    if (restartOk && m.status === 'ok') restartDone();
+    if (m.hwGo && !hwBusy()) hwGoing();   // (the host started it by itself after a sign in, or another page asked)
     showFeed(); showGame();
-    if ((first || was !== m.status) && (!READ.length || !S.L.cats.length)) renderView(false);
+    if ((hw0 === 0) !== (feed.hw === 0) && setmodal.classList.contains('open') && !czOn) renderSettings();   // (HWiNFO came onto this PC, or went: its line there says so)
+    if ((first || was !== m.status || (m.status !== 'ok' && hw0 !== feed.hw)) && (!READ.length || !S.L.cats.length) && !(suOn() && suWant())) renderView(false);   // (the setup screen changes in place)
     if (!drag || !drag.started) { updateView(false, sameSec, true); tickInsp(); if (!dragPt && drawerOpen('L')) drawRows(vlPre); }
     if (!sameSec) judgeRest(!drag || !drag.started);   // (the cells not drawn, or all of them under a drag: judged each second as the host does)
     if (dselOpen && dselOpen.sp) spVals();
@@ -189,7 +225,7 @@ function onHost(m) {
     if (m.moved === 0 && pkStep && undoStack[undoStack.length - 1] === pkStep) { undoStack.pop(); syncUndo(); }
     if (m.moved !== undefined) pkStep = null;
     if (Array.isArray(m.gone) && m.gone.length) pkForget(m.gone);   // (rows deleted permanently)
-    toast(m.text, !!m.undo, m.ms);
+    if (!(m.hw && suOn() && !topModal())) toast(m.text, !!m.undo, m.ms);   // (why HWiNFO didn't come: the setup screen says it by its button, once is enough)
   }   // (undo: a step on the undo stack, a Restore's)
   else if (m.t === 'saveView') saveState();
   else if (m.t === 'gameNow') gxLive(m.s);
@@ -198,7 +234,7 @@ function onHost(m) {
   // the window just came up (from the tray, a cold start, or minimized): what was measured while it was hidden came
   // out short (a Smart Life tile without its bar), so every tile is measured again on screen
   else if (m.t === 'shown') { if (drawnHidden) { drawnHidden = false; requestAnimationFrame(() => remeasureSoon(0, false)); } }
-  else if (m.t === 'restarted') restartDone();
+  else if (m.t === 'restarted') restartDone(m);
   else if (typeof m.t === 'string' && m.t.startsWith('x.')) {
     if (EXT.msg) EXT.msg(m);
     // the first of each of a build's own messages fills its cells' bodies (a bar, a switch): their tiles are measured

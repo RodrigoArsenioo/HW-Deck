@@ -1,5 +1,6 @@
 // ---------- events: the view ----------
 function setEdit(on) {
+  if (PHONE) return;   // (the layout is made on the PC)
   // (a cell, a grip or a Storage row still held, not moved yet: it lets go, and its release does nothing)
   if (drag) { cancelPid = drag.pid; endDrag(true); }
   if (rs) { cancelPid = rs.pid; endHandle(true); }

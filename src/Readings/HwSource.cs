@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -43,8 +44,10 @@ class HwSource : Source
                 shortHeld = false;
                 if (sbuf.Length != sLen) sbuf = new byte[sLen];
                 if (rbuf.Length != rLen) rbuf = new byte[rLen];
-                acc.ReadArray(sOfs, sbuf, 0, (int)sLen);
-                acc.ReadArray(rOfs, rbuf, 0, (int)rLen);
+                // (both inside the mapping, checked above. In one piece: ReadArray goes byte by byte, half a ms a second)
+                long at = acc.SafeMemoryMappedViewHandle.DangerousGetHandle().ToInt64();
+                Marshal.Copy(new IntPtr(at + sOfs), sbuf, 0, (int)sLen);
+                Marshal.Copy(new IntPtr(at + rOfs), rbuf, 0, (int)rLen);
                 // HWiNFO's own polling period (newer versions write it after the header): a long one isn't a stall
                 long period = sOfs >= 48 && rOfs >= 48 ? acc.ReadUInt32(44) : 0;
 
@@ -113,7 +116,8 @@ class HwSource : Source
             // PresentMon is named after the process it follows ("PresentMon [game.exe]") and that changes every few
             // seconds; the catalog keeps the plain name, the process goes to PmProc on every poll
             if (name.StartsWith("PresentMon")) { if (pmSensor < 0) pmSensor = i; name = Regex.Replace(name, @"\s*\[[^\]]*\]\s*$", ""); }
-            sens.Add(new Sensor { Key = BitConverter.ToUInt32(sbuf, o).ToString("x8") + "." + BitConverter.ToUInt32(sbuf, o + 4), Name = name });
+            string own = Regex.Replace(Str(sbuf, o + 8, 128, Ansi), @"^(PresentMon.*?)\s*\[[^\]]*\]\s*$", "$1");
+            sens.Add(new Sensor { Key = BitConverter.ToUInt32(sbuf, o).ToString("x8") + "." + BitConverter.ToUInt32(sbuf, o + 4), Name = name, Orig = own });
         }
         var reads = new List<Reading>(rCount);
         var seen = new HashSet<string>();

@@ -9,11 +9,12 @@ const stIntegrated = n => /^iGPU\b/.test(n) || /Intel.*(UHD|Iris|HD Graphics|Arc
 const stPart = n => ((n.split(': ')[1] || '').replace(/\((R|TM)\)/gi, '').replace(/^(NVIDIA|AMD|ATI|Intel)\s+/i, '').replace(/\s+/g, ' ').trim());
 function starterLayout() {
   if (!READ.some(r => r.key && !r.key.startsWith('hwdeck.'))) return null;
-  const L = emptyLayout(), used = new Set(), sn = r => SENS[r.s] ? SENS[r.s].name : '';
+  const L = emptyLayout(), used = new Set(), sn = r => SENS[r.s] ? SENS[r.s].orig || SENS[r.s].name : '';
+  const is = (re, x) => re.test(x.label) || (!!x.orig && re.test(x.orig));   // (HWiNFO in another language, or a reading you renamed: its own English name fits too)
   // (the game's readings and a GPU's fans sit at 0 until a game runs, a 0 dB fan too: hidden by default as "only ever
   // 0", they still count; only what you hid yourself doesn't)
   const ok = r => !!r && !used.has(r.key) && !hidOf(r), live = r => !!r && !used.has(r.key) && hidOf(r) !== 1;
-  const find = (res, inS, okf) => { for (const re of res) { const r = READ.find(x => re.test(x.label) && (!inS || inS(sn(x))) && (okf || ok)(x)); if (r) return r; } return null; };
+  const find = (res, inS, okf) => { for (const re of res) { const r = READ.find(x => is(re, x) && (!inS || inS(sn(x))) && (okf || ok)(x)); if (r) return r; } return null; };
   const own = k => { const r = BYKEY.get(k); return live(r) ? r : null; };
   const add = (cells, r, name) => { if (!r) return; used.add(r.key); const c = newCell(r.key); if (name) c.name = name; const id = nid('a'); L.cells[id] = c; cells.push(id); };
   const rk = new Map(), cat = (name, cells, r) => { if (!cells.length) return; const o = { id: nid('c'), name, collapsed: false, cells }; rk.set(o, r); L.cats.push(o); };
@@ -25,9 +26,9 @@ function starterLayout() {
     add(c, find([/^GPU Temperature$/], inGpu), 'GPU temperature');
     add(c, find([/^GPU Hot ?Spot Temperature$/i, /^GPU Junction Temperature$/], inGpu), 'GPU hot spot');
     add(c, find([/^GPU Memory Junction Temperature$/], inGpu), 'GPU memory');   // (its temperature, as in a session's details)
-    add(c, find([/^GPU Core Load$/, /^GPU Utilization$/, /^GPU D3D Usage$/], inGpu), 'GPU usage');
-    add(c, find([/^GPU Power$/, /^Total Board Power( \(TBP\))?$/, /^GPU ASIC Power$/], inGpu), 'GPU power');
-    add(c, find([/^GPU Memory Allocated$/, /^GPU D3D Memory Dedicated$/, /^GPU Memory Used$/, /^GPU Memory Usage$/], inGpu), 'VRAM used');
+    add(c, find([/^GPU Core Load$/, /^GPU Utilization$/, /^GPU D3D Usage$/], inGpu, live), 'GPU usage');   // (a sleeping card reads 0 from the start: still a reading)
+    add(c, find([/^GPU Power$/, /^Total Board Power( \(TBP\))?$/, /^GPU ASIC Power$/], inGpu, live), 'GPU power');
+    add(c, find([/^GPU Memory Allocated$/, /^GPU D3D Memory Dedicated$/, /^GPU Memory Used$/, /^GPU Memory Usage$/], inGpu, live), 'VRAM used');
   }
   add(c, own(CONN), '12V-2x6');   // (the connector's pins, when HWiNFO reports them; a name that fits a tile. Its pins' warnings read "12V-2x6 pins")
   cat(gn ? stPart(gn) || 'GPU' : 'GPU', c, 1);
@@ -43,7 +44,7 @@ function starterLayout() {
   c = [];
   add(c, find([/^Physical Memory Used$/]), 'RAM used');
   add(c, find([/^Physical Memory Load$/]), 'RAM usage');
-  const firstTemp = (n, pref) => (pref && READ.find(x => sn(x) === n && pref.test(x.label) && ok(x))) || READ.find(x => sn(x) === n && x.t === 'temp' && ok(x));
+  const firstTemp = (n, pref) => (pref && READ.find(x => sn(x) === n && is(pref, x) && ok(x))) || READ.find(x => sn(x) === n && x.t === 'temp' && ok(x));
   let k = 0;
   for (const n of [...new Set(READ.map(sn))].filter(n => /DIMM/i.test(n))) { if (k >= 4) break; const r = firstTemp(n, /Temperature/); if (r) add(c, r, 'RAM stick ' + (++k)); }
   cat('Memory', c, 3);
@@ -77,9 +78,9 @@ function starterLayout() {
   const gf = READ.filter(x => x.t === 'fan' && inGpu(sn(x)) && live(x)).slice(0, 2);
   gf.forEach((r, i) => add(c, r, gf.length > 1 ? 'GPU fan ' + (i + 1) : 'GPU fan'));
   const board = n => !inGpu(n) && !ST_GPU.test(n) && !/^CPU \[#/.test(n) && !/DIMM|S\.M\.A\.R\.T\.|^Drive: |PresentMon|^HW Deck$/i.test(n);
-  const rank = r => /pump|aio|water|liquid/i.test(r.label) ? 0 : /cpu/i.test(r.label) ? 1 : 2;
+  const rank = r => is(/pump|aio|water|liquid/i, r) ? 0 : is(/cpu/i, r) ? 1 : 2;
   READ.filter(x => x.t === 'fan' && board(sn(x)) && ok(x)).map((r, i) => ({ r, i })).sort((p, q) => rank(p.r) - rank(q.r) || p.i - q.i).slice(0, 4)
-    .forEach(({ r }) => add(c, r, /fan|pump/i.test(r.label) ? null : r.label + ' fan'));
+    .forEach(({ r }) => add(c, r, is(/fan|pump/i, r) ? null : r.label + ' fan'));
   cat('Fans', c, 5);
   L.cats.sort((p, q) => rk.get(p) - rk.get(q));   // (the order: the game, the GPU, the CPU, memory, drives, fans)
   return L.cats.length ? L : null;
@@ -103,16 +104,25 @@ function askStarter() {
 // a new user (an empty view, Starter not seen): Starter as soon as the readings come, to look at, not to edit. Someone
 // with a layout of their own: a note that stays until it is dismissed (a restart doesn't drop it). Once either
 // happened (S.starterSeen, kept with the view), neither again. Tests start with --no-starter
+let starterT = 0;
 function starterCheck() {
+  const waited = feed.starterWait; clearTimeout(starterT); feed.starterWait = false;
   if (!feed.stateIn || feed.noStarter || feed.ext || S.starterSeen) return;   // (the fork: its extras build the first layout)
   // (a view of their own, or one that isn't a new user's (emptied, set aside): the note, never Starter over it; once the
   // note showed, that stays so even after the view is emptied)
-  if (S.L.cats.length || !feed.starterFresh || S.starterNoted) {
+  if (S.L.cats.some(c => cellsOf(c).length) || !feed.starterFresh || S.starterNoted) {
     $('notice').classList.add('show'); $('estNotice').classList.remove('show'); notesCheck();   // (the sessions' note and the update cards after this one, in its pile)
     if (!S.starterNoted) { S.starterNoted = true; saveState(); }
     return;
   }
-  const L = starterLayout(); if (!L) return;   // (HWiNFO not sharing yet: when it does)
+  // (HWiNFO that just started fills its list over a few seconds: built once it has been quiet for 3 s, after 12 s anyway)
+  const now = performance.now();
+  if (!feed.fake && READ.some(r => !r.key.startsWith('hwdeck.')) && now - feed.catAt < 3000 && now - feed.catFirst < 12000) {
+    feed.starterWait = true; starterT = setTimeout(starterCheck, Math.max(50, 3050 - (now - feed.catAt)));
+    if (!waited && !app.classList.contains('boot')) renderView(false);
+    return;
+  }
+  const L = starterLayout(); if (!L) { if (waited) renderView(false); return; }   // (HWiNFO not sharing yet: when it does)
   S.L = L; S.active = null; S.starterSeen = true; sel = null;
   S.guideDue = true;   // (and the guide, once: guide.js says what they are looking at)
   enterNext = true; setEdit(false); subscribe(); syncSaves(); guideSoon();
@@ -139,7 +149,7 @@ function pileNext(el, has, then) {
 let estGone = false;
 function estCheck() {
   const el = $('estNotice'), n = feed.estNote || 0;
-  if (!(n > 0) || estGone) { el.classList.remove('show'); notesCheck(); return; }
+  if (PHONE || !(n > 0) || estGone) { el.classList.remove('show'); notesCheck(); return; }
   estFill();
   if ($('notice').classList.contains('show')) { el.classList.remove('show'); notesCheck(); return; }   // (Starter's note first)
   el.classList.add('show'); notesCheck();

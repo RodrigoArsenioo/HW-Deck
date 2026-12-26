@@ -20,6 +20,7 @@
 .dgrid.vert.sub { display: grid; grid-template-columns: repeat(var(--sc), minmax(0, 1fr)); grid-template-rows: auto repeat(var(--sr), auto); grid-auto-flow: column; column-gap: calc(2.2rem * var(--sp, 1)); }
 .dgrid.vert.sub.nohero { grid-template-rows: repeat(var(--sr), auto); }
 .dgrid.vert.sub > .hero { grid-column: 1 / -1; grid-row: 1; }
+.app:not(.editing) .dgrid.vert.sub { clip-path: inset(-1rem -1rem 1px -1rem); }   /* (the line under each column's last row: nothing comes after it) */
 .dgrid.vert.sub > .row { --rowline: linear-gradient(var(--g1c, #1c1c1c), var(--g1c, #1c1c1c)) 50% 100% / calc(100% - 1.24rem) 1px no-repeat; }
 .gsplit.arr { grid-template-columns: var(--gt); align-items: start; }   /* every table as long as what it holds */
 .gsplit.arr.fold { grid-template-columns: minmax(0, 1fr); }
