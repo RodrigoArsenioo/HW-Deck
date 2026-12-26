@@ -97,11 +97,11 @@ class TaskFeed
 
     void Look(bool send)
     {
-        bool fl, vr, fr; HashSet<int> op; int se, sp; string t; lock (lk) { fl = flat; vr = vram; op = open; se = sel; sp = selPid; t = tab; fr = full && send; if (send) full = false; }
+        bool fl, vr, fr, seen; HashSet<int> op; int se, sp; string t; lock (lk) { seen = send || on; fl = flat; vr = vram; op = open; se = sel; sp = selPid; t = tab; fr = full && send; if (send) full = false; }
         if (!live || (!gpu.Ok || gpu.Bad) && Environment.TickCount - gpuAt > 60000) { if (live) gpu.Close(); gpu.Open(); live = true; gpuAt = Environment.TickCount; }   // (the graphics driver renewed, or not up yet: again every minute)
         if (!Reader.Look()) return;
         bool first = Reader.Secs == 0; if (first) { gpu.Into(Reader.All, true); }
-        gpu.Into(Reader.All, vr || se != 0); look = (int)Source.Unix();
+        gpu.Into(Reader.All, seen && (vr || se != 0)); look = (int)Source.Unix();
         // the windows, every 2 s: a process whose window just came, under another program and with a name of its own, is a
         // program of its own from now on, with everything it started
         if (Environment.TickCount - winAt >= 2000)
