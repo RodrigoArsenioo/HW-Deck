@@ -199,6 +199,15 @@ $p = Start-Deck 'data-g' 9237 300
 Run 'game sessions' test/e2e-games.mjs 9237 test/data-g
 Quit-Deck $p 9237
 
+# Starter (port 9241; before the range tests: seed-range.mjs starts from the layout it leaves): a new user's first layout from this PC's sensors, the note after an update, Saves' Starter; an EMPTY
+# folder, the made-up pins, and WITHOUT --no-starter
+Reset-Data 'data-st'
+$env:HWDECK_FAKEPINS = '1'
+$p = Start-Deck 'data-st' 9241 300 -starter
+Remove-Item Env:HWDECK_FAKEPINS
+Run 'starter' test/e2e-starter.mjs 9241 test/data-st
+Quit-Deck $p 9241
+
 # range selector B (2.4.2, port 9242): the popup's ranges to All from the hours kept, its chart and bar as the window;
 # Sessions', Warning history's and a session's own charts the same way (a folder seeded with 120 days)
 node test/seed-range.mjs "$d\test\data-range" | Out-Null
@@ -229,15 +238,6 @@ $p = Start-Deck 'data-14x' 9240 300
 Remove-Item Env:HWDECK_FAKEZERO
 Run 'after 1.4.0' test/e2e-14x.mjs 9240 test/data-14x
 Quit-Deck $p 9240
-
-# Starter (port 9241): a new user's first layout from this PC's sensors, the note after an update, Saves' Starter; an EMPTY
-# folder, the made-up pins, and WITHOUT --no-starter
-Reset-Data 'data-st'
-$env:HWDECK_FAKEPINS = '1'
-$p = Start-Deck 'data-st' 9241 300 -starter
-Remove-Item Env:HWDECK_FAKEPINS
-Run 'starter' test/e2e-starter.mjs 9241 test/data-st
-Quit-Deck $p 9241
 
 # the guide (port 9246): a new user's look around the window, once; an EMPTY folder and WITHOUT --no-starter
 Reset-Data 'data-guide'

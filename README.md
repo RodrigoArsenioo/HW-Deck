@@ -8,7 +8,7 @@ A small dashboard for HWiNFO. Pick your sensors, give them warning lines, and it
 
 ## Install
 
-1. Install [HWiNFO](https://www.hwinfo.com), start it with **Sensors-only**, and in its settings tick **Shared Memory Support**.
+1. Install [HWiNFO](https://www.hwinfo.com/download/), the free program HW Deck gets its numbers from.
 2. Paste this into PowerShell:
 
    ```
@@ -16,6 +16,8 @@ A small dashboard for HWiNFO. Pick your sensors, give them warning lines, and it
    ```
 
    Or run the `.msi` from [Releases](https://github.com/RodrigoArsenioo/HW-Deck/releases/latest). Windows warns because it isn't signed: More info, then Run anyway.
+
+3. Open HW Deck and press **Set it up for me**. It turns on HWiNFO's sharing and starts it next to the clock.
 
 Windows 10 and 11, 64-bit.
 
@@ -30,7 +32,7 @@ Windows 10 and 11, 64-bit.
 
 ## Good to know
 
-- The free HWiNFO stops sharing after 12 hours. **Keep HWiNFO sharing**, in Settings, restarts it for you.
+- The free HWiNFO stops sharing after 12 hours. **Keep HWiNFO sharing**, in Settings, restarts it for you, and opens it again after you restart your PC, once HW Deck runs.
 - No account, no tracking. It only contacts GitHub for updates, and Cloudflare for the speed test once you turn it on (LibreSpeed when Cloudflare refuses).
 - Your data is in `%APPDATA%\HW Deck`.
 - What changed in each version: [CHANGELOG.md](CHANGELOG.md).

@@ -9,18 +9,18 @@ $web = if ($args.Count -gt 0) { $args[0] } else { "$dir\web" }
 # the order matters: each part runs after the ones above it
 $js = @(
   'base', 'connector', 'internet', 'dom', 'catalog', 'history', 'format', 'state', 'arrangements', 'speed',
-  'colours', 'themes', 'tints', 'undo', 'stream', 'cell-state', 'odometer', 'number-switch', 'popup-grow', 'fan-icons',
-  'graphs', 'render', 'fit', 'title-bar', 'layout-pass', 'view-switch', 'storage', 'add-remove', 'drag', 'arrange',
+  'colours', 'themes', 'tints', 'undo', 'stream', 'cell-state', 'odometer', 'number-switch', 'popup-grow', 'sheet-pull', 'fan-icons',
+  'graphs', 'render', 'setup', 'fit', 'title-bar', 'layout-pass', 'view-switch', 'storage', 'add-remove', 'drag', 'arrange',
   'tile-sizes', 'move-category', 'view-events', 'edit-mode', 'panel', 'reading-picker', 'panel-category', 'drawer-sections', 'select',
   'chart-window', 'popup', 'hover', 'saves', 'starter', 'update-notes', 'warnings', 'bins', 'sessions', 'session-details',
-  'sessions-list', 'compare', 'settings', 'customize-motion', 'look', 'own-looks', 'toast-tooltips', 'guide', 'guide-parts',
+  'sessions-list', 'compare', 'settings', 'customize-motion', 'look', 'own-looks', 'toast-tooltips', 'guide', 'guide-parts', 'qr', 'phone',
   'tasks', 'tasks-pages', 'keys',
   'window-chrome', 'host'
 )
 $css = @(
   'base', 'title-bar', 'panes', 'views', 'tiles', 'overview', 'grid', 'bottleneck', 'arrangement', 'arranging',
   'cell-settings', 'popups', 'sessions', 'saves', 'settings', 'connector', 'look', 'warnings', 'look-page', 'popup-looks',
-  'customize', 'reading-picker', 'guide', 'tasks'
+  'customize', 'reading-picker', 'guide', 'tasks', 'phone'
 )
 
 # a build's own parts (HW Deck has none): page-own\js and page-own\css, each placed by a line of page-own\order.txt,

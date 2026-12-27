@@ -204,7 +204,7 @@ partial class DeckForm
                 if (go == 0)
                 {
                     Log("update: installing " + Path.GetFileName(msi) + (asAdmin ? " (Windows Installer started as admin)" : ""));
-                    Try(() => BeginInvoke((Action)(() => { Toast("Installing the update: HW Deck closes and opens again"); })));
+                    Try(() => BeginInvoke((Action)(() => { Toast(Elevated.InstalledFolder() != null ? "Installing the update: HW Deck closes and opens again" : "Installing the update: HW Deck closes. Open it again from the Start menu when it is done"); })));
                 }
                 // still here when msiexec is done: a No in the installer's own Windows prompt, or an install that didn't go
                 // (once Windows said yes, the installer closes this copy first)

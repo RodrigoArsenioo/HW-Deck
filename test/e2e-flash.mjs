@@ -1,7 +1,7 @@
 // Redraw flashes (a cell's Lines switched Yellow <-> Yellow + Red once made the cells flash). Every safe control in Settings, the edit panel (the view, a cell, a category) and the popups is clicked;
 // after each click every fade (colour, fill, border, shadow, outline, opacity) on an element that was NOT there before the
 // click is a flash (drawn one way, then switched), unless it is one of the intended ones: a pill's glide, the labels
-// crossing over with it, a switch, a theme tile's ring, the Look preview's cross-fade, Save fading in. Also: a pick has
+// crossing over with it, a switch, a theme tile's ring, the Look preview's cross-fade, Save fading in, a copy of what left fading out. Also: a pick has
 // one highlight (the pill), no coloured edge under Yellow / Yellow + Red, and no graph colour the canvas refuses.
 // On a fresh folder, Starter loaded:
 //   node test/e2e-flash.mjs [port]
@@ -34,6 +34,7 @@ await ev(`(() => {
   __sw.tag = (t, prop, kf, id) => t.classList.contains('ind') ? 'pill glide'
     : prop === 'waapi' && t.matches('.seg > button') && kf.some(k => 'color' in k) ? 'labels cross over'
     : t.closest('.tog2') ? 'switch' : t.closest('[data-lk]') ? 'pick ring' : t.closest('#lkPv') ? 'preview cross-fade' : t.closest('.lk-save') ? 'Save fades in'
+    : prop === 'waapi' && t.closest('[inert]') && kf.length && +kf[kf.length - 1].opacity === 0 ? 'a copy of what left fades out'
     : prop === 'waapi' && t.matches('.lk-pop, .lk-fl') ? 'a colour chip\\'s tones unfold'
     : prop === 'waapi' && /^(rowgrow|rowfold|rowmove|glide)$/.test(id) && kf.every(k => Object.keys(k).every(p => /^(offset|easing|composite|computedOffset|height|minHeight|opacity|transform|(margin|padding)(Top|Bottom)|border(Top|Bottom)Width)$/.test(p))) ? 'a row grows, folds or glides'
     : prop === 'waapi' && t.closest('#lkNumG') && kf.every(k => Object.keys(k).every(p => /^(offset|easing|composite|computedOffset|opacity|transform)$/.test(p))) ? 'the number switch tiles play their switch' : '';

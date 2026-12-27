@@ -14,7 +14,7 @@ $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     /out:"$out" `
     /win32icon:"$dir\src\app.ico" `
     /win32manifest:"$dir\src\app.manifest" `
-    /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll `
+    /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll `
     /r:"$dir\Microsoft.Web.WebView2.WinForms.dll" `
     /r:"$dir\Microsoft.Web.WebView2.Core.dll" `
     @cs @more

@@ -12,7 +12,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory "$stage\web" -Force | Out-Null
 Copy-Item "$dir\HWDeck.exe", "$dir\Microsoft.Web.WebView2.Core.dll", "$dir\Microsoft.Web.WebView2.WinForms.dll", "$dir\WebView2Loader.dll", "$dir\LICENSE" $stage
 Copy-Item "$dir\src\app.ico", "$dir\package\README.txt", "$dir\package\THIRD-PARTY-NOTICES.txt" $stage
-Copy-Item "$dir\web\*" "$stage\web"
+Copy-Item "$dir\web\*" "$stage\web" -Recurse
 
 $msi = "$dir\dist\HWDeck-$ver.msi"
 Push-Location $dir

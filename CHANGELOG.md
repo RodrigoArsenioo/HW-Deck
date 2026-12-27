@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.0
+
+- Setup: the first screen says what is missing. HWiNFO not on the PC: a button opens its download page. Closed, or open without sharing: one button does the rest. If a restart of HWiNFO fails, it says why.
+- HW Deck can start HWiNFO after you sign in, so the numbers are there after a PC restart. It comes with Keep HWiNFO sharing. Close HWiNFO while HW Deck runs and it stays closed until the next sign in.
+- Keep HWiNFO sharing no longer restarts an HWiNFO without the 12 hour limit: Pro, the 32-bit one, or one from before version 7.
+- Minimized for a minute, HW Deck uses about 170 MB of memory instead of about 550, as it already did in the tray. The same goes for a start straight into the tray.
+- Task Manager: one button picks the page, and it, Search and the other buttons sit in the title line, so the list has more room. A program's name and X stay in place while its panel scrolls.
+- Edit layout: Storage's filters are one list beside the search.
+- Pages, lists and popups move when they change: what goes fades or slides out, what comes slides in, and windows ease to their new height. Task Manager, Game Sessions, Warning history, Edit layout, Settings, Look and the setup screen.
+- Sessions is now called Game Sessions.
+- The guide works on a PC without fans or games, and on an empty view.
+- Warning history: a warning for a value that is too low says so, with the lowest value instead of the peak.
+- The first layout also finds its readings when HWiNFO is in another language, and HWiNFO for Windows on ARM is recognized.
+- Small windows: names, dates and values that were cut now fit.
+- Fixed: a day's heading could leave a shadow over the row under it, a graph's line could dip below its real values beside a peak, and highlights could stay behind after a resize.
+
 ## 3.1.0
 
 - Task Manager: a button in the title bar, or the 4 key, opens the programs that run on your PC, with their processor, memory, graphics card, disk and network use. Click a heading to sort by it, drag it to move the column, click a program for its last 15 minutes, right-click it for End, Restart, its priority and more. Its other pages have graphs for the whole PC, the programs that start with Windows, the services, and who is signed in.

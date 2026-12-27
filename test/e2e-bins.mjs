@@ -168,6 +168,7 @@ await p.key('z', 'KeyZ', 90, 2);
 ok('Ctrl+Z takes the Restore back: in the bin again', await untilFile(() => !/CPU|VRM/.test(text('alerts.log')) && lines('alerts.log.bak').includes(A.v2)), text('alerts.log'));
 await p.key('y', 'KeyY', 89, 2);
 ok('Ctrl+Y: back in the log', await untilFile(() => text('alerts.log').includes(A.v2) && text('alerts.log').includes(A.c1)), text('alerts.log'));
+await until('document.querySelectorAll("#wlist .gx-sess").length === 1', 5000);   // (the file comes first, the shorter list a moment later: a click on Back in between would land beside the popup)
 // a crossing a mark ended (the app's exit), set aside with its mark (Keep and Clear move whole stretches of the log): it
 // comes back with the mark, ended where it was, not running on to a later one (a real bin can hold hundreds of such marks)
 const L1 = M(300) + '  YELLOW  Lag: 1 (over its line)', LX = M(299) + '  MARK    app exit', L2 = M(200) + '  YELLOW  Lag: 2 (over its line)', L3 = M(199) + '  OK      Lag: back to normal (peak 2)';

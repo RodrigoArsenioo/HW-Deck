@@ -26,18 +26,23 @@ ok('5 empty slots', await E('S.slots.every(s => !s)'));
 ok('no extras in HW Deck itself: no extras.js, its own title, its readings have no kind (but its own Download now and Upload now)', await E(`!EXT.loaded && !document.querySelector('script[src="extras.js"]') && document.title === "HW Deck" && READ.every(r => r.kind === null || (r.key === NETD && r.kind === "net") || (r.key === NETU && r.kind === "netup"))`));
 ok('the status is only a dot (its tooltip says demo data)', (await E('$("dot").title')).includes('Demo data') && !(await E('!!document.getElementById("stat")')), await E('$("dot").title'));
 ok('Storage draws only the rows in sight', await E('document.querySelectorAll("#vspace .vrow").length < 50 && rows.length > 300'), await E('[document.querySelectorAll("#vspace .vrow").length, rows.length]'));
-ok('the type filters wrap instead of hiding (Other and the last chip, Hidden, are visible)', await E('(() => { const cs = [...document.querySelectorAll("#chips .chip")], o = cs.find(b => b.textContent.startsWith("Other")), b = cs[cs.length - 1], s = document.querySelector(".storage").getBoundingClientRect(); return !!o && o.getBoundingClientRect().right <= s.right && b.getBoundingClientRect().right <= s.right && b.textContent.startsWith("Hidden"); })()'));   // (Hidden is always last)
+// (Storage's kinds: one button beside the search, its list with every kind and its count)
+const kind = async t => { await click('#typeSelDd'); await p.sleep(180); await click(`.dsel-m button[data-n="${await E(`[...$("typeSel").options].findIndex(o => o.value === "${t}")`)}"]`); await p.sleep(200); };
+await E('$("typeSelDd").click()'); await p.sleep(200);
+ok('the list of kinds shows them all with their counts, Hidden last, inside the window', await E('(() => { const l = [...document.querySelectorAll(".dsel-m button")], r = document.querySelector(".dsel-m").getBoundingClientRect(); return l.length >= 9 && l[0].textContent.startsWith("All") && l[l.length - 1].textContent.startsWith("Hidden") && l.every(b => /\\d$/.test(b.textContent) && b.querySelector("small").getBoundingClientRect().left - b.querySelector(".dsel-t").getBoundingClientRect().right >= 12) && r.left >= 0 && r.bottom <= innerHeight; })()'), await E('[...document.querySelectorAll(".dsel-m button")].map(b => b.textContent).join(" ")'));
+await E('dselClose(false)'); await p.sleep(200);
 
 // ---- adding ----
 await storage(true);
 await click('#vspace .vrow.r .add');
 ok('+ on a row makes a category named after the sensor', await E('S.L.cats.length === 1 && S.L.cats[0].cells.length === 1 && S.L.cats[0].name.startsWith("CPU")'), await E('S.L.cats.map(c => c.name + ":" + c.cells.length)'));
 ok('the new cell gets values', await until('/\\d/.test(document.querySelector("#view .dc .v").textContent)', 5000), await E('document.querySelector("#view .dc .v").textContent'));
-await click('.chip[data-t="temp"]');
+const wT = await E('$("typeSelDd").offsetWidth'); await kind('temp');
+ok('picking a kind says it on the button, with its count, and the button keeps its size', await E(`$("typeSelDd").offsetWidth === ${wT} && $("typeSelDd").textContent === "Temp" + rows.filter(x => !x.g).length`), await E('$("typeSelDd").textContent'));
 let c = await p.centerOf('[...document.querySelectorAll("#vspace .vrow.g")].find(g => SENS[+g.dataset.gs].name.startsWith("dGPU")).querySelector(".addall")');
 await p.click(c.x, c.y); await p.sleep(250);
 ok('Temp filter + "+ all" adds that sensor\'s temperatures as one category', await E('S.L.cats[1].name === "dGPU temp" && S.L.cats[1].cells.every(id => BYKEY.get(S.L.cells[id].key).t === "temp")'), await E('S.L.cats.map(c => c.name + ":" + c.cells.length)'));
-await click('.chip[data-t="all"]');
+await kind('all');
 for (let i = 0; i < 3; i++) await E(`addKeys([READ[${40 + i}].key], S.L.cats[0].id, null)`);
 await storage(false);
 
@@ -190,7 +195,7 @@ await E('$("wmodal").classList.remove("open")');
 
 // ---- fan curve, predicted fan ----
 await storage(true);
-await click('.chip[data-t="fan"]');
+await kind('fan');
 await click('#vspace .vrow.r .add'); await p.sleep(150);
 const fanCid = await E('sel');
 ok('a fan cell offers the curve', await E('!!$("iCurveOn")'));
@@ -214,7 +219,7 @@ ok('the line runs through the points in that order (a step up at 50)', await E(`
   await E(`document.querySelector('#cSvg polyline').getAttribute('points')`));
 ok('and what the fan should do follows the step (400 at 50, 1200 past it)', await E('interp([[30, 600], [50, 400], [50, 1200]], 50) === 400 && interp([[30, 600], [50, 400], [50, 1200]], 51) === 1200 && interp([[50, 1200], [30, 600], [50, 400]], 50) === 400'));
 ok('a layout read back has its points in that order', await E(`(() => { const L = JSON.parse(JSON.stringify(S.L)); L.cells["${fanCid}"].curve.pts = [[50, 1200], [30, 600], [50, 400]]; const c = cleanLayout(L).cells["${fanCid}"]; return !!c && JSON.stringify(c.curve.pts) === "[[30,600],[50,400],[50,1200]]"; })()`));
-await click('.chip[data-t="all"]');
+await kind('all');
 await click('#addPred'); await p.sleep(200);
 ok('a predicted fan gets its rpm from the curve', await until('(() => { const c = S.L.cells[sel]; return c && c.pred && cellValue(c) > 0; })()', 3000));
 await storage(false);

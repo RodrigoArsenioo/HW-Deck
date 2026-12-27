@@ -2,7 +2,7 @@
 // wheel zooms around the pointer, a drag moves it, a double click shows the whole range), the bar under it (always
 // shown; drag it, drag its ends, a click on the track brings the window there), its start and end beside its ends, the
 // stats of the window, and 30d / 90d / All from the host's hours. Real pointer events. Start it on a data folder whose
-// copy has some days of hours (local\demo\gen-hours.py writes 120):
+// copy has some days of hours (test/seed-range.mjs writes 120):
 //   node test/e2e-range.mjs [port]
 import { connect, checks } from './cdp.mjs';
 

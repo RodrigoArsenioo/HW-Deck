@@ -1,5 +1,5 @@
 // What came after 1.4.0: memory in GB (the "% of" caption, lines typed in GB and kept in MB), hiding readings and
-// sensors from Storage (the Hidden chip, the default hiding, Customize's list), the sessions and warnings popups
+// sensors from Storage (its Hidden list, the default hiding, Customize's list), the sessions and warnings popups
 // (details built on opening, lists let go on closing, warnings shown 300 at a time), Customize edits that leave the
 // dashboard alone, the cold-start re-measure only after a hidden draw, layout files of either shape, and on the
 // host: warnings in GB and one episode for a value that hovers on its line. Start it on an empty data folder, with
@@ -58,9 +58,9 @@ await E(`(() => { const b = document.querySelector('#vspace .vrow.r[data-key="${
 ok('the eye on a row hides it from Storage', await E(`!rows.some(x => !x.g && x.r.key === ${JSON.stringify(k1)}) && S.hide.r.includes(${JSON.stringify(k1)})`));
 // (with what's hidden by default too: the made-up board fan at 0 rpm, once the host has seen it)
 const autoN = await E('READ.filter(r => hidOf(r) === 2).length');
-ok('a Hidden chip counts what is hidden', await E(`!!document.querySelector(".chip.hidchip") && new RegExp("Hidden " + (1 + ${autoN}) + "\\\\b").test(document.querySelector(".chip.hidchip").textContent)`), await E('document.querySelector(".chip.hidchip") && document.querySelector(".chip.hidchip").textContent') + ' (' + autoN + ' by default)');
-await E('document.querySelector(".chip.hidchip").click()'); await p.sleep(250);
-ok('the Hidden chip lists it, with an eye to bring it back', await E(`rows.filter(x => !x.g).length === 1 + ${autoN} && !!document.querySelector('#vspace .vrow.r[data-key="${k1}"] [data-act="unhide"]')`));
+ok('Hidden in the list of kinds counts what is hidden', await E(`$("typeSel").querySelector('[value="hidden"]').dataset.c === String(1 + ${autoN})`), await E('$("typeSel").querySelector(\'[value="hidden"]\').dataset.c') + ' (' + autoN + ' by default)');
+await E('$("typeSelDd").click(); [...document.querySelectorAll(".dsel-m button")].pop().click(); 1'); await p.sleep(250);
+ok('Hidden lists it, with an eye to bring it back', await E(`rows.filter(x => !x.g).length === 1 + ${autoN} && !!document.querySelector('#vspace .vrow.r[data-key="${k1}"] [data-act="unhide"]')`));
 await E(`document.querySelector('#vspace .vrow.r[data-key="${k1}"] [data-act="unhide"]').click()`); await p.sleep(250);
 ok('the eye brings it back', await E(`!S.hide.r.includes(${JSON.stringify(k1)}) && !hidOf(BYKEY.get(${JSON.stringify(k1)}))`));
 await E('(() => { typeFilter = "all"; renderStorage(); return 1; })()'); await p.sleep(200);

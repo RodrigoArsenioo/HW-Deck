@@ -17,7 +17,7 @@ let launches = 0;
 const { ok, done } = checks();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ALL = ['2.0.0', '2.1.0', '2.2.0', '2.3.0', '2.4.0', '2.4.1', '2.4.2'];
-const TITLE = { '2.0.0': 'New in 2.0', '2.1.0': 'New in 2.1', '2.2.0': 'New in 2.2', '2.3.0': 'New in 2.3', '2.4.0': 'New in 2.4', '2.4.1': 'New in 2.4.1', '2.4.2': 'New in 2.4.2', '3.1.0': 'New in 3.1' };
+const TITLE = { '2.0.0': 'New in 2.0', '2.1.0': 'New in 2.1', '2.2.0': 'New in 2.2', '2.3.0': 'New in 2.3', '2.4.0': 'New in 2.4', '2.4.1': 'New in 2.4.1', '2.4.2': 'New in 2.4.2', '3.1.0': 'New in 3.1', '3.2.0': 'New in 3.2' };
 const errs = [];
 
 const dirOf = name => join(root, 'test', 'data-upg-' + name);
@@ -185,6 +185,17 @@ for (const [from, due, hist] of [['2.4.1', ['2.4.2']], ['2.4.0', ['2.4.1', '2.4.
     ok('it waits while the guide shows, and is back after', a === 'hidden' && await ev(vis) === 'visible' && shows(await view(ev), ['3.1.0']), [a, await ev(vis)]);
     await x(ev); ok('put away, it stays away', none(await view(ev)), await view(ev)); });
   ok('3.1.0 kept as seen', seen(d) === '3.1.0', seen(d));
+}
+
+// ---- 3.1 to 3.2: one card; from 3.0.2 both, the older one first ----
+{
+  const d = fresh('v32'); writeFileSync(join(d, 'app.log'), startLines(['3.1.0'])); writeFileSync(join(d, 'settings.json'), JSON.stringify({ notesSeen: '3.1.0' }));
+  await run(d, '3.2.0', async ev => {
+    const v = await view(ev); ok('3.1 to 3.2: its card, inside the window', shows(v, ['3.2.0']) && v.inWin && await ev(`/^HW Deck can start HWiNFO/.test($('upnL').textContent)`), v);
+    await x(ev); ok('put away, it stays away', none(await view(ev)), await view(ev)); });
+  ok('3.2.0 kept as seen', seen(d) === '3.2.0', seen(d));
+  const e = fresh('v32b'); writeFileSync(join(e, 'app.log'), startLines(['3.0.2'])); writeFileSync(join(e, 'settings.json'), JSON.stringify({ notesSeen: '3.0.2' }));
+  await run(e, '3.2.0', async ev => ok('3.0.2 to 3.2 in one jump: both cards', shows(await view(ev), ['3.1.0', '3.2.0']), await view(ev)));
 }
 
 // ---- the sessions note (2.1) and Starter's note come first; the cards after them ----

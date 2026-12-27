@@ -280,7 +280,7 @@ const keepHash = keepParts.includes(null) ? 'missing' : createHash('sha256').upd
 const keepVer = +((cs.match(/public const int TaskVersion = (\d+);/) || [])[1]);
 ok('the HWiNFO task\'s definition matches the hash pinned to its TaskVersion (changed: bump TaskVersion, then pin both)', keepVer === KEEP_PIN.version && keepHash === KEEP_PIN.hash, `TaskVersion ${keepVer}, hash ${keepHash} (pinned ${KEEP_PIN.version}, ${KEEP_PIN.hash})`);
 // ---- no script anywhere in the exe's admin work (Windows Defender once took the hidden PowerShell for malware) ----
-const csWork = cs.replace(/\{ "[\w.]+\.exe"[^\n]*/g, '');   // (Task Manager's list of program names knows PowerShell by its file name; nothing runs it)
+const csWork = cs.replace(/\{ "[\w.]+\.exe"[^\n]*/g, '').replace(/Convert\.FromBase64String\((s \+ new string|\(string\)s\))/g, '');   // (Task Manager's list of program names knows PowerShell by its file name, nothing runs it; a phone's keys travel and are kept as base64)
 ok('no PowerShell, encoded command or base64 script left in the app\'s admin work (src/)', !/EncodedCommand|FromBase64String|ExecutionPolicy|powershell\.exe|DefinePInvokeMethod/i.test(csWork), (csWork.match(/EncodedCommand|FromBase64String|ExecutionPolicy|powershell\.exe|DefinePInvokeMethod/ig) || []).join(', '));
 
 // ---- Accurate game fps (Settings): off by default, under Keep HWiNFO sharing; a click asks the host, its answer shows ----

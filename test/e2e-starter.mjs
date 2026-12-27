@@ -116,6 +116,17 @@ ok('its GPU: hot spot found among the temperatures, the pins last', his[1] === '
 ok('its CPU: Tctl/Tdie before the die average', his[2] === 'Ryzen 7 9800X3D: CPU temperature, CPU usage, CPU power, Busiest core' && await ev('(() => { const L = starterLayout(); return BYKEY.get(L.cells[L.cats[2].cells[0]].key).label; })() === "CPU (Tctl/Tdie)"'), his[2]);
 ok('memory: RAM used and its load, both sticks; drives: the system drive first', his[3] === 'Memory: RAM used, RAM usage, RAM stick 1, RAM stick 2' && his[4] === 'Drives: Drive C:, Drive D:', his[3] + ' / ' + his[4]);
 ok('fans: the GPU\'s, then the pump and the CPU fan first; one that never spins left out', his[5] === 'Fans: GPU fan 1, GPU fan 2, AIO Pump, CPU fan, Chassis1 fan', his[5]);
+// the same PC while its card sleeps: usage, power and VRAM only ever 0 (hidden by default), and they are its GPU all the same
+const keysOf = () => ev('(() => { const L = starterLayout(); return L ? L.cats.map(c => c.cells.map(id => L.cells[id].key).join()).join("|") : ""; })()');
+const awake = await keysOf();
+await ev(`(() => { feed.zero0 = feed.zero; feed.zero = new Set([...(feed.zero || []), 'e0002000.0/05000000', 'e0002000.0/07000000', 'e0002000.0/08000000']); return 1; })()`);
+ok('a sleeping graphics card: usage, power and VRAM still in', await ev('hidOf(BYKEY.get("e0002000.0/07000000")) === 2') && await keysOf() === awake, await keysOf());
+await ev('(() => { feed.zero = feed.zero0; return 1; })()');
+// the same PC with HWiNFO in another language: its own English names come along, and find the same cells
+await ev(`(() => { for (const s of SENS) { s.orig = s.name; s.name = 'Fühler ' + s.key; } for (const r of READ) { r.orig = r.label; r.label = 'Wert ' + r.idx; } return 1; })()`);
+const german = await keysOf(); await ev('(() => { for (const x of [...SENS, ...READ]) x.orig = undefined; return 1; })()');
+ok('HWiNFO in another language: the same cells', german === awake, german);
+ok('(without its English names it would miss some: the check can fail)', await keysOf() !== awake);
 // Intel + Radeon, the CPU's own graphics left over (it must not be the GPU), no fans, no PresentMon
 await feedCat(
   [['f0000501.0', 'CPU [#0]: Intel Core i7-14700K: Enhanced'], ['e0002000.0', 'GPU [#0]: AMD Radeon RX 7900 XTX'], ['e0002000.1', 'GPU [#1]: Intel UHD Graphics 770'],
@@ -137,6 +148,30 @@ ok('a laptop: its own graphics are the GPU there, only what it has, no empty cat
 // no HWiNFO: nothing to build
 await feedCat([], []);
 ok('no readings: no Starter (null), and Saves says it waits for HWiNFO', await ev('starterLayout() === null') && await ev('(() => { renderSaves(); return /HWiNFO/.test(document.querySelector("#sstart").textContent) && document.querySelector("#sstart [data-a=starter]").disabled; })()'), await ev('document.querySelector("#sstart").textContent'));
+// ---- the setup screen: what is missing, and one button for it (feed.hw: 0 not on this PC, 1 closed, 2 open) ----
+const said = await ev(`(() => {
+  const out = {}, fake = feed.fake, sent = [], pm = chrome.webview.postMessage; feed.fake = false; feed.keep = false; feed.keepNote = ''; feed.keepCant = false; S.L = emptyLayout(); chrome.webview.postMessage = m => { sent.push(m.t); };
+  const tick = (hw, more) => onHost(Object.assign({ t: 'tick', ver: 1, status: 'missing', age: 0, ts: nowTs + 1, hw, i: [], v: [], mn: [], mx: [], av: [], game: null, front: false, gameSince: 0 }, more));
+  for (const hw of [0, 1, 2]) { tick(hw); const b = $('setupRestart'); const f = document.querySelector('.su-fold'); out[hw] = { h: document.querySelector('.su-lead').textContent, b: b && b.textContent, rows: [...document.querySelectorAll('#view.setup .su-row')].map(r => r.classList.contains('y') ? 'y' : '-').join('') + ' ' + [...document.querySelectorAll('.su-row small:not(.no)')].map(x => x.textContent).filter(Boolean).join(), hand: !$('suHand').hidden, shut: f.inert && !f.classList.contains('open'), dot: $('dot').title }; }
+  tick(0); $('setupRestart').click(); out.get = sent.filter(t => t !== 'save' && t !== 'sub').join();
+  tick(1); sent.length = 0; $('setupRestart').click(); out.start = sent.filter(t => t !== 'save' && t !== 'sub').join(); out.busy = $('setupRestart').textContent + ' ' + $('setupRestart').disabled; tick(2); out.busyStill = $('setupRestart').disabled; restartDone(); out.after = $('setupRestart').textContent + ' ' + $('setupRestart').disabled;
+  out.cat = getComputedStyle($('addCat')).display + ' ' + getComputedStyle($('editbar')).display;
+  $('suHand').click(); out.steps = document.querySelectorAll('.su-fold.open li').length; tick(1); out.kept = !!document.querySelector('.su-fold.open'); $('suHand').click(); out.shutAgain = !document.querySelector('.su-fold.open');
+  $('setupRestart').click(); onHost({ t: 'restarted', code: 1, text: 'It did not start.' }); const why = document.querySelector('.su-why'), shut = () => !why.closest('.su-said').matches('.open'); out.why = shut() ? '' : why.textContent; tick(2); out.whyGone = shut(); out.same = why.isConnected;
+  chrome.webview.postMessage = pm; feed.fake = fake; return out; })()`);
+ok('no HWiNFO on the PC: it says so, one button gets it, no steps', /a free program/.test(said[0].h) && said[0].b === 'Get HWiNFO' && said[0].rows === '--- not on this PC yet' && !said[0].hand && said[0].shut && said.get === 'getHwinfo' && /isn't on this PC/.test(said[0].dot), JSON.stringify(said));
+ok('HWiNFO closed, HWiNFO open without sharing: a line more ticked, the same one button', said[1].rows === 'y-- closed now' && said[2].rows === 'yy- not yet' && said[1].b === 'Set it up for me' && said[2].b === said[1].b && said[1].shut && said[1].hand && said.start === 'restartHwinfo', JSON.stringify(said));
+ok('while it starts the button says so, also drawn again, and comes back', said.busy === 'Starting HWiNFO... true' && said.busyStill && said.after === 'Set it up for me false', JSON.stringify(said));
+ok('with nothing to show yet, no Category button (a click there stopped the first layout), nor the rest of editing', said.cat === 'none none', said.cat);
+ok('the steps by hand unfold, stay open as HWiNFO changes, and fold again', said.steps === 4 && said.kept && said.shutAgain, JSON.stringify(said));
+ok('what went wrong stays on the screen until it gets further, on the same screen', said.why === 'It did not start.' && said.whyGone && said.same, JSON.stringify(said));
+// ---- a new user while HWiNFO still fills its list: the first layout waits until it is quiet ----
+const grow = n => ev(`(() => { onHost({ t: 'catalog', ver: ${Date.now() % 100000}, sensors: [['f0000501.0', 'CPU [#0]: AMD Ryzen 7 9800X3D'], ['e0002000.0', 'GPU [#0]: NVIDIA GeForce RTX 5090']], readings: ${JSON.stringify([R(0, 'usage', 'f0000501.0/07000000', 'Total CPU Usage', '%'), R(0, 'temp', 'f0000501.0/01000000', 'CPU (Tctl/Tdie)', '°C'), R(1, 'temp', 'e0002000.0/01000000', 'GPU Temperature', '°C')])}.slice(0, ${n}) }); return 1; })()`);
+await ev('(() => { feed.fake = false; S.L = emptyLayout(); S.starterSeen = false; S.starterNoted = false; feed.starterFresh = true; feed.stateIn = true; feed.catFirst = 0; $("notice").classList.remove("show"); return 1; })()');
+await grow(1); const w0 = await ev('S.L.cats.length + " " + $("view").textContent'); await p.sleep(1500); await grow(3); await p.sleep(1800);
+ok('a list still being filled: nothing built yet, and the view says it reads the sensors', /^0 .*Reading your sensors/.test(w0) && await ev('S.L.cats.length === 0'), w0);
+ok('quiet for 3 s: the first layout, with what came later in it', await until('S.L.cats.length === 2', 4000) && await ev('S.starterSeen === true'), await ev('S.L.cats.map(c => c.name).join()'));
+await ev('(() => { if (gd) guideEnd(true); clearTimeout(starterT); feed.fake = true; return 1; })()'); await p.sleep(300);
 // a view that couldn't be read (set aside by the host): not a new user, so the note and no Starter over the empty view
 await ev(`(() => { onHost({ t: 'state', state: null, slots: [], held: [], stateBad: true, fake: true, version: feed.version, dataDir: feed.dataDir }); return 1; })()`); await p.sleep(400);
 ok('a view set aside as unreadable: no Starter built in its place, the note instead', await ev('S.L.cats.length === 0 && $("notice").classList.contains("show")'));
