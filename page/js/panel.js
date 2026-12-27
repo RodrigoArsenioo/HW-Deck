@@ -20,8 +20,8 @@ function dselGo(m) {
   const a = m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
   a.onfinish = a.oncancel = () => m.remove();
 }
-// (an option's text, and its colours as small squares when it has them: data-sq, the palettes')
-const dselLab = o => { const q = o && o.dataset.sq ? o.dataset.sq.split(',').filter(isHex) : []; return q.length ? '<span class="dsel-t">' + esc(o.textContent) + '</span><span class="lk-sq">' + q.map(c => '<i style="--c:' + c + '"></i>').join('') + '</span>' : esc(o ? o.textContent : ''); };
+// (an option's text, and its colours as small squares when it has them: data-sq, the palettes'; or how many it has: data-c, Storage's kinds)
+const dselLab = o => { if (o && o.dataset.c) return '<span class="dsel-t">' + esc(o.textContent) + '</span><small>' + o.dataset.c + '</small>'; const q = o && o.dataset.sq ? o.dataset.sq.split(',').filter(isHex) : []; return q.length ? '<span class="dsel-t">' + esc(o.textContent) + '</span><span class="lk-sq">' + q.map(c => '<i style="--c:' + c + '"></i>').join('') + '</span>' : esc(o ? o.textContent : ''); };
 function dselUp(box) {
   if (dselOpen && !dselOpen.b.isConnected) dselClose(false);
   for (const s of box.querySelectorAll('select:not(.dsel-n)')) {
@@ -54,7 +54,7 @@ function dselShow(b) {
   const on = m.querySelector('.on') || m.querySelector('button:not(:disabled)'); if (on) { on.scrollIntoView({ block: 'nearest' }); on.focus({ preventScroll: true }); }
 }
 function dselPick(n) {
-  const d = dselOpen; if (!d) return;
+  const d = dselOpen; if (!d) return; dselAt = performance.now();
   const { s, b } = d; dselClose(true);
   if (n === s.selectedIndex || !s.options[n] || s.options[n].disabled) return;
   s.selectedIndex = n; b.firstChild.innerHTML = dselLab(s.options[n]);

@@ -33,7 +33,7 @@ const SZ = { wide: [2, 1], tall: [1, 2], big: [2, 2] };
 // a line, in even lines (200 px at the default text size). An old file's tiles per row become shares of its row, as it
 // drew them (cleanViews). PCTS: the widths a drag snaps to, RQ: the heights to pick from (H_MAX: a tile is up to 3
 // rows tall; an older HW Deck draws a taller one 2 rows tall)
-const TILE_MIN = 11.6, PCTS = [25, 100 / 3, 50, 200 / 3, 75, 100], H_MAX = 3, RQ = [0.5, 0.75, 1, 1.5, 2, 3];
+const TILE_MIN = PHONE ? 10.3 : 11.6, PCTS = [25, 100 / 3, 50, 200 / 3, 75, 100], H_MAX = 3, RQ = [0.5, 0.75, 1, 1.5, 2, 3];
 const SPIN_UD = '<span class="ud" aria-hidden="true"><b data-step="1"><svg viewBox="0 0 10 6"><path d="M1.5 5L5 1.5 8.5 5"/></svg></b><b data-step="-1"><svg viewBox="0 0 10 6"><path d="M1.5 1L5 4.5 8.5 1"/></svg></b></span>';   // (Settings' up and down arrows, its number boxes' and the edit panel's: built early, the panel can draw before Settings' code runs)
 const fNum = x => { if (typeof x !== 'number' || !isFinite(x) || x <= 0) return null; const f = Math.min(1, Math.max(0.05, x)), q = PCTS.find(p => Math.abs(p / 100 - f) < 0.0015); return Math.round((q ? q / 100 : f) * 1e4) / 1e4; };
 const pctTxt = f => Math.round(f * 100) + '%';

@@ -12,7 +12,8 @@
 .rng.rg-l.rg-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); }   /* (page tabs that scroll: the edge fades where more tabs are) */   /* (the words, not the little bar: "cpu-bound 100%" was cut) */
 .cz-l .setrow:has(.seg) { flex-wrap: wrap; row-gap: 10px; } .cz-l .setrow:has(.seg) > div:first-child { flex: 1 1 0; min-width: 6em; } .cz-l .setrow:has(.seg) > div:first-child ~ :last-child { margin-left: auto; }   /* (a small window: the pills under the name, not its words a letter a line) */   /* (the gap is 12 there: the name starts at 38) */
 #wmodal .gx-gh, #wmodal .gx-gr { grid-template-columns: minmax(0, 1fr) minmax(80px, 220px) 56px 46px 104px 86px; }
-#wlist.still .gx-det { transition: none; }
+@media (max-width: 900px) { #gmodal .gx-gh, #gmodal .gx-gr { grid-template-columns: minmax(100px, 1fr) minmax(0, 118px) 70px 66px 62px 44px 84px; gap: 0 12px; } #wmodal .gx-gh, #wmodal .gx-gr { grid-template-columns: minmax(100px, 1fr) minmax(0, 146px) 50px 42px 96px 82px; gap: 0 12px; } :is(#gmodal, #wmodal) .gx-gh > :nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+#wlist.still .gx-det, #wlist.still .gx-sess { transition: none; }
 /* the week strip: each day's bar split, yellow under red */
 #wmodal .wx-wk .gx-wd i { display: flex; flex-direction: column-reverse; overflow: hidden; background: var(--g2e, #2e2e2e); }
 #wmodal .wx-wk .gx-wd i b { display: block; flex: 1 1 0; background: #b39b3c; }
@@ -46,34 +47,42 @@
 #wmodal .wx-tl .gx-leg { margin-top: 12px; }
 #wmodal .wx-ep { display: grid; grid-template-columns: 56px 84px auto minmax(0, 1fr);   /* (its value whole: "at 1181 RPM ..." was cut) */ gap: 14px; align-items: center; padding: 7px 0; border-top: 1px solid var(--g22, #222222); font-size: 12.5px; color: #c4c4c4; font-variant-numeric: tabular-nums; }
 #wmodal .wx-eps > .wx-ep:first-child { border-top: 0; }
+@media (max-width: 900px) { #wmodal .wx-ep.xl .v { grid-column: 3 / -1; } #wmodal .wx-ep.xl .o { grid-column: 3 / -1; text-align: left; margin-top: -10px; } }   /* (a fan's long line, its curve and its sensor: how it ended goes under it) */
 #wmodal .wx-ep .t { color: #8a8a8a; }
 #wmodal .wx-ep .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #wmodal .wx-ep .o { color: #8a8a8a; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* picking rows (Sessions, Warning history, their bins): a box where the chevron was, the picked ones lit; the bar at the bottom of the popup with what to do */
-:is(#gmodal, #wmodal) .picking .gx-row { position: relative; }
-:is(#gmodal, #wmodal) .picking .gx-row > .gx-chev { visibility: hidden; }
-:is(#gmodal, #wmodal) .picking .gx-sess .gx-row::before { content: ''; position: absolute; left: 11px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; border: 1.5px solid var(--g4a, #4a4a4a); border-radius: 4px; box-sizing: border-box; transition: background 120ms, border-color 120ms; }
+:is(#gmodal, #wmodal) :is(.picking, .pkout) .gx-row { position: relative; }
+:is(#gmodal, #wmodal) .picking .gx-row > .gx-chev { opacity: 0; }
+:is(#gmodal, #wmodal) :is(.picking, .pkout) .gx-sess .gx-row::before { content: ''; position: absolute; left: 11px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; border: 1.5px solid var(--g4a, #4a4a4a); border-radius: 4px; box-sizing: border-box; transition: background 120ms, border-color 120ms; }
+/* (pkin, pkout: only while picking begins or ends, pkMark: the squares, the chevrons and the greyed row fade over; a list drawn again while picking stays still) */
+:is(#gmodal, #wmodal) :is(.pkin, .pkout) .gx-row > .gx-chev { transition: transform 220ms var(--e-move), opacity 140ms ease-out; }
+:is(#gmodal, #wmodal) :is(.pkin, .pkout) .gx-sess { transition: background 200ms, border-color 200ms, margin-top 300ms var(--e-move), opacity 140ms ease-out; }
+:is(#gmodal, #wmodal) :is(.pkin, .pkout) .gx-sess .gx-row::before { transition: background 120ms, border-color 120ms, opacity 140ms ease-out; }
+:is(#gmodal, #wmodal) .pkout .gx-sess .gx-row::before { opacity: 0; }
+@starting-style { :is(#gmodal, #wmodal) .pkin .gx-sess .gx-row::before { opacity: 0; } }
 :is(#gmodal, #wmodal) .picking .gx-sess:not(.open):hover { background: var(--g1c, #1c1c1c); border-color: var(--g2c, #2c2c2c); }
 :is(#gmodal, #wmodal) .picking .gx-sess.pk { background: var(--g1e, #1e1e1e); border-color: var(--g44, #444444); }
 :is(#gmodal, #wmodal) .picking .gx-sess.pk .gx-row::before { border-color: #e6e6e6; background: #e6e6e6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat; }
 :is(#gmodal, #wmodal) .picking .gx-sess.nopk { opacity: 0.45; } :is(#gmodal, #wmodal) .picking .gx-sess.nopk .gx-row { cursor: default; } :is(#gmodal, #wmodal) .picking .gx-sess.nopk .gx-row::before { display: none; }
 .gb-bar { position: sticky; bottom: -14px; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 16px -6px -6px; padding: 10px 12px 10px 16px; background: var(--g1c, #1c1c1c); border: 1px solid var(--g2e, #2e2e2e); border-radius: 12px; box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.55); font-size: 12.5px; color: #9a9a9a; }
+.hs-two { display: inline-grid; } .hs-two > span { grid-area: 1 / 1; text-align: center; } .hs-two > .off { visibility: hidden; }   /* (two words in one room: a button that keeps its size) */
 .gb-bar[hidden] { display: none; } .gb-bar .sp { flex: 1; }
-.gb-bar::after { content: ''; position: absolute; left: -8px; right: -8px; top: calc(100% + 1px); height: 26px; background: var(--pop, #151515); pointer-events: none; }   /* (the card's own background under the floating bar: no row peeks out below it) */
+.gb-bar::after { content: ''; position: absolute; left: -8px; right: -8px; top: calc(100% + 1px); height: 16px; background: var(--pop, #151515); pointer-events: none; }   /* (the card's own background under the floating bar: no row peeks out below it. As tall as the room there, on a phone too: any more and a short list scrolls) */
 .mcard:has(.gb-bar:not([hidden])) { scroll-padding-bottom: 72px; }   /* (Pick's or Compare's bar on show: a row brought into view (a focus, a key) stops above the bar, not under it) */
 .gb-bar .btn.pk-q { background: none; border-color: var(--g2c, #2c2c2c); color: #a8a8a8; } .gb-bar .btn.pk-q:hover { color: #fff; border-color: var(--g44, #444444); background: var(--g23, #232323); }   /* (not .ghost: that is the drag ghost's class, fixed in place) */ .gb-bar b { color: #f2f2f2; font-weight: 600; }
 .gb-bar .btn.pk-go { background: #e6e6e6; border-color: #e6e6e6; color: #111; font-weight: 600; } .gb-bar .btn.pk-go:hover { background: #fff; } .gb-bar .btn.warn:disabled, .gb-bar .btn.warn:disabled:hover { color: #5a5a5a; border-color: var(--g2a, #2a2a2a); background: var(--g18, #181818); }
 .gb-bar .btn.pk-go:disabled { background: var(--g2a, #2a2a2a); border-color: var(--g2a, #2a2a2a); color: #666; }
 /* (the bar rises in from pkBar, as it shows only) */
 .pkwait { pointer-events: none; }   /* (the list waiting for the bin's rows: no click lands on the old ones) */
-#gmodal.binning #gsum, #gmodal.binning #grun, #gmodal.binning #gcz, #wmodal.binning #wsum { display: none; }   /* (the bin on show: its rows only) */
+#gmodal.binning #gsum, #gmodal.binning #grun:not(.going), #gmodal.binning #gcz, #wmodal.binning #wsum { display: none; }   /* (the bin on show: its rows only; .going: the REC strip as it fades, pkTurn) */
 /* a bin row's Delete permanently: its button at the row's right end, room made for it (the column titles too); an old row, faded as it can't be picked, keeps the button at full strength */
-:is(#gmodal, #wmodal).binning :is(.gx-row, .gx-cols) { padding-right: 52px; }
+:is(#gmodal, #wmodal).binning :where(#glist, #wlist) :is(.gx-row, .gx-cols), :is(#gmodal, #wmodal) .binned :is(.gx-row, .gx-cols) { padding-right: 52px; }
 :is(#gmodal, #wmodal) .gx-purge { position: absolute; right: 10px; top: 50%; translate: 0 -50%; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: #6e6e6e; cursor: pointer; transition: color 120ms, background 120ms, border-color 120ms; }
 :is(#gmodal, #wmodal) .gx-purge svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 :is(#gmodal, #wmodal) .gx-purge:hover { color: var(--red); background: #241818; border-color: #3a2424; }
 :is(#gmodal, #wmodal) .picking .gx-sess.nopk:has(.gx-purge) { opacity: 1; }
-:is(#gmodal, #wmodal) .picking .gx-sess.nopk:has(.gx-purge) .gx-row > :not(.gx-purge) { opacity: 0.45; }
+:is(#gmodal, #wmodal) .picking .gx-sess.nopk:has(.gx-purge) .gx-row > :not(.gx-purge, .gx-chev) { opacity: 0.45; }
 /* Spectrum in the popups: a reading's and a warning's dot in their category's colour (the chart lines take it through --fc, the cell popup and the hover preview draw theirs in it) */
 :where(:root[data-tint="spectrum"]) :is(#gmodal, #wmodal) .gx-rw[style*="--cc"] .n::before,
 :where(:root[data-tint="spectrum"]) #wmodal .gx-sess[style*="--cc"] .gx-gn::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cc); margin-right: 8px; vertical-align: 1px; }

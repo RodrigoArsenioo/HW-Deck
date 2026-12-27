@@ -12,13 +12,13 @@ function layoutPass() {
   for (const { row, cols, W, cg } of rows) {
     if (cols.length < 2) { row.classList.remove('fold'); continue; }
     const ws = row.dataset.w ? row.dataset.w.split(',').map(Number) : null, T = ws ? ws.reduce((a, b) => a + b, 0) : 0, av = W - cg * (cols.length - 1);
-    const fold = row.dataset.auto ? !balanceRow(row, cols, W, cg, fs, g, nat) : av + 1 < cols.reduce((a, c) => a + (+c.dataset.min || 0) * fs, 0) || (!!ws && ws.length === cols.length && cols.some((c, i) => ws[i] / T * av + 1 < (+c.dataset.min || 0) * fs));   // (a row of yours: one under the other when any column would be drawn under its narrowest)
+    const fold = UPR() ? true : row.dataset.auto ?   /* (a phone upright: always one under the other, three tiles across. Side by side each had room for one, a view twice as long) */ !balanceRow(row, cols, W, cg, fs, g, nat) : av + 1 < cols.reduce((a, c) => a + (+c.dataset.min || 0) * fs, 0) || (!!ws && ws.length === cols.length && cols.some((c, i) => ws[i] / T * av + 1 < (+c.dataset.min || 0) * fs));   // (a row of yours: one under the other when any column would be drawn under its narrowest)
     row.classList.toggle('fold', fold);
     if (fold) for (const t of row.querySelectorAll('.tg[data-ktrack]')) delete t.dataset.ktrack;
   }
   // (a line side by side too narrow for its members: one under the other)
   const fitting = app.classList.contains('fitting');   // (while edit mode fits, an empty member isn't drawn: it adds nothing; otherwise it needs a tile's room)
-  for (const s of view.querySelectorAll('.lsub')) s.classList.toggle('fold', s.clientWidth + 1 < ((+s.dataset.min || 0) + (fitting ? 0 : +s.dataset.mine || 0)) * fs);
+  for (const s of view.querySelectorAll('.lsub')) s.classList.toggle('fold', UPR() || s.clientWidth + 1 < ((+s.dataset.min || 0) + (fitting ? 0 : +s.dataset.mine || 0)) * fs);
   // (each member of a line the room for its tiles in as few rows as the line holds: two equal members always get the
   // same tiles a row)
   for (const s of view.querySelectorAll('.lsub:not(.fold)')) {
@@ -180,6 +180,7 @@ const fitKey = target => hashKey(JSON.stringify([S.screen, target, !!EXT.ready, 
 // (preview: while a handle is held, liveFit. The view on screen is not the layout kept, so nothing is read from or
 // written to what is remembered by layout: the size that fit, the pin of an undo, "fits nowhere", the tiles' places)
 function autofit(preview) {
+  if (PHONE && S.L.cats.length && !$('view').classList.contains('empty')) { phoneFit(); return; }
   if (document.hidden) drawnHidden = true;   // (measured in the tray: again when the window shows)
   const root = document.documentElement, v = $('view');
   unscale(v);   // (a window drag's scale: a fit measures the view as it is laid out, see winFit)
@@ -329,7 +330,7 @@ function refit() {
   app.classList.remove('wdrag'); wd = null; unscale($('view'));   // (a window drag over: see winFit)
   if ((drag && drag.started) || rs) { refitLater = true; return; }   // (a rebuild would move the view under the drag)
   if (S.screen !== 'grid' && !isCustom(S.screen) && lastAuto[S.screen] && JSON.stringify(autoRows(S.screen)) !== JSON.stringify(lastAuto[S.screen])) { renderView(false); inspAfterFit(); return; }   // (a category's or the view's settings follow the new arrangement)
-  if (S.screen === 'grid' && !isCustom('grid') && $('view') && gridN[fitKey(cssScale())] !== ($('view').querySelectorAll('.gtable').length > 1 ? 2 : 1)) { renderView(false); inspAfterFit(); return; }
+  if (!PHONE && S.screen === 'grid' && !isCustom('grid') && $('view') && gridN[fitKey(cssScale())] !== ($('view').querySelectorAll('.gtable').length > 1 ? 2 : 1)) { renderView(false); inspAfterFit(); return; }
   autofit(); updateView(true, true); pxFresh(); inspAfterFit();   // (a category's Column width and Level, or the view's outline, follow the new split)
 }
 // while the window's edge is dragged:
@@ -364,6 +365,7 @@ function winFit() {
   if ((drag && drag.started) || rs || !S.L.cats.length || document.hidden || !v || v.classList.contains('empty') || v.classList.contains('setup')) { if (S.L.cats.length) { unscale(v); root.style.fontSize = (cssScale() * fitRatio) + 'px'; } return; }
   let rebuilt = false;
   if (S.screen !== 'grid' && !isCustom(S.screen) && lastAuto[S.screen] && JSON.stringify(autoRows(S.screen)) !== JSON.stringify(lastAuto[S.screen])) { TINT.clear(); buildView(); updateView(true, true); v = $('view'); rebuilt = true; }   // (a new #view: measured, not the old one)
+  if (PHONE) { phoneFit(); return; }
   const target = cssScale(), ovw = S.screen === 'overview', floor = Math.max(ovw ? 6 : 9, target * (ovw ? 0.5 : 0.6)), iw = innerWidth, ih = innerHeight;
   // (a drag that starts on a view scrolling at the full size starts there: it went down size by size, clipped, then back)
   // (the text's size no longer the one the drag is scaled from: something else fitted the view meanwhile, a new start)

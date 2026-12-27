@@ -85,6 +85,9 @@ const NOTES = [
   ['3.1.0', '3.1', ['Tiles, Overview and Grid moved to the top of the "..." menu. The keys 1, 2 and 3 still switch them.',
     'Task Manager: the pulse line in the title bar, or the 4 key.',
     'A guide shows what HW Deck can do. Open it from the "..." menu or with F1.']],
+  ['3.2.0', '3.2', ['HW Deck can start HWiNFO after you sign in: Keep HWiNFO sharing, in Settings.',
+    'Task Manager\'s pages, Search and buttons moved into its title line.',
+    'Sessions is now called Game Sessions.']],
 ];
 const verN = v => String(v || '').split('.').map(n => parseInt(n, 10) || 0).concat([0, 0, 0]).slice(0, 3);
 const verNewer = (a, b) => { const x = verN(a), y = verN(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
@@ -98,7 +101,7 @@ function notesDraw(due) {
 }
 function notesCheck() {
   const el = $('upn'), due = notesDue();
-  if (!due.length || $('notice').classList.contains('show') || $('estNotice').classList.contains('show')) el.classList.remove('show');
+  if (PHONE || !due.length || $('notice').classList.contains('show') || $('estNotice').classList.contains('show')) el.classList.remove('show');
   else { if (!el.classList.contains('swap')) notesDraw(due); el.classList.add('show'); }
   upLock();
 }

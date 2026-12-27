@@ -31,6 +31,7 @@ function tipPlace(el) {
   tipEl.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(below ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px)';
 }
 document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return;   // (a finger has to be held on it: phone.js)
   // (a name that may be cut short, a tile's: its whole name as its tip, only when it is cut)
   const fu = e.target.closest && e.target.closest('[data-full]');
   if (fu) { if (fu.scrollWidth > fu.clientWidth + 1) fu.setAttribute('data-tip', fu.textContent); else fu.removeAttribute('data-tip'); }
@@ -45,7 +46,7 @@ document.addEventListener('pointerover', e => {
   const show = () => { const t = el.getAttribute('data-tip'); if (tipFor !== el || !el.isConnected || !t || !t.trim()) return; tipEl.textContent = t; tipPlace(el); tipEl.classList.toggle('warm', warm || again); tipEl.classList.add('show'); };
   if (again) show(); else tipT = setTimeout(show, warm ? 60 : 450);
 });
-document.addEventListener('pointerout', e => { if (tipFor && !(e.relatedTarget && tipFor.contains(e.relatedTarget))) tipHide(); });
+document.addEventListener('pointerout', e => { if (e.pointerType !== 'touch' && tipFor && !(e.relatedTarget && tipFor.contains(e.relatedTarget))) tipHide(); });
 let tipGone = null;   // (the element whose tip a press put away)
 for (const ev of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(ev, () => { if (tipFor) tipGone = tipFor; tipHide(); }, true);
 document.addEventListener('scroll', tipHide, true);

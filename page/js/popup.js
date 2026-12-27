@@ -37,23 +37,28 @@ mrng.addEventListener('click', e => {
 // ---- the popup's window (see mkWin): the stats under the chart are the window's; a new range or a new popup starts whole ----
 // (the narrowest: 10 of its points, and a minute)
 function bwMin() { const L = lastBig, n = L && L[1] ? L[1].length : BNP.on && BNP.B ? BNP.B.n : 0, sp = L && L[7] ? L[7] : (RANGE_S[bigRange] || 0) * 1000; return Math.min(1, Math.max(n > 1 ? 10 / (n - 1) : 0.02, sp ? 60000 / sp : 0)); }
-function bwDraw() { if (modalCid && (lastBig || BNP.on)) refreshModal(false, true); }   // (light: the chart, its bar and the stats, not the extras)
+function bwDraw() { if (glT) barGl(); if (modalCid && (lastBig || BNP.on)) refreshModal(false, true); }   // (light: the chart, its bar and the stats, not the extras)
 const BW = mkWin({ min: bwMin, draw: bwDraw });
 const bwSet = (a, b, glide) => BW.set(a, b, glide), bwReset = () => BW.reset();
+// (another range picked on a zoomed graph: its bar glides to the whole by css, .gl. The window moved meanwhile ends that, so a drag never lags)
+let glT = 0;
+function barGl(on) { clearTimeout(glT); glT = on ? setTimeout(() => barGl(), spdMs(320)) : 0; mbar.classList.toggle('gl', !!on); }
 // the bar: where the window is, its start and end beside its ends (a date from 2 days on, else the time; now when it ends now)
 function bwBar() {
-  mbar.hidden = BNP.on ? !BNP.B : mgraph.hidden || !lastBig;   // (the Bottleneck's chart has it too)
+  const wait = BNP.on && !BNP.B && !histReady() && !!$('mextra').querySelector('.sticks > span');   // (its next range on its way: the bar stays with the times above it, the whole width, and takes no drag)
+  mbar.hidden = BNP.on ? !BNP.B && !wait : mgraph.hidden || !lastBig;   // (the Bottleneck's chart has it too)
   if (mbar.hidden) return;
+  if (wait) { winBarDraw(mbar, winBarParts(BW, 0, 0, winTime, 'now')); return; }
   const span = BNP.on ? BNP.B.n * BNP.B.step * 1000 : lastBig[7] || (RANGE_S[bigRange] || 0) * 1000, now = Date.now();
   winBarDraw(mbar, winBarParts(BW, now - span, now, winTime, 'now'));
 }
 const plotW = () => Math.max(1, mgraph.getBoundingClientRect().width - BIG_PADL - BIG_PADR);
 winWire(mgraph, e => !lastBig || (e.type === 'wheel' && mgraph.hidden) ? null : { W: BW, geo: () => [mgraph.getBoundingClientRect().left, BIG_PADL, plotW()] },   // (a popup taller than the window, scrolling past its graph: it scrolls on)
   on => { mgraph.classList.toggle('grab', on); if (on) { HV.on = false; kickHover(); } });
-mbar.addEventListener('mousedown', e => { if (lastBig || (BNP.on && BNP.B)) winBarDown(BW, mbar, e, on => mbar.classList.toggle('act', on)); });
+for (const ev of ['mousedown', 'pointerdown']) mbar.addEventListener(ev, e => { if ((ev === 'mousedown' || e.pointerType === 'touch') && (lastBig || (BNP.on && BNP.B))) winBarDown(BW, mbar, e, on => mbar.classList.toggle('act', on)); });
 mbar.addEventListener('mousemove', e => winBarCursor(BW, mbar, e));
 function pickRange(r) {
-  setRange(r, false);
+  barGl((glT || !BW.whole()) && motionOn()); setRange(r, false);   // (glT: a second pick while it glides, it glides on)
   // (one draw-in for one pick: now when its data is here, else when the host's answer comes, the line
   // before dimmed meanwhile)
   const ready = bigRange === '15m' || histReady() || !!ownDayNow();
@@ -82,7 +87,7 @@ function openDetail(cid, rng) {   // (rng: the range it opens on, 15 min unless 
   { const mh = document.getElementById('mhover'); if (mh) { mh._box = null; mh.style.width = mh.style.height = '0px'; } }
   const fa = document.activeElement; mOpener = fa && fa !== document.body && !modal.contains(fa) ? fa : null; modal.querySelector('.mcard').focus({ preventScroll: true });   // (into it, and back on close)
   const mv = $('mval'); if (mv._n) mv._n._ot = undefined; mv._gm = undefined;
-  setRange(rng || '15m', true);
+  barGl(); setRange(rng || '15m', true);
   refreshModal(true);
   bigRevMs = 700; bigRev0 = motionOn() ? performance.now() : 0; bigLoop();
 }
@@ -216,7 +221,7 @@ function bnTicks(B) {
 }
 function bnPanel(box, e, full) {
   if (full || !box.querySelector('.bnp')) box.innerHTML = '<div class="bnp"><div class="bnw"><canvas class="bnc"></canvas><i class="bgd"></i><div class="btip"></div></div><div class="sticks"></div><div class="mstats"></div></div>';
-  const B0 = BNP.B = bnCols(), B = BNP.V = bnWin(B0), cv = box.querySelector('.bnc');   // (B: the part in the window)
+  const B0 = BNP.B = bnCols(), B = BNP.V = bnWin(B0), cv = box.querySelector('.bnc'), wait = !B && !histReady();   // (B: the part in the window. wait: a range picked, its answer on its way: what is there stays, dimmed as the line graph's; loading... only with nothing before)
   box.querySelector('.bnp').classList.toggle('loading', !B);
   if (B) {   // (drawn again only when a column or its size changed)
     const lv = B.cols.map(v => v ? 3 - v.indexOf(Math.max(v[0], v[1], v[2])) : null), k = lv.join() + '|' + cvDims(cv).join('x') + '|' + solidOf(S.look) + '|' + (cellTint(modalCid) || '');   // (a new look draws it again)
@@ -226,8 +231,8 @@ function bnPanel(box, e, full) {
   }
   const sum = B && bnSum(B);
   const lg = !B ? '<span>loading...</span>' : sum.tot ? bnLegend(sum) + (B.step > 1 ? '<span><em>game time</em>' + (sum.secs < 59.5 ? Math.round(sum.secs) + 's' : durTxt(sum.secs)) + '</span>' : '') : B.old ? '<span>The split per minute is kept from HW Deck 1.3.0 on: nothing here yet</span>' : '<span>' + (B.win ? 'no game in this part' : 'no game in ' + bnSpan(bigRange)) + '</span>';   // (zoomed in: not the whole range)
-  const el = box.querySelector('.mstats'); if (el._h !== lg) { el.innerHTML = lg; el._h = lg; }
-  const tk = B ? bnTicks(B) : '', st = box.querySelector('.sticks'); if (st._h !== tk) { st.innerHTML = tk; st._h = tk; }
+  const el = box.querySelector('.mstats'); if (el._h !== lg && !(wait && el._h)) { el.innerHTML = lg; el._h = lg; }
+  const tk = B ? bnTicks(B) : '', st = box.querySelector('.sticks'); if (st._h !== tk && !(wait && st._h)) { st.innerHTML = tk; st._h = tk; }
   if (mbar.previousSibling !== st) st.after(mbar);   // (the popup's slider, under this chart as under the line graph)
   bnHover(box);
 }
@@ -261,8 +266,8 @@ modal.addEventListener('mousedown', e => { if (e.target === modal) { e.preventDe
 $('mclose').onclick = closeDetail;
 const cvSize = new WeakMap();
 const cvRO = new ResizeObserver(es => {
-  for (const e of es) cvSize.set(e.target, [e.contentRect.width, e.contentRect.height]);
-  if (modalCid && lastBig) drawBigGraph.apply(null, lastBig); if (HP.shown) drawPrev();   // (a new size: drawn again now, not at the next tick)
+  let turned = false; for (const e of es) { const o = cvSize.get(e.target), w = e.contentRect.width; if (o && o[0] && w && Math.abs(o[0] - w) > 0.5) turned = true; cvSize.set(e.target, [w, e.contentRect.height]); }
+  if (modalCid && lastBig) drawBigGraph.apply(null, lastBig); else if (modalCid && turned) refreshModal(false, true); if (HP.shown) drawPrev();   // (a new size: drawn again now, not at the next tick)
 });
 // a big graph's canvas size: kept by the observer once seen, so no draw reads it after the tick's writes
 function cvDims(cv) {
@@ -277,14 +282,14 @@ function graphCtx(cv) {
   const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, w, h);
   return { ctx, w, h, dpr };
 }
-function yCaption(ctx, dpr, text, x) { if (!text) return; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#555'; ctx.font = (10 * dpr) + 'px Segoe UI'; ctx.fillText(text, x == null ? 4 * dpr : x, 1 * dpr); }
+function yCaption(ctx, dpr, text, x) { if (!text) return; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#555'; ctx.font = (10 * dpr) + CVF; ctx.fillText(text, x == null ? 4 * dpr : x, 1 * dpr); }
 // where a graph's unit goes, left of its scale's numbers (tickW: the widest of them), further left for a long unit
 // (Mbit/s beside 1,000), but never nearer the numbers than a short unit sits beside short ones (RPM beside 1,200).
 // need: the room on the
 // left that takes (a preview's narrow scale grows to it)
 const CAP_GAP = 18;
 function unitPlace(ctx, dpr, padL, unit, tickW) {
-  ctx.font = (10 * dpr) + 'px Segoe UI';
+  ctx.font = (10 * dpr) + CVF;
   const uw = ctx.measureText(unit).width, x0 = uw > 24 * dpr ? padL - 40 * dpr - uw : padL - 54 * dpr;
   return { x: Math.max(4 * dpr, Math.min(x0, padL - 6 * dpr - tickW - CAP_GAP * dpr - uw)), need: 4 * dpr + uw + CAP_GAP * dpr + tickW + 6 * dpr };
 }
@@ -300,6 +305,8 @@ function scaleTop(vals, unit) {
   // cut only far spikes, more than half again over the usual top: a temperature's short peak or a burst stays whole,
   // and so does every burst of a reading that sits at 0, give or take a little noise (a drive's rate, a fan stopped
   // at idle): its usual top is next to nothing of the range. A steady line (a capped fps) still has its far spike cut
+  // (no far spike: more than one in twenty stands nearer to the highest than to the lowest. Known without sorting)
+  { let lo0 = Infinity, m = 0; for (const v of vals) if (v < lo0) lo0 = v; for (const v of vals) if (max - v <= v - lo0) m++; if (m >= vals.length - Math.floor(vals.length * 0.95)) return { top: max, cut: false, max }; }
   const s = vals.slice().sort((a, b) => a - b), p = s[Math.floor(s.length * 0.95)], lo = s[0];
   // (at 0 within its own noise: never cut; and a spike is one or two points far up, a glitch, where bursts are more)
   const floor = Math.abs(lo) <= p - lo && Math.abs(p) <= (max - lo) * 0.01, far = vals.filter(v => v > p + (max - p) / 2).length;
@@ -309,7 +316,7 @@ function scaleTop(vals, unit) {
 // or moved) as a smooth line over a band from the lowest to the highest of what each point stands for (a point of its
 // own on a short range: its average up to its peak), the window's average dashed, its value on the right; the gate
 // lines, time along the bottom. A Yes/No graph keeps its steps; the hover preview its line over its area
-const BIG_PADL = 84, BIG_PADR = 84;   // (the plot in the middle of the popup: the scale on the left, the average's label on the right)
+const BIG_PADL = PHONE ? 42 : 84, BIG_PADR = PHONE ? 10 : 84;   // (the plot in the middle of the popup: the scale on the left, the average's label on the right; on a phone as wide as it gets, its unit and average are said above and below)
 function drawBigGraph(cv, data, det, dec, unit, gateInView, maxData, spanMs, preview, avOver, pkOver) {   // (avOver: the window's average when the points drawn aren't what it is of: 15 min, 6 s buckets of the seconds)
   const { ctx, w, h, dpr } = graphCtx(cv);
   const nn = x => x !== null && x !== undefined;
@@ -317,7 +324,7 @@ function drawBigGraph(cv, data, det, dec, unit, gateInView, maxData, spanMs, pre
   const all = data.filter(nn);
   if (all.length < 2) {
     if (!preview) bigMap = null;
-    ctx.fillStyle = '#555'; ctx.font = (12 * dpr) + 'px Segoe UI'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#555'; ctx.font = (12 * dpr) + CVF; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     ctx.fillText(!preview && bigRange !== '15m' && !histReady() ? 'loading...' : 'no history here yet', (preview ? 10 : BIG_PADL) * dpr, 20 * dpr);
     return;
   }
@@ -346,13 +353,14 @@ function drawBigGraph(cv, data, det, dec, unit, gateInView, maxData, spanMs, pre
   const lo = yn ? -0.25 : Math.max(floor0 ? 0 : -Infinity, Math.floor(dLo / step) * step), hi = yn ? 1.25 : Math.ceil(dHi / step) * step;
   // the scale's numbers: the widest decides where the unit goes, and a preview's narrow scale gets the room wide ones
   // need ("1,200" with "RPM" beside it)
-  const nTicks = yn ? 1 : Math.round((hi - lo) / step), tickTxt = v => yn ? ynW(ynO, v) : dec ? v.toFixed(Math.max(dec, stepDec)) : (step >= 1 ? Math.round(v).toLocaleString('en-US') : v.toFixed(stepDec));
-  ctx.font = (11 * dpr) + 'px Segoe UI'; let tickW = 0;
+  // (a phone's own graph has less room beside it: no decimals from a thousand on, "40k" from ten thousand on)
+  const nTicks = yn ? 1 : Math.round((hi - lo) / step), slim = PHONE && !preview && !yn && step >= 1 && hi >= 1000, tickTxt = v => yn ? ynW(ynO, v) : slim ? (hi >= 10000 ? kLabel(Math.round(v)) : Math.round(v).toLocaleString('en-US')) : dec ? v.toFixed(Math.max(dec, stepDec)) : (step >= 1 ? Math.round(v).toLocaleString('en-US') : v.toFixed(stepDec));
+  ctx.font = (11 * dpr) + CVF; let tickW = 0;
   for (let i = 0; i <= nTicks; i++) tickW = Math.max(tickW, ctx.measureText(tickTxt(yn ? i : lo + i * step)).width);
   if (preview && !yn && unit) padL = Math.max(padL, unitPlace(ctx, dpr, padL, unit, tickW).need);
   // (a value past the scale, a cut spike, is drawn at its edge)
   const plotW = w - padL - padR, X = i => padL + (i - i0) / (i1 - i0) * plotW, Y = v => h - padB - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (h - padT - padB);
-  ctx.font = (11 * dpr) + 'px Segoe UI'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.font = (11 * dpr) + CVF; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let i = 0; i <= nTicks; i++) {
     const v = yn ? i : lo + i * step, y = Y(v);
     ctx.strokeStyle = gv('#1e1e1e'); ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
@@ -373,7 +381,7 @@ function drawBigGraph(cv, data, det, dec, unit, gateInView, maxData, spanMs, pre
     ctx.textAlign = 'center'; ctx.fillText(lab(at((Wn.a + Wn.b) / 2)), padL + plotW / 2, h - padB + 8 * dpr);
     ctx.textAlign = 'right'; ctx.fillText(Wn.b > 0.999 ? 'now' : lab(at(Wn.b)), w - padR, h - padB + 8 * dpr);
   }
-  if (!yn && unit) yCaption(ctx, dpr, unit, unitPlace(ctx, dpr, padL, unit, tickW).x);   // (see unitPlace)
+  if (!yn && unit && (preview || !PHONE)) yCaption(ctx, dpr, unit, unitPlace(ctx, dpr, padL, unit, tickW).x);   // (see unitPlace)
   const yGy = det.y !== undefined ? Y(det.y) : null, rGy = det.r !== undefined ? Y(det.r) : null;
   const gateClose = yGy !== null && rGy !== null && Math.abs(yGy - rGy) < 15 * dpr;
   for (const g of [['y', '#e6c84a'], ['r', '#e5484d'], ['y2', '#e6c84a'], ['r2', '#e5484d']]) {
@@ -391,10 +399,10 @@ function drawBigGraph(cv, data, det, dec, unit, gateInView, maxData, spanMs, pre
     const av = typeof avOver === 'number' && isFinite(avOver) ? avOver : vals.reduce((p, q) => p + q, 0) / vals.length, ay = Y(av);
     ctx.strokeStyle = gv('#474747'); ctx.setLineDash([5 * dpr, 5 * dpr]); ctx.lineWidth = dpr;
     ctx.beginPath(); ctx.moveTo(padL, ay); ctx.lineTo(w - padR, ay); ctx.stroke(); ctx.setLineDash([]);
-    ctx.font = (11.5 * dpr) + 'px Segoe UI'; ctx.fillStyle = '#7c7c7c'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = (11.5 * dpr) + CVF; ctx.fillStyle = '#7c7c7c'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const num = noNeg0(dec ? av.toFixed(dec) : Math.round(av).toLocaleString('en-US')), room = padR - 10 * dpr;
     let t = 'avg ' + num + (unit ? ' ' + unit : ''); if (ctx.measureText(t).width > room) t = 'avg ' + num;
-    ctx.fillText(t, w - padR + 8 * dpr, ay);
+    if (!PHONE) ctx.fillText(t, w - padR + 8 * dpr, ay);
   }
   const rv = preview ? preview.rev : bigRev(), tc = cellTint(preview ? HP.cid : modalCid);   // (Spectrum: the cell's colour)
   ctx.save();
@@ -431,8 +439,8 @@ function drawBigGraph(cv, data, det, dec, unit, gateInView, maxData, spanMs, pre
     // (through them as a smooth curve, Catmull-Rom as Bezier)
     const curve = (P, start) => {
       if (start) ctx.moveTo(P[0][0], P[0][1]); else ctx.lineTo(P[0][0], P[0][1]);
-      for (let k = 0; k < P.length - 1; k++) { const a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(P.length - 1, k + 2)];
-        ctx.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); }
+      for (let k = 0; k < P.length - 1; k++) { const a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(P.length - 1, k + 2)], lo = Math.min(b[1], c[1]), hi = Math.max(b[1], c[1]), y = v => Math.max(lo, Math.min(hi, v));   // (between its two points: no dip under what was read, beside a peak)
+        ctx.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, y(b[1] + (c[1] - a[1]) / 6), c[0] - (d[0] - b[0]) / 6, y(c[1] - (d[1] - b[1]) / 6), c[0], c[1]); }
     };
     ctx.beginPath();
     for (const r of runs) if (r.length > 1) { curve(r.map(q => [X(q[0]), Y(q[3])]), true); curve(r.slice().reverse().map(q => [X(q[0]), Y(q[2])]), false); ctx.closePath(); }
@@ -449,7 +457,7 @@ function drawBigGraph(cv, data, det, dec, unit, gateInView, maxData, spanMs, pre
     if (at >= 0 && !preview && typeof pkOver === 'number' && isFinite(pkOver) && pkOver > mv) mv = pkOver;   // (15 min: the window's top second, as the max under it, not its 6 s bucket's average)
     if (at >= 0 && X(at) >= padL - 1 && X(at) <= w - padR + 1) {
       const txt = 'peak ' + (dec ? (+mv).toFixed(dec) : Math.round(mv).toLocaleString('en-US'));
-      ctx.font = (11 * dpr) + 'px Segoe UI'; ctx.textBaseline = 'top'; ctx.fillStyle = '#8a8a8a';
+      ctx.font = (11 * dpr) + CVF; ctx.textBaseline = 'top'; ctx.fillStyle = '#8a8a8a';
       const x = X(at), right = x + 6 * dpr + ctx.measureText(txt).width <= w - padR;
       ctx.textAlign = right ? 'left' : 'right'; ctx.fillText(txt, right ? x + 6 * dpr : x - 6 * dpr, padT + 1 * dpr);
     }
@@ -467,12 +475,12 @@ function drawCurveChart(cv, c, e) {
   const src = BYKEY.get(c.curve.src), cr = curveRange(src);
   const ax = niceAxis(Math.max(500, Math.max(...pts.map(p => p[1]), e.v || 0) * 1.12), 5), yMax = ax.max;
   const X = t => padL + (t - cr.min) / (cr.max - cr.min) * (w - padL - padR), Y = v => h - padB - v / yMax * (h - padT - padB);
-  ctx.font = (11 * dpr) + 'px Segoe UI'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; let tickW = 0;
+  ctx.font = (11 * dpr) + CVF; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; let tickW = 0;
   for (let v = 0; v <= yMax + 1e-9; v += ax.step) { const y = Y(v), tx = v.toLocaleString('en-US'); tickW = Math.max(tickW, ctx.measureText(tx).width); ctx.strokeStyle = gv('#1e1e1e'); ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); ctx.fillStyle = '#666'; ctx.fillText(tx, padL - 6 * dpr, y); }
   ctx.textBaseline = 'top'; ctx.fillStyle = '#666';
   for (let t = cr.min; t <= cr.max; t += cr.step) { ctx.textAlign = t === cr.min ? 'left' : t === cr.max ? 'right' : 'center'; ctx.fillText(t, X(t) + (t === cr.min ? 3 * dpr : 0), h - padB + 8 * dpr); }
   ctx.textAlign = 'center'; ctx.fillStyle = '#555'; ctx.fillText((src ? src.label : 'temperature') + ' ' + tempUnit(src), (padL + w - padR) / 2, h - padB + 22 * dpr);
-  yCaption(ctx, dpr, 'RPM', unitPlace(ctx, dpr, padL, 'RPM', tickW).x);
+  if (!PHONE) yCaption(ctx, dpr, 'RPM', unitPlace(ctx, dpr, padL, 'RPM', tickW).x);   // (no room beside the numbers there; the live point says it)
   ctx.save(); ctx.beginPath(); ctx.rect(padL, padT - 6 * dpr, w - padL - padR, h - padT - padB + 6 * dpr); ctx.clip();
   // (the tolerance isn't drawn: it only decides whether the fan is on its curve)
   // past its first and last points a fan keeps their speed: dashed to the edges of the graph
@@ -503,14 +511,14 @@ mgraph.addEventListener('mousemove', e => { HV.tx = e.clientX - mgraph.getBoundi
 mgraph.addEventListener('mouseleave', () => { HV.on = false; kickHover(); });
 function kickHover() { if (!HV.raf) HV.raf = requestAnimationFrame(hoverStep); }
 // (the drawn points [index, average, lowest, highest] at index f: between the two around it; none across a gap)
-function bkAt(bk, f) {
+function bkAt(bk, f, j = 1) {
   let p = null, gap = false;
   for (const q of bk) {
     if (!q) { gap = true; continue; }
-    if (q[0] >= f) return !p ? (gap ? null : q[1]) : gap ? null : p[1] + (q[1] - p[1]) * (f - p[0]) / Math.max(1e-9, q[0] - p[0]);
+    if (q[0] >= f) return !p ? (gap ? null : q[j]) : gap ? null : p[j] + (q[j] - p[j]) * (f - p[0]) / Math.max(1e-9, q[0] - p[0]);
     p = q; gap = false;
   }
-  return p && !gap ? p[1] : null;
+  return p && !gap ? p[j] : null;
 }
 function valAt(arr, f) { const i = Math.floor(f), j = Math.min(arr.length - 1, i + 1), a = arr[i], b = arr[j]; if (a === null || a === undefined) return b === null || b === undefined ? null : b; if (b === null || b === undefined) return a; return a + (b - a) * (f - i); }
 function hoverStep(t) {
@@ -534,17 +542,17 @@ function hoverStep(t) {
   ctx.globalAlpha = HV.a; ctx.strokeStyle = 'rgba(232,232,232,0.28)'; ctx.lineWidth = dpr; ctx.setLineDash([3 * dpr, 3 * dpr]);
   ctx.beginPath(); ctx.moveTo(X, M.padT); ctx.lineTo(X, M.h - M.padB); ctx.stroke(); ctx.setLineDash([]);
   let tipY = M.padT / dpr + 8;
-  if (M.maxData) { const pv = valAt(M.maxData, f); if (pv !== null) { ctx.fillStyle = '#8a8a8a'; ctx.beginPath(); ctx.arc(X, M.Y(pv), 2.6 * dpr, 0, 7); ctx.fill(); } }
+  const peak = !M.maxData ? null : M.bk ? bkAt(M.bk, f, 3) : valAt(M.maxData, f);   // (the peak of the same points the line is drawn from: never under it)
+  if (M.maxData) { const pv = peak; if (pv !== null) { ctx.fillStyle = '#8a8a8a'; ctx.beginPath(); ctx.arc(X, M.Y(pv), 2.6 * dpr, 0, 7); ctx.fill(); } }
   if (v !== null) { const Y = M.Y(v); ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.arc(X, Y, 8 * dpr, 0, 7); ctx.fill(); ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.arc(X, Y, 3.6 * dpr, 0, 7); ctx.fill(); tipY = Y / dpr; }
   ctx.globalAlpha = 1;
   const when = new Date(Date.now() - M.span * (1 - f / Math.max(1, M.n - 1)));
   const hm = hhmmD(when), day = M.span >= 2 * 86400000 ? when.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + dMon(when) + ' ' : '';
   const fm = x => x === null ? (yn ? ynW(M.unit === 'On/Off', 0) : '--') : yn ? ynW(M.unit === 'On/Off', x >= 0.5) : noNeg0(M.dec ? x.toFixed(M.dec) : Math.round(x).toLocaleString('en-US'));
-  const peak = M.maxData ? valAt(M.maxData, f) : null;
   const html = '<b>' + fm(v) + '</b> ' + esc(yn ? '' : M.unit || '') + (peak !== null && M.maxData ? '<em>peak ' + fm(peak) + '</em>' : '') + '<em>' + day + hm + '</em>';
   if (mtip._h !== html) { mtip.innerHTML = html; mtip._h = html; mtip._w = mtip.offsetWidth; mtip._hh = mtip.offsetHeight; }   // (its size read when it changes, not every frame)
   const tw = mtip._w, th = mtip._hh;
-  let lx = mgraph.offsetLeft + HV.cx + 14; if (lx + tw > mgraph.offsetLeft + W) lx = mgraph.offsetLeft + HV.cx - tw - 14;
+  let lx = mgraph.offsetLeft + HV.cx + 14; if (lx + tw > mgraph.offsetLeft + W) lx = Math.max(mgraph.offsetLeft + Math.min(0, W - tw), mgraph.offsetLeft + HV.cx - tw - 14);
   const ly = mgraph.offsetTop + Math.max(0, Math.min(Hh - th, tipY - th - 10));
   mtip.style.transform = 'translate(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px)'; mtip.style.opacity = HV.a > 0.5 ? 1 : 0;
   if (Math.abs(tx - HV.cx) > 0.3 || (HV.on ? HV.a < 0.99 : HV.a > 0.02)) kickHover(); else HV.t = 0;

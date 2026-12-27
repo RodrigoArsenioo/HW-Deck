@@ -122,6 +122,14 @@ function fillRows(sz, pos, k) {
     ids.forEach((i, j) => { pos[i].dx = j * f; pos[i].dw = f; });
   }
 }
+// (a phone upright, three across: one tile left over shares the last two rows with the three above it, two and two)
+const UPR = () => PHONE && NAR() && innerWidth <= innerHeight;   // (held upright; small phones on their side are narrow too)
+function twoTwo(sz, pos, k) {
+  if (k !== 3 || pos.length < 4 || sz.some(s => s.nl)) return;
+  const y1 = Math.max(...pos.map(p => p.y)), at = y => pos.filter(p => Math.abs(p.y - y) < PE), last = at(y1), up = at(y1 - 1).sort((a, b) => a.x - b.x), all = [...up, ...last];
+  if (last.length !== 1 || up.length !== 3 || all.some(p => Math.abs(p.h - 1) > PE || Math.abs(p.w - 1) > 0.02) ||   /* (a width set by hand stays: only four of a third each) */ pos.some(p => !all.includes(p) && p.y + p.h > y1 - 1 + PE)) return;
+  up[2].y = y1; all.forEach((p, i) => { p.x = p.dx = i % 2 * 1.5; p.w = p.dw = 1.5; });
+}
 const drawnX = p => p.dx != null ? p.dx : p.x, drawnW = p => p.dw != null ? p.dw : p.w;
 // the packed tiles in rem: one tile high is a row, as tall as the tallest normal-height tile that starts in it (like a
 // grid row; at least the shortest tile of the category); any other height takes its share of the rows it spans. G: the
@@ -129,7 +137,7 @@ const drawnX = p => p.dx != null ? p.dx : p.x, drawnW = p => p.dw != null ? p.dw
 // height of them all (TH)
 function placeTiles(sz, nat, k, G, even) {
   const { pos, H } = packTiles(sz, k), nb = Math.max(1, Math.ceil(H - PE)), bh = Array(nb).fill(Math.min(...nat));
-  fillRows(sz, pos, k);
+  fillRows(sz, pos, k); if (UPR()) twoTwo(sz, pos, k);
   // (a tile 1 high or more starting on a row needs its own height over the rows it covers: smoothly less per row as it
   // gets taller, so 1.001 high is no jump from 1)
   pos.forEach((p, i) => { const r = Math.round(p.y); if (p.h >= 1 - PE && Math.abs(p.y - r) < PE) { const need = (nat[i] + G) / p.h - G; for (let b = r; b < Math.min(nb, r + Math.floor(p.h + PE)); b++) bh[b] = Math.max(bh[b], need); } });
@@ -146,7 +154,7 @@ function packTg(t, k) {
   if (!tiles.length) { t.classList.remove('pk'); t._H = 0; t._L = null; return 0; }
   const short = t.classList.contains('shorts'), G = 0.62 * spOf($('view')), nat = tiles.map(x => natOf(x, short)), even = !short && fillEven(t);
   const fs = rootFs(), sz = floorSz(tiles.map(x => szOf(x, k)), k, t._tw || t.clientWidth, G * fs, fs, short);
-  const key = k + ':' + G + ':' + even + ':' + sz.map((z, j) => Math.round(z.w * 1e4) / 1e4 + 'x' + z.h + (z.nl ? '/' : '') + (z.fx ? '!' : '') + '@' + nat[j].toFixed(3)).join(',');
+  const key = (UPR() ? 'n' : '') + k + ':' + G + ':' + even + ':' + sz.map((z, j) => Math.round(z.w * 1e4) / 1e4 + 'x' + z.h + (z.nl ? '/' : '') + (z.fx ? '!' : '') + '@' + nat[j].toFixed(3)).join(',');
   if (t._pk !== key) {
     const L = placeTiles(sz, nat, k, G, even);
     tiles.forEach((x, j) => {
@@ -365,12 +373,15 @@ let nameFitQ = 0;
 const nameFitSoon = () => { if (!nameFitQ) nameFitQ = requestAnimationFrame(() => { nameFitQ = 0; nameFit(); }); };   // (once a frame: a fit tries several layouts)
 function nameFit() {
   const els = [...document.querySelectorAll(NAMESEL)];
-  for (const e of els) if (e.style.fontSize) e.style.fontSize = '';
-  const rg = document.createRange(), ks = els.map(e => {
+  for (const e of els) { if (e.style.fontSize) e.style.fontSize = ''; if (PHONE && e.parentNode.classList.contains('noic')) e.parentNode.classList.remove('noic'); }
+  const rg = document.createRange();
+  // (a phone: a tile's name that would still be cut at 85% takes its icon's place too: three tiles across, 'GPU memory junction')
+  if (PHONE) { const long = els.filter(e => { if (!e.firstChild || !e.isConnected || !e.closest('.tn')) return false; const w = e.getBoundingClientRect().width; rg.selectNodeContents(e); return w > 0 && w / rg.getBoundingClientRect().width < 0.85; }); for (const e of long) e.parentNode.classList.add('noic'); }
+  const ks = els.map(e => {
     if (!e.firstChild || !e.isConnected) return 1;
     const w = e.getBoundingClientRect().width; if (!(w > 0)) return 1;
     rg.selectNodeContents(e); const need = rg.getBoundingClientRect().width;
-    return need > w + 0.05 ? Math.max(0.85, Math.floor(w / need * 100) / 100) : 1;
+    return need > w + 0.05 ? Math.max(PHONE && e.parentNode.classList.contains('noic') ? 0.76 : 0.85, Math.floor(w / need * 100) / 100) : 1;
   });
   const f0 = els.map((e, i) => ks[i] < 1 ? parseFloat(getComputedStyle(e).fontSize) : 0);
   els.forEach((e, i) => { if (ks[i] < 1) e.style.fontSize = (f0[i] * ks[i]).toFixed(2) + 'px'; });

@@ -2,6 +2,7 @@
 .setrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--g1e, #1e1e1e); font-size: 13.5px; color: #cfcfcf; }
 .setrow:last-child { border-bottom: 0; }
 .setrow > div { min-width: 0; }
+.setsec .setrow[data-mo] > div:first-child { align-self: flex-start; } .setrow[data-mo="upd"] { position: relative; }   /* (a row easing to a new height: its words stay at its top, not in its middle; the Updates row holds the copy of a button that goes) */
 .setrow small { display: block; color: #7b7b7b; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
 .cz-box .setrow > div > small::first-letter { text-transform: uppercase; }   /* (Customize's small lines start with a capital) */
 .setrow small.k { font-family: var(--f-mono); font-size: 11.5px; }
@@ -21,6 +22,7 @@
 /* (Settings' segments: the pick's highlight is a pill that slides over to it, like the view tabs') */
 :is(#setbody, #insp) .seg.pill { position: relative; } :is(#setbody, #insp) .seg.pill > button { position: relative; z-index: 1; } :is(#setbody, #insp) .seg.pill > button.on { background: none; }   /* (the edit panel's too) */
 :is(#setbody, #insp) .seg.pill > .ind, #czTabs.pill > .ind, .sp-seg > .ind { border-radius: 6px; background: var(--seg-on, var(--g26, #262626)); }
+.su-fold.su-said { margin-top: -12px; transition: grid-template-rows 280ms var(--e-move), margin-top 280ms var(--e-move), opacity 200ms ease; } .su-fold.su-said.open { margin-top: 0; }   /* (the setup screen's yellow answer opens as its steps do; shut it takes no gap of the column either) */
 .setkeep { display: inline-flex; align-items: center; gap: 10px; flex: none; } .setkeep .setin { width: 64px; text-align: right; font-variant-numeric: tabular-nums; } .setkeep .setin.spin { width: 78px; }   /* (Keep: the days, or forever) */
 .tog2 { width: 34px; height: 19px; border-radius: 999px; background: var(--g2a, #2a2a2a); position: relative; border: 0; cursor: pointer; flex: none; transition: background 220ms; }
 .tog2::after { content: ''; position: absolute; top: 2.5px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #9a9a9a; transition: transform 220ms var(--e-move), background 220ms; }   /* (it slides across; the page plays it when it draws a switch again) */

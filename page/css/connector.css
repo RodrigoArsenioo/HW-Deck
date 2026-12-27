@@ -64,10 +64,10 @@
 #gmodal .gx-s5 b.y { color: var(--yellow); } #gmodal .gx-s5 b.r { color: var(--red); }
 #gmodal .gx-s5 > div > span { display: block; font-size: 11.5px; color: #8a8a8a; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 #gmodal .gx-s5 > div > span i { font-style: normal; color: #e8e8e8; }
-#gmodal .gx-s5 .gx-nbar { height: 8px; margin: 9px 0 7px; }#gmodal .gx-split { display: flex !important; gap: 10px; overflow: visible !important; } #gmodal .gx-split span { display: inline-flex; align-items: center; gap: 5px; }
+#gmodal .gx-s5 .gx-nbar { height: 8px; margin: 9px 0 7px; }#gmodal .gx-split { display: flex !important; flex-wrap: wrap; gap: 2px 10px; overflow: visible !important; } #gmodal .gx-split span { display: inline-flex; align-items: center; gap: 5px; }
 #gmodal .gx-split i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; } #gmodal .gx-split b { display: inline; font-size: 11.5px; font-weight: 500; color: #e8e8e8; }
 #gmodal .gx-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 32px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--g24, #242424); }
-#gmodal .gx-grp .gx-ch { display: flex; justify-content: space-between; margin-bottom: 4px; } #gmodal .gx-grp .gx-ch span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+#gmodal .gx-grp .gx-ch { display: flex; justify-content: space-between; margin-bottom: 4px; } #gmodal .gx-grp .gx-ch:not(.gx-ch4) { display: grid; grid-template-columns: minmax(80px, 1fr) 46px 64px; gap: 10px; } #gmodal .gx-grp .gx-ch:not(.gx-ch4) span { text-align: right; } #gmodal .gx-grp .gx-ch span { text-transform: none; letter-spacing: 0; font-weight: 400; }
 #gmodal .gx-rw { display: grid; grid-template-columns: minmax(80px, 1fr) 46px 64px; gap: 10px; align-items: center; height: 28px; font-size: 12px; }
 #gmodal .gx-rw .n { color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #gmodal .gx-rw .a { text-align: right; color: #6f6f6f; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -75,7 +75,7 @@
 #gmodal .gx-rw .m u { text-decoration: none; color: #6f6f6f; font-weight: 400; font-size: 11px; margin-left: 2px; }
 #gmodal .gx-rw .m.y { color: var(--yellow); } #gmodal .gx-rw .m.r { color: var(--red); }
 #gmodal .gx-rw.nil .n, #gmodal .gx-rw.nil .m { color: var(--g70, #707070); }
-#glist.still .gx-det { transition: none; }
+#glist.still .gx-det, #glist.still .gx-sess { transition: none; }
 /* Sessions' header: real buttons with an icon; Customize open is lit grey, not blue; Clear warms to red */
 /* a popup's header actions (Sessions, Warning history): plain icons like the close X beside them, no boxes; a soft highlight under the pointer; Clear warms to red */
 .gxh-b { display: inline-flex; align-items: center; justify-content: center; margin-right: 2px; background: none; border: 0; color: #7a7a7a; font: inherit; padding: 7px; border-radius: 8px; cursor: pointer; transition: background 150ms, color 150ms; }
@@ -112,14 +112,14 @@
 /* Compare: a mode of its own beside Pick, Pick's squares on the rows (A and B: Pick's filled square with the letter), its own bar; the comparison's header: A and B, the swap between */
 #gmodal .gx-row { position: relative; } #gmodal .gx-row > .gx-st { transition: opacity 140ms; }
 #gmodal .gx-swap svg, #gcbar .cq-sw svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#glist.cqmode .gx-sess:is(.cqa, .cqb) { background: var(--g1e, #1e1e1e); border-color: var(--g44, #444444); }
-#glist.cqmode .gx-sess:is(.cqa, .cqb) .gx-row::before { content: 'A'; border-color: #e6e6e6; background: #e6e6e6; color: #111; display: flex; align-items: center; justify-content: center; font: 700 10px/1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
-#glist.cqmode .gx-sess.cqb .gx-row::before { content: 'B'; }
+:is(#glist, .gx-gone).cqmode .gx-sess:is(.cqa, .cqb) { background: var(--g1e, #1e1e1e); border-color: var(--g44, #444444); }
+:is(#glist, .gx-gone).cqmode .gx-sess:is(.cqa, .cqb) .gx-row::before { content: 'A'; border-color: #e6e6e6; background: #e6e6e6; color: #111; display: flex; align-items: center; justify-content: center; font: 700 10px/1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+:is(#glist, .gx-gone).cqmode .gx-sess.cqb .gx-row::before { content: 'B'; }
 #gcbar .gb-n { margin-right: 4px; }
 #gcbar .cq-s { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 11px 0 9px; border: 1px solid var(--g2c, #2c2c2c); border-radius: 8px; color: #6f6f6f; white-space: nowrap; transition: background-color 140ms, border-color 140ms, color 140ms; }
-#gcbar .cq-s { min-width: 0; flex: 0 1 210px; width: 210px; box-sizing: border-box; overflow: hidden; }   /* (one size, empty or picked: the swap arrows and B never jump when A fills) */ #gcbar .cq-s b { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 18ch; }   /* (long names: the slots shrink, the buttons keep their place) */
+#gcbar .cq-s { min-width: 0; flex: 0 1 256px; width: 256px; box-sizing: border-box; overflow: hidden; }   /* (one size, empty or picked: the swap arrows and B never jump when A fills) */ #gcbar .cq-s b { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 18ch; } #gcbar .cq-s small { flex: 0 6 auto; min-width: 0; font-size: inherit; overflow: hidden; text-overflow: ellipsis; }   /* (long names: the slots shrink, the buttons keep their place) */
 #gcbar .cq-s.full { color: #9a9a9a; background: var(--g22, #222222); border-color: var(--g3a, #3a3a3a); } #gcbar .cq-s.full b { color: #ececec; font-weight: 600; }
-#gcbar .cq-s i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--g4a, #4a4a4a); box-sizing: border-box; font: 700 10px/1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: transparent; transition: background-color 120ms, border-color 120ms; }
+#gcbar .cq-s i { flex: none; font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--g4a, #4a4a4a); box-sizing: border-box; font: 700 10px/1 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: transparent; transition: background-color 120ms, border-color 120ms; }
 #gcbar .cq-s.full i { border-color: #e6e6e6; background: #e6e6e6; color: #111; }
 #gcbar .cq-sw { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: 0; background: none; color: #8a8a8a; border-radius: 7px; cursor: pointer; transition: background-color 140ms, color 140ms; } #gcbar .cq-sw:hover:not(:disabled) { background: var(--g24, #242424); color: #fff; } #gcbar .cq-sw:disabled { color: #3c3c3c; cursor: default; }
 #gmodal .gx-swap svg { width: 15px; height: 15px; }
@@ -165,5 +165,6 @@
 #gcz .gz-ph, #gcz .gz-s > .ib { width: 28px; flex: none; }   /* (a row's switch in one column whether it has an x or not) */
 #gcz .gz-add { display: flex; flex-direction: column; min-width: 0; }
 #gcz .gz-note { font-size: 11.5px; color: #6f6f6f; margin-top: 8px; line-height: 1.5; }
-@media (max-width: 760px) { #gmodal .gx-s5 { grid-template-columns: 1fr 1fr; } #gmodal .gx-s5 > div { border-left: 0; border-top: 1px solid var(--g24, #242424); } #gcz .gz { grid-template-columns: 1fr; } }
+@media (max-width: 940px) { #gmodal .gx-s5 > div:last-child > span { white-space: normal; text-wrap: balance; } }   /* (which one was too hot, whole) */
+@media (max-width: 760px) { #gmodal .gx-s5 { grid-template-columns: 1fr 1fr; } #gmodal .gx-s5 > div { border-left: 0; border-top: 1px solid var(--g24, #242424); } #gmodal .gx-s5 > div:nth-child(-n+2) { border-top: 0; } #gmodal .gx-s5 > div:last-child:nth-child(odd) { grid-column: 1 / -1; } #gcz .gz { grid-template-columns: minmax(0, 1fr); } }
 

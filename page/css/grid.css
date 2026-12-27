@@ -2,6 +2,7 @@
 .gsplit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 44rem), 1fr)); gap: calc(0.92rem * var(--sp, 1)); align-items: start; }
 .gt col.c1 { width: 26%; } .gt col.c2 { width: 15%; } .gt col.c3, .gt col.c4, .gt col.c5 { width: 9%; } .gt col.c6 { width: 10%; }
 .gtable { container-type: inline-size; }
+@container (min-width: 44rem) and (max-width: 60rem) { .gt col.c1 { width: 24%; } .gt col.c6 { width: 12.5%; } }   /* ("1,500 800" whole) */
 @container (max-width: 44rem) {
   .gt th:nth-child(6), .gt th:nth-child(7), .gt td.glines, .gt td.ginfo { display: none; }
   .gt col.c6, .gt col.c7 { width: 0; } .gt col.c1 { width: 34%; } .gt col.c2 { width: 24%; } .gt col.c3, .gt col.c4, .gt col.c5 { width: 14%; }
@@ -9,7 +10,7 @@
 .gtable { background: var(--tile, #151515); border: 1px solid var(--card-line, #232323); border-radius: var(--card-r, 0.92rem); box-shadow: var(--tile-sh, none); padding: 0.15rem 0.62rem 0.62rem; min-width: 0; }
 table.gt { width: 100%; border-collapse: collapse; font-size: 0.96rem; table-layout: fixed; }
 .gt th { color: #767676; font-weight: 500; font-size: 0.85rem; text-align: center; padding: 0.69rem 0.3rem 0.62rem; border-bottom: 1px solid var(--g24, #242424); white-space: nowrap; }
-.gt th.l { text-align: left; }
+.gt th.l { text-align: left; } .gt th:nth-child(7) { padding-left: 0.77rem; }
 .gt td { padding: 0.5rem 0.3rem; text-align: center; color: #a8a8a8; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 150ms; }
 .gt td.gname { text-align: left; color: #9c9c9c; }
 .gt td.gname svg { vertical-align: -0.1rem; margin-right: 0.54rem; }

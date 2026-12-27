@@ -9,7 +9,7 @@ for (const k of ['L', 'R']) Object.assign(DR[k], { pinned: false, hover: false, 
 // side Storage leaves. The settings, pinned or not, open away from what you selected, so they never cover it; only
 // moved by hand (placed) they stay where you put them, until unpinned)
 function drawerOpen(k) {
-  const d = DR[k]; if (!S.edit) return false;
+  const d = DR[k]; if (!S.edit || (k === 'L' && !gd && suOn())) return false;   // (the setup screen: nothing to place yet, a pinned Storage waits too)
   if (drag && drag.started) return d.hover;
   // (a handle held and moved, a tile's corner, a column's line or a row's: both drawers are away as in a drag, so what
   // is being sized is never under one, and back when it is let go)
@@ -182,7 +182,8 @@ sectionsEl.addEventListener('pointerup', ev => {
 });
 sectionsEl.addEventListener('click', ev => {
   if (justDragged) return;
-  if (ev.target.closest('#setupRestart')) { restartHwinfo(); return; }
+  if (ev.target.closest('#setupRestart')) { hwPress(); return; }
+  if (ev.target.closest('#suHand')) { suHand(); return; }
   const catEl = ev.target.closest('.dcat');
   if (ev.target.closest('.ren') && catEl) { renameCat(catEl); return; }
   if (ev.target.closest('.del') && catEl) {
@@ -269,14 +270,14 @@ sectionsEl.addEventListener('scroll', () => { hidePrev(); if (!scrollT) scrollT 
 // ---------- events: Storage ----------
 $('vlist').addEventListener('scroll', () => requestAnimationFrame(() => drawRows()));   // (no argument: the frame's time would read as a scroll read)
 let qSayT = 0;
-$('q').addEventListener('input', e => { query = e.target.value; $('vlist').scrollTop = 0; renderStorage(); clearTimeout(qSayT); qSayT = setTimeout(() => { live.textContent = plural(rows.filter(x => !x.g).length, 'reading'); }, 600); });   // (said once typing stops)
-$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b || b.classList.contains('zero')) return;   // (a dimmed chip, nothing found for it, can't be picked)
-  typeFilter = b.dataset.t; $('vlist').scrollTop = 0; storGlide = {}; renderStorage(); });
-$('hideIn').addEventListener('click', () => { hideIn = !hideIn; $('hideIn').classList.toggle('on', hideIn); $('hideIn').setAttribute('aria-pressed', hideIn); renderStorage(); });
+$('q').addEventListener('input', e => { query = e.target.value; storSnap(); $('vlist').scrollTop = 0; renderStorage(); clearTimeout(qSayT); qSayT = setTimeout(() => { live.textContent = plural(rows.filter(x => !x.g).length, 'reading'); }, 600); });   // (said once typing stops)
+$('typeSel').addEventListener('change', e => { typeFilter = e.target.value; storSnap(); $('vlist').scrollTop = 0; renderStorage(); });
+$('hideIn').addEventListener('click', () => { hideIn = !hideIn; $('hideIn').classList.toggle('on', hideIn); $('hideIn').setAttribute('aria-pressed', hideIn); storSnap(); renderStorage(); });
 $('vspace').addEventListener('click', e => {
+  if (e.detail > 1 && performance.now() - dselAt < 700) return;
   if (e.detail > 1 && e.target.closest('[data-act], .addall')) return;   // (a double-click's second press: the next row moved up under it)
-  if (e.target.closest('#qClear')) { query = ''; $('q').value = ''; typeFilter = 'all'; hideIn = false; $('hideIn').classList.remove('on'); $('hideIn').setAttribute('aria-pressed', false); renderStorage(); return; }   // (and what's in the view: it alone can empty the list)
-  if (e.target.closest('#qHidden')) { typeFilter = 'hidden'; $('vlist').scrollTop = 0; renderStorage(); return; }
+  if (e.target.closest('#qClear')) { query = ''; $('q').value = ''; typeFilter = 'all'; hideIn = false; $('hideIn').classList.remove('on'); $('hideIn').setAttribute('aria-pressed', false); storSnap(); renderStorage(); return; }   // (and what's in the view: it alone can empty the list)
+  if (e.target.closest('#qHidden')) { typeFilter = 'hidden'; storSnap(); $('vlist').scrollTop = 0; renderStorage(); return; }
   const g = e.target.closest('.vrow.g');
   if (g) {
     const s = Number(g.dataset.gs), sk = SENS[s].key;
@@ -285,18 +286,19 @@ $('vspace').addEventListener('click', e => {
       const keys = READ.filter(r => r.s === s).map(r => r.key), hide = ha.dataset.act === 'hides';
       setHide(h => { h.r = h.r.filter(k => !keys.includes(k)); h.show = h.show.filter(k => !keys.includes(k)); h.s = without(h.s, sk); h.showS = without(h.showS, sk);
         if (hide) h.s.push(sk); else if (READ.some(r => r.s === s && autoHid(r))) h.showS.push(sk); });
-      toast(hide ? SENS[s].short + ' hidden from Storage: the Hidden chip brings it back' : SENS[s].short + ' is back in Storage');
+      toast(hide ? SENS[s].short + ' hidden from Storage: pick Hidden beside the search to bring it back' : SENS[s].short + ' is back in Storage');
       return;
     }
     if (e.target.closest('.addall')) {
       const toks = query.toLowerCase().split(/\s+/).filter(Boolean), iv = inView();
       const keys = READ.filter(r => r.s === s && passes(r, toks, iv) && !iv.has(r.key)).map(r => r.key);
       if (!keys.length) { toast('Everything there is already in the view'); return; }
-      addKeys(keys, null, null, SENS[s].short + (typeFilter !== 'all' && typeFilter !== 'own' && TYPE_NAME[typeFilter] ? ' ' + TYPE_NAME[typeFilter].toLowerCase() : ''));
+      if (hideIn) storSnap();   // (what is in the view is kept out: they leave the list)
+      addKeys(keys, null, null, SENS[s].short + (typeFilter !== 'all' && typeFilter !== 'own' && TYPE_NAME[typeFilter] ? ' ' + TYPE_NAME[typeFilter].toLowerCase() : '')); storGlide = null;
       return;
     }
     if (collapsedGroups.has(sk)) collapsedGroups.delete(sk); else collapsedGroups.add(sk);
-    storGlide = { gs: s }; renderStorage(); return;
+    storSnap(); renderStorage(); return;
   }
   const row = e.target.closest('.vrow.r'); if (!row) return;
   const act = e.target.closest('[data-act]');
@@ -305,10 +307,10 @@ $('vspace').addEventListener('click', e => {
     // (shown again: an exception kept only while its sensor, or the default, would still hide it)
     setHide(h => { h.r = without(h.r, k); h.show = without(h.show, k); const sk = r && SENS[r.s] ? SENS[r.s].key : '';
       if (hide) h.r.push(k); else if (r && !h.showS.includes(sk) && (h.s.includes(sk) || autoHid(r))) h.show.push(k); });
-    if (hide) toast((r ? r.label : 'It') + ' hidden from Storage: the Hidden chip brings it back');
+    if (hide) toast((r ? r.label : 'It') + ' hidden from Storage: pick Hidden beside the search to bring it back');
     return;
   }
-  if (act && act.dataset.act === 'add') { const t = targetForAdd(), r = BYKEY.get(row.dataset.key); addKeys([row.dataset.key], t.cat, t.index, r ? SENS[r.s].short : null); }
+  if (act && act.dataset.act === 'add') { const t = targetForAdd(), r = BYKEY.get(row.dataset.key); if (hideIn) storSnap(); addKeys([row.dataset.key], t.cat, t.index, r ? SENS[r.s].short : null); storGlide = null; }
   if (act && act.dataset.act === 'link' && relinkFor) {
     const cid = relinkFor, r = BYKEY.get(row.dataset.key);
     if (!S.L.cells[cid] || !r) { endRelink(); renderView(false); return; }   // the cell went while picking
@@ -333,13 +335,22 @@ $('addPred').onclick = () => {
   });
 };
 function startRelink(cid) {
+  const b = $('relinkBar'), out = DR.L.el.classList.contains('open');   // (Storage out already: the bar grows in over its list; else it comes with the drawer)
   if (!S.edit) setEdit(true);
+  if (out) storSnap();
   relinkFor = cid; sel = cid; selCat = null; const c = S.L.cells[cid];
   const lbl = c.match ? c.match.split('|')[1] : '';
-  $('relinkBar').hidden = false; $('relinkTxt').textContent = 'Pick the reading for "' + (c.name || lbl || 'this cell') + '"';
+  const shut = b.hidden || b.inert; b.hidden = false; $('relinkTxt').textContent = 'Pick the reading for "' + (c.name || lbl || 'this cell') + '"';
+  if (shut) boxFold(b, true, out ? 280 : 0);
   // the search starts with the label; if this PC calls it something else, the list says so and offers everything
   query = lbl; $('q').value = lbl; typeFilter = 'all'; renderStorage(); renderView(false); renderInsp();
 }
-function endRelink(quiet) { if (!relinkFor && quiet) return; relinkFor = null; $('relinkBar').hidden = true; query = ''; $('q').value = ''; if (!quiet) renderStorage(); syncDrawers(); }
+function endRelink(quiet) {
+  if (!relinkFor && quiet) return; relinkFor = null;
+  const b = $('relinkBar'), stay = !quiet && DR.L.el.classList.contains('open') && drawerOpen('L');   // (Storage stays out: the bar folds away and the rows glide; going with the drawer, as it is)
+  if (stay) storSnap();
+  if (!b.hidden) boxFold(b, false, stay ? 220 : 0);
+  query = ''; $('q').value = ''; if (!quiet) renderStorage(); syncDrawers();
+}
 $('relinkCancel').onclick = () => { endRelink(); renderView(false); };
 

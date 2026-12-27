@@ -23,7 +23,7 @@ function gxSummary(x, sp, items) {
       : '<div><em>played</em><b>' + durTxt(gxPlay(x)) + '</b><span>' + (away >= 60 ? durTxt(away) + ' not in front' : 'all of it in front') + '</span></div>') +
     '<div><em>hottest</em><b class="' + hl + '">' + (hot ? gxF(hot.m, 1) + '<small>' + esc(hot.u) + '</small>' : '--') + '</b><span>' + (hot ? esc(hot.main && GX_MAIN[hot.n] ? GX_MAIN[hot.n][0] : hot.n) : '') + '</span></div>' +
     '<div class="w2"><em>limited by</em>' + (sp.n ? gxNbar(sp) + '<span class="gx-split">' + split + '</span>' : '<b>--</b>') + '</div>' +
-    '<div><em>warnings</em><b>' + wn + '</b><span>' + (wl.length ? esc(gxWarn(wl[0])) : wn ? '' : 'none') + '</span></div></div>';
+    '<div><em>warnings</em><b>' + wn + '</b><span>' + (wl.length ? wl.slice(0, PHONE ? 8 : 1).map(w => esc(gxWarn(w))).join('<br>') + (PHONE && wl.length > 8 ? '<br>and ' + (wl.length - 8) + ' more' : '') : wn ? '' : 'none') + '</span></div></div>';
 }
 // (lazy: the chart gets a place, drawn when the session first opens)
 function gxDetail(x, sp, gi, lazy, foot) {
@@ -31,7 +31,7 @@ function gxDetail(x, sp, gi, lazy, foot) {
   if (!items.length && !gxHasTl(D)) return '<div class="gx-in"><div class="gx-nil">No readings were recorded for this session.</div>' + (foot || '') + '</div>';
   let h = '', grp = '';
   const flush = () => { if (grp) { h += '<div class="gx-groups">' + grp + '</div>'; grp = ''; } };
-  const group = (name, rows) => '<div class="gx-grp"><div class="gx-ch">' + esc(name) + '<span>avg &nbsp; max</span></div>' + rows + '</div>';
+  const group = (name, rows) => '<div class="gx-grp"><div class="gx-ch">' + esc(name) + '<span class="a">' + (/class="a">(?!of |peak|--|<)/.test(rows) ? 'avg' : '') + '</span><span class="m">max</span></div>' + rows + '</div>';   // (each word over its own column; 'of 64 GB' is no average)
   for (const s of G.secs) {
     if (s.hide) continue;
     if (s.kind === 'summary') { flush(); h += gxSummary(x, sp, items); }
@@ -77,7 +77,7 @@ let gzKeys = [];
 // every default row's, so all of them would glide in from the last one's place. The notes and "+ New category"
 // glide with the rows)
 const gzKey = el => el.classList.contains('gz-s') ? 's|' + el.dataset.id : el.classList.contains('gz-c') ? 'c|' + (el.dataset.k || '') : 'n|' + (el.dataset.gz || el.textContent.slice(0, 40));
-const GZ_GL = '.gz-s, .gz-c:not(.gz-ghost), .gz-note, [data-gz="addsec"]';   // (a row folding away is not a row: a second change during its fold)
+const GZ_GL = '.gz-s:not(.gz-ghost), .gz-c:not(.gz-ghost), .gz-note, [data-gz="addsec"]';   // (a row folding away is not a row: a second change during its fold)
 function gzTops(box) { if (box.hidden || box._out || motionMode() === 'off') return null; const m = new Map(); for (const el of box.querySelectorAll(GZ_GL)) m.set(gzKey(el), el.getBoundingClientRect().top); return m; }
 let gzSel0 = null;   // (the category drawn last: another one is a new list, not readings in or out)
 function gzSnap(box) {
@@ -141,6 +141,12 @@ function gzFold(box, inn) {
   box._out = !inn; box.style.overflow = 'hidden';
   box.animate(inn ? [zero, full] : [full, zero], { duration: 300, easing: SUM_E }).onfinish = () => { box.style.overflow = ''; if (box._out && !GZ.on) { box._out = false; box.hidden = true; box.innerHTML = ''; } };
 }
+// (a category taken out, or the readings of the one that was picked: the old piece itself back in its column where it
+// stood, fading out; the next drawing wipes it. cz-ghost: its switch is not counted, togSnap)
+function gzLeave(el, top, to) {
+  for (const r of [el, ...el.querySelectorAll('.gz-c')]) { r.classList.add('gz-ghost', 'cz-ghost'); for (const a of ['data-i', 'data-id', 'data-k', 'data-list']) r.removeAttribute(a); }
+  el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:absolute;left:0;right:0;margin:0;top:' + top + 'px'; to.append(el); tkOut(el);
+}
 function renderGz() {
   const box = $('gcz');
   if (!GZ.on) { gzFold(box, false); $('gcustom').classList.remove('on'); if (gzKeys.length) { gzKeys = []; subscribe(); } return; }
@@ -166,15 +172,25 @@ function renderGz() {
   h += '<div class="gz-add"><div class="gx-ch">readings<span>' + (s ? '+ adds to ' + esc(s.name) : '') + '</span></div>' + spGzPick() + '</div></div>';   // (the layout or Storage, the reading picker's; Storage is in its menu)
   const tw = togSnap(box), gt = gzTops(box), was = box.hidden || box._out;
   const h0 = was ? 0 : box.getBoundingClientRect().height, gold = !was && gzSel0 === GZ.sel ? gzSnap(box) : null;   // (the same category's rows as they were: a reading in or out grows or folds)
+  const an = !was && motionMode() !== 'off', pick = an && gzSel0 !== GZ.sel, oc = pick ? box.querySelector('.gz-cells > [data-list="cells"]') : null, ocT = oc ? oc.offsetTop : 0;
+  const gone = an ? [...box.querySelectorAll('.gz-s:not(.gz-ghost)')].filter(el => !secs.some(s => s.id === el.dataset.id)).map(el => [el, el.offsetTop]) : [];
   for (const a of box.getAnimations()) a.cancel(); box._out = false; box.style.overflow = '';
   box.innerHTML = h; box.hidden = false;
   togSlide(box, tw);
+  if (pick) {   // (another category: its mark lights as the old one's goes out, put back for a frame as togSlide does)
+    const rs = [...box.querySelectorAll('.gz-s')].filter(r => r.dataset.id === GZ.sel || r.dataset.id === gzSel0);
+    for (const r of rs) r.classList.toggle('on'); void box.offsetWidth; for (const r of rs) r.classList.toggle('on');
+    tkFadeIn(box.querySelector('.gz-cells > .gx-ch'), 180);
+  }
   if (was) gzFold(box, true); else { const fr = gzGlide(box, gt, gold); gzHeight(box, h0); gzReveal(box, fr); }   // (what a click brought, in sight; measured with its chips and readings in, or it opens short and jumps at the end)
+  for (const [el, t] of gone) gzLeave(el, t, box.querySelector('.gz-secs'));
+  if (oc) gzLeave(oc, ocT, box.querySelector('.gz-cells'));
   gzSel0 = GZ.sel; spAfter();
   gzFit(box);
 }
 // (a category's small line ("4 readings") squeezed by a long name to a few letters ("4.") steps out of sight instead)
-function gzFit(box) { for (const x of box.querySelectorAll('.gz-s .x, .gz-c .x')) { x.classList.remove('cut'); x.classList.toggle('cut', x.scrollWidth > x.clientWidth + 1 && x.clientWidth < 48); } }
+function gzFit(box) { for (const x of box.querySelectorAll('.gz-s .x, .gz-c .x')) { x.classList.remove('cut'); x.classList.toggle('cut', x.scrollWidth > x.clientWidth + 1 && x.clientWidth < Math.max(48, 0.6 * x.scrollWidth)); } }
+addEventListener('resize', () => { if (GZ.on) gzFit($('gcz')); });
 $('gcustom').onclick = () => { if (PK.g.mode === 'bin') pkMode('g', null); GZ.on = !GZ.on; renderGz(); };
 $('gcz').addEventListener('click', e => {
   const b = e.target.closest('[data-gz]'), row = e.target.closest('.gz-s');

@@ -1,6 +1,6 @@
 /* ---- the Look page: the preview on the left, every theme on the right as tall as it (by colour, Saved first, the dropdown jumps), Save beside the dropdown; the accent's box beside its control; the palette's rows; the colour editor floating over them ---- */
 .lk-th-h { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.lk-th-r { display: flex; align-items: center; gap: 10px; }
+.lk-th-r { position: relative; display: flex; align-items: center; gap: 10px; }
 .lk-dd { position: relative; display: flex; width: 300px; flex: none; }
 .lk-dd > .dsel > span { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; }
 .dsel-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

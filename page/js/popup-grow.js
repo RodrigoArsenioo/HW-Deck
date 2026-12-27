@@ -68,8 +68,25 @@ function growPlain(m, card) {
   m._grow = card.animate([{ transform: from, opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'none', opacity: 1 }], { duration: POP_IN, easing: POP_EASE_IN });
   popDimIn(m, 'rgba(0, 0, 0, 0)', 'blur(0px)');
 }
+// on a phone a popup is a sheet: it comes up from the screen's lower edge and goes back down there, whatever opened it (the
+// grow squeezed a sheet as tall as the screen out of a row of the menu). The small questions keep the grow
+const isSheet = m => PHONE && m.id !== 'cmodal', SHEET_IN = 460, SHEET_OUT = 300, SHEET_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const sheetLow = card => 'translateY(' + Math.max(0, innerHeight - card.offsetTop) + 'px)';
+function sheetUp(m, card) {
+  if (!motionOn()) return;
+  m._grow = card.animate([{ transform: sheetLow(card), opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: SHEET_IN, easing: SHEET_EASE });
+  popDimIn(m, 'rgba(0, 0, 0, 0)', 'blur(0px)');
+}
+function sheetDown(m, card) {
+  // (pulled down by a finger, sheet-pull.js: on from there at the finger's speed)
+  const now = popNow(m), p = m._pl, ms = p ? plMs(p.H - p.now, p.v || 0) : SHEET_OUT; if (p) { m.classList.add('zout'); pullOff(m); } popStop(m); m.classList.add('zout'); m.inert = true;   // (zout while its transitions are still off: else it would go out and fade in again)
+  m._dimOut = m.animate([{ backgroundColor: now.bg, backdropFilter: now.bf }, { backgroundColor: 'rgba(0, 0, 0, 0)', backdropFilter: 'blur(0px)' }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+  const a = m._zout = card.animate([{ transform: now.tf, opacity: 1 }, { transform: sheetLow(card), opacity: 1 }], { duration: ms, easing: p ? SHEET_EASE : PM_HOME, fill: 'forwards' });
+  a.onfinish = () => { if (m._zout !== a) return; m.style.transition = 'none'; m.classList.remove('zout'); m.inert = false; void m.offsetWidth; m.style.transition = ''; popStop(m); };
+}
 function growFrom(m) {
   const card = popCard(m); m._src = m._srcKey = null; pmStop(m);
+  if (card && isSheet(m)) return sheetUp(m, card);
   if (!card || !motionOn() || !lastPress || performance.now() - lastPress.t > 700 || m.contains(lastPress.el) || !lastPress.el.isConnected) return;
   if (card.classList.contains('mwrap')) return growPlain(m, card);
   const src = lastPress.el.closest(PM_SRC) || lastPress.el, br = src.getBoundingClientRect();
@@ -81,11 +98,12 @@ function growFrom(m) {
 // opened again on its way home: back out from where it got to, dim and all (st: where its flight was, null: a plain one)
 function popBack(m, now, st) {
   if (st) pmLanded(m, m._grow = pmRun(m, now.card, st.R, st.rs, st.t, 1, Math.max(160, PM_IN * (1 - st.t)), st.from));
-  else m._grow = now.card.animate([{ transform: now.tf, opacity: now.op }, { transform: 'none', opacity: 1 }], { duration: POP_IN, easing: POP_EASE_IN });
+  else m._grow = now.card.animate([{ transform: now.tf, opacity: now.op }, { transform: 'none', opacity: 1 }], { duration: POP_IN, easing: isSheet(m) ? SHEET_EASE : POP_EASE_IN });
   popDimIn(m, now.bg, now.bf);
 }
 // closing: back into what opened it, from wherever the card is now
 function shrinkHome(m, busy) {
+  if (isSheet(m) && !busy && motionOn() && popCard(m)) return sheetDown(m, popCard(m));
   const card = popCard(m), el = card && !card.classList.contains('mwrap') && !busy && motionOn() ? popSrc(m) : null;
   if (!el) {
     // nothing to go home to (what opened it is gone, or another popup is taking over): the plain way out. From a flight
@@ -99,6 +117,7 @@ function shrinkHome(m, busy) {
     }
     pmStop(m); return shrinkPlain(m, busy);
   }
+  for (const a of card.getAnimations()) if (a.id === 'cardh') a.cancel();   // (cardTurn on its way: the flight is built on the height it ends at)
   const now = popNow(m), r = el.getBoundingClientRect();
   // (from a flight still on its way up: where it is; from the open card: all of it)
   const st = pmTake(m, card) || { t: 1, from: { kid: 1, box: 1 } };
@@ -145,7 +164,7 @@ function stackModals() {
 }
 // (Saves, Settings, Sessions and Warning history: the focus into the card on open, back to what had it on close, as the
 // cell popup and the question do, so a screen reader and Enter stay in the popup)
-const FOCUS_M = ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal'];
+const FOCUS_M = ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal', 'phmodal', 'rgmodal'];
 function modalFocus(m, open) {
   const ae = document.activeElement;
   if (open) { if (!m.contains(ae)) m._opener = ae && ae !== document.body ? ae : null; const c = m.querySelector('.mcard'); if (c && !c.contains(ae)) c.focus({ preventScroll: true }); return; }
@@ -164,18 +183,18 @@ const modalObs = new MutationObserver(rs => {
       // (opened again on its way home: back out from where it is. Not when something else was clicked meanwhile,
       // another cell while this one's popup closes: that is a new popup, from the new cell)
       const press = lastPress && performance.now() - lastPress.t <= 700 && lastPress.el.isConnected && !m.contains(lastPress.el) ? lastPress.el.closest(PM_SRC) || lastPress.el : null;
-      const back = m._zout && motionOn() && !(press && press !== m._src) ? popNow(m) : null;
+      const back = m._zout && motionOn() && !(press && press !== m._src && !isSheet(m)) ? popNow(m) : null;
       const st = back ? pmTake(m, back.card) : null;   // (where its flight was)
-      popStop(m); m.classList.remove('zout'); m.inert = false; m._openAt = performance.now();
+      pullOff(m); popStop(m); m.classList.remove('zout'); m.inert = false; m._openAt = performance.now();
       if (back) popBack(m, back, st); else growFrom(m);
     }
-    else if (!m.classList.contains('open') && wasOpen) shrinkHome(m, opening);   // (one closing as another opens, a swap: it fades, two flights at once were busy)
+    else if (!m.classList.contains('open') && wasOpen) { shrinkHome(m, opening); if (m._pl) setTimeout(() => { if (!m.classList.contains('open')) pullOff(m); }, 320); }   // (one closing as another opens, a swap: it fades, two flights at once were busy)
     if (FOCUS_M.includes(m.id) && m.classList.contains('open') !== wasOpen) modalFocus(m, !wasOpen);
   }
   stackModals();
   if (was && !modalUp && motionOn()) { if (feed.got) updateView(false, true); motionRun(); }   // (closed: the fans turn again at once, in Full only; their rates set again first)
 });
-const watchModal = m => modalObs.observe(m, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+const watchModal = m => { modalObs.observe(m, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }); if (PHONE) pullWatch(m); };
 for (const m of document.querySelectorAll('.modal')) watchModal(m);
 // (a build's own popup, made after the page: Controls in the fork's extras.js; without this the view kept moving
 // under it, and Full stuck still after a popup over it closed first)

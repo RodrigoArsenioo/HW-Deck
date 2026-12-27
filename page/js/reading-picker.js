@@ -4,7 +4,7 @@
 // its category (the menu stays, a tick on the ones in). It opens as dselOpen ({ s, b, m, sp }), so everything that waits
 // for an open list waits for it too. Motion: the dropdown's own in and out, Customize's grow / fold (czDur, CZ_E), the
 // seg's slide ----------
-const SP = { tab: { one: 'layout', gz: 'layout' }, q: { one: '', gz: '' }, ty: { one: 'all', gz: 'all' }, shut: { one: new Set(), gz: new Set() } };
+const SP = { tab: { one: 'layout', gz: 'layout' }, q: { one: '', gz: '' }, ty: { one: 'all', gz: 'all' }, shut: { one: new Set(), gz: new Set() }, keep: {} };
 const SP_TYS = ['all', 'own', 'fps', 'temp', 'volt', 'fan', 'power', 'current', 'clock', 'usage', 'other'];
 const spTy = r => isOwn(r) ? 'own' : isPM(r) ? 'fps' : r.t;
 const spWrap = sel => '<div class="hs-sel">' + sel + '</div>';
@@ -74,7 +74,8 @@ function spLayHtml(d) {
   return gs.map(g => (g.name ? '<div class="dsel-g" role="presentation">' + esc(g.name) + '</div>' : '') + g.items.map(x => { const on = have.has(x.key);
     return '<button type="button" role="option" aria-selected="' + on + '" data-spk="' + esc(x.key) + '" data-spn="' + esc(x.name) + '"' + (on ? ' class="on"' : '') + (!on && full ? ' disabled' : '') + '><span>' + esc(x.name) + '</span>' + (on ? '<span class="sp-tk">' + ICONS.check + '</span>' : '') + '</button>'; }).join('')).join('');
 }
-const spChips = kind => { const c = spStoRows(kind, 'all').counts, on = SP.ty[kind]; return SP_TYS.filter(t => c[t] || t === on).map(t => '<button class="chip' + (on === t ? ' on' : '') + (!c[t] ? ' zero' : '') + '" data-spc="' + t + '">' + (t === 'all' ? 'All' : TYPE_NAME[t]) + ' <span class="chn">' + (c[t] || 0).toLocaleString('en-US') + '</span></button>').join(''); };
+// (while a search is typed the kinds it had stay, one with nothing found at 0 and dimmed, as Storage's list has them: its lines stay as many)
+const spChips = kind => { const c = spStoRows(kind, 'all').counts, on = SP.ty[kind]; if (!SP.q[kind].trim()) SP.keep[kind] = new Set(SP_TYS.filter(t => c[t])); const kp = SP.keep[kind]; return SP_TYS.filter(t => c[t] || t === on || (kp && kp.has(t))).map(t => '<button class="chip' + (on === t ? ' on' : '') + (!c[t] ? ' zero' : '') + '" data-spc="' + t + '">' + (t === 'all' ? 'All' : TYPE_NAME[t]) + ' <span class="chn">' + (c[t] || 0).toLocaleString('en-US') + '</span></button>').join(''); };
 const spSeg = on => '<span class="seg sp-seg" role="group"><i class="ind still"></i><button type="button" data-spv="layout"' + (on === 'layout' ? ' class="on"' : '') + '>Layout</button><button type="button" data-spv="sto"' + (on === 'sto' ? ' class="on"' : '') + '>Storage</button></span>';
 const spSearch = q => '<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="sp-q" type="search" placeholder="Search sensors, labels, units" autocomplete="off" spellcheck="false" value="' + esc(q || '') + '"></div>';
 function spSegInd(seg, glide) {
@@ -135,14 +136,21 @@ function spSub(d) {
   if (keys.join('\n') !== gzKeys.join('\n')) { gzKeys = keys; subscribe(); }
 }
 function spClosed(d) { if (gzKeys.length) { gzKeys = []; subscribe(); } }
-// a list drawn again in place (its scroll kept); a row just ticked or unticked fades as a hover does
-function spLists(d, changed) {
+// (its chips: the same ones stay the same buttons, so the lit one fades over; made again only when the kinds change)
+function spChipsUp(c, kind) {
+  const t = document.createElement('div'); t.innerHTML = spChips(kind); const a = [...c.children], b = [...t.children];
+  if (a.length !== b.length || a.some((x, i) => x.dataset.spc !== b[i].dataset.spc)) { c.innerHTML = t.innerHTML; return; }
+  a.forEach((x, i) => { if (x.className !== b[i].className) x.className = b[i].className; setText(x.lastElementChild, b[i].lastElementChild.textContent); });
+}
+// a list drawn again in place (its scroll kept); a row just ticked or unticked fades as a hover does. go: a type, a fold or
+// the search asked for it, its rows glide as Storage's (go.top: from the list's top)
+function spLists(d, changed, go) {
   const fk = d.m.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.spk : undefined;   // (the row the keys were on: on again after a toggle)
   for (const L of d.m.querySelectorAll('.sp-lst')) {
     if (L.hidden) { L._stale = true; continue; }   // (drawn when its tab is shown)
     L._stale = false;
-    const was = changed ? new Set([...L.querySelectorAll('[data-spk].on')].map(x => x.dataset.spk)) : null, st = L.scrollTop;
-    L.innerHTML = L.classList.contains('sp-dd') ? spLayHtml(d) : spStoHtml(d); L.scrollTop = st;
+    const was = changed ? new Set([...L.querySelectorAll('[data-spk].on')].map(x => x.dataset.spk)) : null, st = go && go.top ? 0 : L.scrollTop, tops = go ? rdTops(L, L) : null;
+    L.innerHTML = L.classList.contains('sp-dd') ? spLayHtml(d) : spStoHtml(d); L.scrollTop = st; if (tops) rdMove(L, L, tops);
     if (fk !== undefined) { const nx = [...L.querySelectorAll('[data-spk]')].find(x => x.dataset.spk === fk); if (nx) nx.focus({ preventScroll: true }); }
     if (!changed || motionMode() === 'off') continue;
     for (const x of L.querySelectorAll('[data-spk]')) {
@@ -152,7 +160,7 @@ function spLists(d, changed) {
       const tk = x.querySelector('.sp-tk, .inv'); if (tk) tk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' });
     }
   }
-  const c = d.m.querySelector('.chips'); if (c) c.innerHTML = spChips(d.sp.kind);
+  const c = d.m.querySelector('.chips'); if (c) spChipsUp(c, d.sp.kind);
   spSub(d);
 }
 function spPick(d, x) {
@@ -185,8 +193,8 @@ function spAfter() {
 function spClick(t, e) {
   const d = dselOpen, kind = d.sp.kind;
   const x = t.closest('[data-spk]'); if (x) { if (e && e.detail > 1 && kind === 'gz') return; spPick(d, x); return; }   // (a double click: one toggle, as the old list's + was)
-  const tw = t.closest('[data-spt]'); if (tw) { const k = tw.dataset.spt; if (SP.shut[kind].has(k)) SP.shut[kind].delete(k); else SP.shut[kind].add(k); spLists(d, false); return; }
-  const c = t.closest('[data-spc]'); if (c) { if (c.classList.contains('zero')) return; SP.ty[kind] = c.dataset.spc; spLists(d, false); const R = d.m.querySelector('.sp-rows'); if (R) { R.scrollTop = 0; spSub(d); } return; }
+  const tw = t.closest('[data-spt]'); if (tw) { const k = tw.dataset.spt; if (SP.shut[kind].has(k)) SP.shut[kind].delete(k); else SP.shut[kind].add(k); spLists(d, false, {}); return; }
+  const c = t.closest('[data-spc]'); if (c) { if (c.classList.contains('zero')) return; SP.ty[kind] = c.dataset.spc; spLists(d, false, { top: true }); return; }
   const v = t.closest('[data-spv]');
   if (v && SP.tab[kind] !== v.dataset.spv) {   // A: Layout | Storage
     SP.tab[kind] = v.dataset.spv; const seg = v.parentElement; for (const y of seg.querySelectorAll('button')) y.classList.toggle('on', y === v); spSegInd(seg, true);
@@ -220,9 +228,9 @@ function spKey(e) {
 function spVals() { if (!gzKeys.length) return; const ks = new Set(gzKeys); for (const v of dselOpen.m.querySelectorAll('.sp-rows [data-spk] .val')) { const k = v.parentElement.dataset.spk; if (!ks.has(k)) continue; const r = BYKEY.get(k); if (r) setText(v, valTxt(r)); } }
 document.addEventListener('input', e => {
   const d = dselOpen; if (!d || !d.sp || !e.target.matches('.sp-q')) return;
-  SP.q[d.sp.kind] = e.target.value; spLists(d, false); const R = d.m.querySelector('.sp-rows'); if (R) { R.scrollTop = 0; spSub(d); }
+  SP.q[d.sp.kind] = e.target.value; spLists(d, false, { top: true });
 });
-addEventListener('resize', () => dselClose(false));
+addEventListener('resize', () => { dselClose(false); closeSmenu(); });
 document.addEventListener('scroll', e => { if (dselOpen && !dselOpen.m.contains(e.target)) dselClose(false); }, true);
 // Tab and Shift+Tab: the next or last field in the settings (not their buttons); the one left applies first
 function tabField(ev) {
@@ -272,11 +280,14 @@ function renderInsp() {
   if (!S.edit) return;
   // (another cell, category or the view: the new content fades in over the old, as a Game cell's flip; its own redraws
   // stay instant. Its segments' picks are pills that slide, as Settings')
-  const sk = sel || selCat || '', sw = segSnap(box), mo = box._sk === sk && wasOpen && c ? moSnap(box, INSP_MO) : null;   // (the same cell drawn again: its rows grow and fold)
-  if (box._sk !== undefined && box._sk !== sk && wasOpen && motionMode() !== 'off') box.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: motionOn() ? 200 : 150, easing: EASE });
-  box._sk = sk; secReset(sk);
-  if (cat) { box.innerHTML = catPanel(cat); dselUp(box); segPills(box, sw); refocus(); szlAfter(); return; }
-  if (!c) { box.innerHTML = viewPanel(); dselUp(box); segPills(box, sw); refocus(); szlAfter(); return; }
+  // (the same cell drawn again: its rows grow and fold; a category's or the view's too, in the same view and on a click or a
+  // key, not as the window's size changes them)
+  const sk = sel || selCat || '', same = box._sk === sk && (!!c || box._skV === S.screen), sw = segSnap(box), mo = same && wasOpen && (c || performance.now() - userAt < 2500) ? moSnap(box, INSP_MO) : null;
+  const lk0 = mo && !c ? box.querySelector('.look.on') : null, end = () => { if (lk0) lookSlide(box, lk0.dataset.v); dselUp(box); segPills(box, sw); refocus(); szlAfter(); if (mo) moReveal(box.closest('.insp'), moIn(box, mo)); };
+  if (box._sk !== undefined && !same && wasOpen && motionMode() !== 'off') box.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: motionOn() ? 200 : 150, easing: EASE });
+  box._sk = sk; box._skV = S.screen; secReset(sk);
+  if (cat) { box.innerHTML = catPanel(cat); end(); return; }
+  if (!c) { box.innerHTML = viewPanel(); end(); return; }
   const r = c.key ? BYKEY.get(c.key) : null, sen = r ? SENS[r.s] : null;
   const g = c.gates || { mode: 'none', dir: 'above', y: NaN, r: NaN, hold: 3 };
   const unit = c.pred ? 'RPM' : unitOf(r), lk = c.pred ? 1 : gbK(r);
@@ -354,10 +365,30 @@ function renderInsp() {
   }
   h += '<div class="fgrp"><div class="btnrow">' + (isMissing(c) && !isPause(c) ? '<button class="btn" id="iRelink">Re-link</button>' : '') +
     '<button class="btn" id="iOpen">Open graphs</button><button class="btn warn" id="iRemove" aria-keyshortcuts="Delete">Remove cell<span class="kb" aria-hidden="true">Del</span></button></div></div>';
+  const e0 = same && wasOpen ? $('gErr') : null, say0 = e0 ? e0._say : undefined;
   box.innerHTML = h;
   dselUp(box); segPills(box, sw); refocus(); szlAfter();
+  if (say0 !== undefined && $('gErr')) $('gErr').textContent = $('gErr')._say = say0;   // (the lines' red words as they were: a click that ends or brings them folds them too, errSay)
   tickInsp();
   if (mo) moReveal(box.closest('.insp'), moIn(box, mo));   // (after its numbers and chart are in: measured at their size)
+}
+// a category's look picked, drawn again: the last one lit for a frame, then the new one, so the light fades over (as pickSlide;
+// before anything reads the new page's layout, or it would turn around at its start)
+function lookSlide(box, v) {
+  const b = box.querySelector('.look.on'), a = [...box.querySelectorAll('.look')].find(x => x.dataset.v === v); if (!a || !b || a === b) return;
+  for (const x of [a, b]) x.classList.toggle('on'); void box.offsetWidth; for (const x of [a, b]) x.classList.toggle('on');
+}
+// a switch drawn again in its new state: back in its old one for a frame, then let go, so its knob slides (as togSlide)
+function chkSlide(id) {
+  const x = $(id); if (!x || motionMode() === 'off') return; const on = x.checked;
+  x.classList.add('still'); x.checked = !on; void x.offsetWidth; x.classList.remove('still'); x.checked = on;
+}
+// the words under the lines' fields: growing in or folding away as they come or go while you type (the old ones stay till it
+// is shut); just there in a drawer drawn anew, moIn eases that
+function errSay(el, msg) {
+  const was = el._say; if (was === msg) return; el._say = msg;
+  if (msg || was === undefined) el.textContent = msg;
+  if (was !== undefined && !was !== !msg) boxFold(el, !!msg, 260, () => { if (!el._say) el.textContent = ''; });
 }
 const INSP_MO = '#insp > *, #insp .fgrp > *, #insp .fsbc > *, #insp .morebox > *, #insp .two > *';   // (the fields side by side too)
 // new lines start a little past where the value is now, on its bad side, at the cell's decimals (nothing without a value)
@@ -417,9 +448,10 @@ function tickInsp() {
   if (sc && c.gates && c.gates.mode !== 'none') {
     const g = c.gates;
     const og = g.other && typeof g.other === 'object' ? g.other : null, oset = og && (Number.isFinite(og.y) || Number.isFinite(og.r)), osd = g.dir === 'below' ? 'above' : 'below';
-    $('gErr').textContent = !Number.isFinite(g.y) ? 'Set the yellow value.' : gatesBad(g) ? 'Red has to be ' + (g.dir === 'below' ? 'below' : 'above') + ' yellow.' : (g.mode === 'yr' && !Number.isFinite(g.r)) ? 'Set the red value.' :
+    const bad = !Number.isFinite(g.y) ? 'Set the yellow value.' : gatesBad(g) ? 'Red has to be ' + (g.dir === 'below' ? 'below' : 'above') + ' yellow.' : (g.mode === 'yr' && !Number.isFinite(g.r)) ? 'Set the red value.' :
       og && !oset ? 'Set a yellow or red value for when it is too ' + (osd === 'below' ? 'low' : 'high') + '.' : oset && !otherOf(g) ? 'When it is ' + (osd === 'below' ? 'low' : 'high') + ', its lines have to be ' + (osd === 'below' ? 'under ' : 'over ') + lnTxt(g.y * gbK(c.key ? BYKEY.get(c.key) : null), decOfCell(c, c.key ? BYKEY.get(c.key) : null), c.key ? BYKEY.get(c.key) : null, g.dir === 'below') + (Number.isFinite(og.y) && Number.isFinite(og.r) ? ', with red ' + (osd === 'below' ? 'under' : 'over') + ' yellow' : '') + '.' : '';
-    { const bad = $('gErr').textContent, oth = /when it is|too (low|high)/.test(bad); for (const id of ['iY', 'iR', 'iOY', 'iOR']) { const f = $(id); if (f) f.setAttribute('aria-invalid', !!bad && (id.startsWith('iO') ? oth : !oth)); } }
+    errSay($('gErr'), bad);
+    { const oth = /when it is|too (low|high)/.test(bad); for (const id of ['iY', 'iR', 'iOY', 'iOR']) { const f = $(id); if (f) f.setAttribute('aria-invalid', !!bad && (id.startsWith('iO') ? oth : !oth)); } }
     const s = c.key ? series(c.key, HLEN).filter(isFinite) : [];
     if (e.v != null) s.push(e.v);
     let mn = s.length ? Math.min(...s) : 0, mx = s.length ? Math.max(...s) : 1;
@@ -525,8 +557,8 @@ insp.addEventListener('change', e => {
   if (t.id === 'cTol' || t.id === 'cHold') t.value = c.curve[t.id === 'cTol' ? 'tol' : 'hold'];   // what it keeps, not what was typed
   if (t.id === 'iHold' && c.gates && isFinite(c.gates.hold)) t.value = c.gates.hold;
   if (t.id === 'iSrc' && t.value) { setCell(c => { c.curve.src = t.value; }, true); subscribe(); renderInsp(); updateView(false, true); }
-  if (t.id === 'cWarn') { setCell(c => { if (t.checked) delete c.curve.warn; else c.curve.warn = false; }, true); renderInsp(); updateView(false, true); }
-  if (t.id === 'iOther') { setCell(c => { if (t.checked) c.gates.other = c.gates.other || {}; else delete c.gates.other; }, true); renderInsp(); updateView(false, true); }
+  if (t.id === 'cWarn') { setCell(c => { if (t.checked) delete c.curve.warn; else c.curve.warn = false; }, true); renderInsp(); chkSlide(t.id); updateView(false, true); }
+  if (t.id === 'iOther') { setCell(c => { if (t.checked) c.gates.other = c.gates.other || {}; else delete c.gates.other; }, true); renderInsp(); chkSlide(t.id); updateView(false, true); }
   if (t.id === 'iCurveOn') {
     setCell(c => {
       // off keeps the curve aside, so on brings it back
@@ -540,7 +572,7 @@ insp.addEventListener('change', e => {
         }
       } else { c.curveOff = c.curve; delete c.curve; }
     }, true);
-    subscribe(); renderInsp(); renderView(false);
+    subscribe(); renderInsp(); chkSlide(t.id); renderView(false);
   }
 });
 insp.addEventListener('keydown', e => {
@@ -601,7 +633,8 @@ insp.addEventListener('click', e => {
     else toast('No room for another point');
     renderInsp();
   }
-  if (e.target.closest('#cPaste')) { const b = $('cPasteBox'); b.hidden = !b.hidden; if (!b.hidden) $('cPasteIn').focus(); }
+  if (e.target.closest('#cPaste')) { const b = $('cPasteBox'), show = b.hidden || b.inert, m = boxFold(b, show, 260); if (show) { $('cPasteIn').focus({ preventScroll: !!m }); moReveal(insp.closest('.insp'), m); }
+    else if (m) { const sc = insp.closest('.insp'), cs = getComputedStyle(b); if (sc._czs) czScrollTo(sc, Math.max(0, Math.min(sc.scrollTop, Math.round(czHeld(sc) - parseFloat(cs.height) - moGap(b) - parseFloat(cs.marginTop) - sc.clientHeight))), null, m.first); } }   // (shut while its scroll into view still runs: back with the fold, not cut at its end)
   const del = e.target.closest('[data-del]');
   if (del && c.curve.pts.length > 2 && e.detail < 2) { inspGoneAt = performance.now(); setCell(c => { c.curve.pts.splice(Number(del.dataset.del), 1); }, true); renderInsp(); updateView(false, true); }
 });

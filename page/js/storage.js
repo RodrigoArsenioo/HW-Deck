@@ -20,9 +20,51 @@ function hidOf(r) {
   if (HS.showS.has(sk)) return 0; if (HS.s.has(sk)) return 1;
   return autoHid(r) ? 2 : 0;
 }
-function setHide(fn) { fn(S.hide); S.hide = cleanHide(S.hide); hideSets(); saveState(); renderStorage(); if (dselOpen && dselOpen.sp) spLists(dselOpen, false); }
+function setHide(fn) { fn(S.hide); S.hide = cleanHide(S.hide); hideSets(); saveState(); storSnap(); renderStorage(); if (dselOpen && dselOpen.sp) spLists(dselOpen, false); }
 const without = (a, x) => a.filter(y => y !== x);
-let storGlide = null;   // (a fold or a type chip: drawRows glides the rows)
+let storGlide = null;   // (where the rows stood before a fold, a type, a search, a hide: drawRows glides them)
+// (asked for just before the list is drawn again on a click or a letter, before its scroll, its height or its rows change;
+// not while Storage is away)
+function storSnap() { const vl = $('vlist'); storGlide = S.edit && DR.L.el.classList.contains('open') ? rdTops(vl, $('vspace')) : null; }
+// ---- a list of readings drawn again (Storage's here, the picker's in reading-picker.js): the rows that stay glide from
+// where they stood on the screen, one caught on its way from there, what is new fades in (Full), what left fades out where it
+// was, a sensor's chevron turns. l: what scrolls, box: what holds the rows (the same one in the picker) ----
+const rdKey = el => { const s = el.dataset, k = s.key || s.spk, g = s.gs || s.spt; return k ? 'r' + k : g ? 'g' + g : ''; };
+function rdTops(l, box) {
+  if (motionMode() === 'off' || document.hidden) return null;
+  const H = l.clientHeight, y0 = l.getBoundingClientRect().top + l.clientTop, m = new Map();
+  for (const el of box.children) {
+    const k = rdKey(el); if (!k) continue; const r = el.getBoundingClientRect(), y = r.top - y0; if (y <= -H || y >= 2 * H) continue;
+    m.set(k, { el, y, h: r.height, o: el.getAnimations().length ? +getComputedStyle(el).opacity : null });   // (o: caught fading in)
+  }
+  return m;
+}
+function rdMove(l, box, was) {
+  for (const g of l.querySelectorAll(':scope > .vout')) g.remove();   // (copies still going from the change before)
+  if (!was || motionMode() === 'off') return;
+  const full = motionOn(), H = l.clientHeight, st = l.scrollTop, room = l.scrollHeight, y0 = l.getBoundingClientRect().top + l.clientTop, now = new Map(), turn = [];
+  for (const el of box.children) { const k = rdKey(el); if (k) now.set(k, [el, el.getBoundingClientRect().top - y0]); }
+  for (const [k, [el, y]] of now) {
+    if (y <= -H || y >= 2 * H) continue;
+    const w = was.get(k), d = w ? w.y - y : NaN;
+    if (!(Math.abs(d) <= H)) { if (full) el.animate([{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }], { duration: 150, easing: 'ease-out' }); continue; }
+    if (w.el.classList.contains('collapsed') !== el.classList.contains('collapsed')) turn.push(el);
+    if (Math.abs(d) <= 0.5 && w.o == null) continue;
+    const a = { transform: 'translateY(' + d + 'px)' }, b = { transform: 'none' }; if (w.o != null) { a.opacity = w.o; b.opacity = getComputedStyle(el).opacity; }
+    el.animate([a, b], { duration: full ? 240 : 180, easing: EASE });
+  }
+  if (turn.length) {   // (back as it was without its transition: the page has it styled already, and letting go would turn that one around at its start)
+    const sv = turn.map(el => el.querySelector('.tw svg')); turn.forEach((el, i) => { sv[i].style.transition = 'none'; el.classList.toggle('collapsed'); });
+    void l.offsetWidth; turn.forEach((el, i) => { sv[i].style.transition = ''; el.classList.toggle('collapsed'); });
+  }
+  for (const [k, w] of was) {   // (only those in sight, and none past the list's end: it would scroll further for a moment)
+    if (now.has(k) || w.y <= -w.h || w.y >= H || w.y + st + w.h > room + 0.5) continue;
+    const g = w.el.cloneNode(true); for (const x of ['data-key', 'data-gs', 'data-spk', 'data-spn', 'data-spt', 'role', 'tabindex', 'aria-selected']) g.removeAttribute(x);
+    g.classList.add('vout'); g.setAttribute('aria-hidden', 'true'); g.style.cssText = 'position:absolute;left:0;right:0;top:' + (w.y + st) + 'px' + (w.o != null ? ';opacity:' + w.o : '');
+    l.insertBefore(g, box === l ? l.firstChild : box); tkOut(g);
+  }
+  const em = was.size ? box.querySelector(':scope > .vempty') : null; if (em) em.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });   // (rows before it: the sentence comes in; its words changing under the typing don't)
+}
 const collapsedGroups = new Set();
 function passes(r, toks, iv) {
   if (typeFilter === 'hidden' ? !hidOf(r) : hidOf(r)) return false;
@@ -50,19 +92,20 @@ function computeRows() {
   }
 }
 function renderStorage() {
-  if (!S.edit) return;
+  if (!S.edit) { storGlide = null; return; }
   computeRows();
   $('vspace').style.height = rows.length * ROWH + 'px';
   drawRows(); renderChips();
 }
 function drawRows(pre) {   // (pre: its scroll read already, before the tick wrote anything)
-  if (!S.edit) return;
+  if (!S.edit || (pre && $('relinkBar')._bf)) return;   // (the Re-link bar on its way changes the list's height: a tick's drawing then would cut the rows' glide, its values wait for the next)
   const vl = $('vlist'), sp = $('vspace');
   const top = pre ? pre.top : vl.scrollTop, hgt = (pre ? pre.h : vl.clientHeight) || 400;
+  const gl = storGlide; storGlide = null;
   if (!rows.length && READ.length) {
     const h = '<div class="vempty">No readings match' + (query ? ' "' + esc(query) + '"' : typeFilter !== 'all' ? ' this type' : '') + '. ' +
       (typeFilter !== 'hidden' && chipCounts.hidden ? plural(chipCounts.hidden, 'hidden one does', 'hidden ones do') + ': <button class="linkbtn" id="qHidden">Show hidden</button>' : '<button class="linkbtn" id="qClear">Show all</button>') + '</div>';
-    if (sp._h !== h) { sp.innerHTML = h; sp._h = h; }
+    if (sp._h !== h) { sp.innerHTML = h; sp._h = h; rdMove(vl, sp, gl); }
     if (rowKeys.length) { rowKeys = []; subscribe(); }
     $('vsticky').hidden = true;
     return;
@@ -84,46 +127,26 @@ function drawRows(pre) {   // (pre: its scroll read already, before the tick wro
     }
   }
   // the same rows as last time stay the same elements (a click that spans a tick still lands); only values change
-  // (a fold or a type chip: the rows glide from their old tops, new ones fade in in Full, the group's chevron turns;
-  // far ones just come. Every other redraw stays as it is)
-  const gl = storGlide; storGlide = null;
-  const old = gl && sp._h !== html && motionMode() !== 'off' ? new Map([...sp.children].map(el => [el.dataset.key || 'g' + el.dataset.gs, parseFloat(el.style.top)])) : null;
-  if (sp._h !== html) { sp.innerHTML = html; sp._h = html; }
-  if (old) {
-    const full = motionOn(), far = vl.clientHeight || 400;
-    for (const el of sp.children) {
-      const t0 = old.get(el.dataset.key || 'g' + el.dataset.gs), t1 = parseFloat(el.style.top);
-      if (t0 === undefined || Math.abs(t0 - t1) > far) { if (full) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' }); }
-      else if (Math.abs(t0 - t1) > 0.5) el.animate([{ transform: 'translateY(' + (t0 - t1) + 'px)' }, { transform: 'none' }], { duration: full ? 240 : 180, easing: EASE });
-    }
-    const g = gl.gs != null ? sp.querySelector('.vrow.g[data-gs="' + gl.gs + '"]') : null; if (g) { g.classList.toggle('collapsed'); void g.offsetWidth; g.classList.toggle('collapsed'); }
-  }
+  // (a click or a letter asked for it, storSnap: the rows glide. Every other redraw stays as it is)
+  if (sp._h !== html) { sp.innerHTML = html; sp._h = html; rdMove(vl, sp, gl); }
   for (const el of sp.children) if (el.dataset.key) setText(el.children[2], valTxt(BYKEY.get(el.dataset.key)));
   if (keys.join('\n') !== rowKeys.join('\n')) { rowKeys = keys; subscribe(); }
   const st = $('vsticky'), first = rows[Math.floor(top / ROWH)];
   if (first && !first.g && top > 0) { const sn = SENS[first.r.s], h = '<span class="gn">' + esc(sn.name) + '</span><span class="gc">' + rows[first.gi].n + '</span>'; st.hidden = false; if (st._h !== h) { st.innerHTML = h; st._h = h; } }   // (written only when it changes)
   else st.hidden = true;
 }
+// the kinds to show, a list beside the search: its button says the one picked and how many it has
 function renderChips() {
-  const counts = chipCounts;
-  // (while a search is typed the chips it had before stay, a kind with nothing found at 0 and dimmed, so the list under
-  // them doesn't jump mid-typing)
-  const q = (($('q') || {}).value || '').trim();
-  if (!q) { renderChips.keep = new Set(Object.keys(counts).filter(t => counts[t])); renderChips.w = {}; for (const t in counts) renderChips.w[t] = (counts[t] || 0).toLocaleString('en-US').length; }
-  // (a chip's count keeps the room its number had before the search: 45 turning 3 doesn't narrow it, so the chips never
-  // reflow to fewer rows mid-typing)
-  const lab = t => esc(t === 'all' ? 'All' : t === 'hidden' ? 'Hidden' : TYPE_NAME[t]) + ' <span class="chn"' + (q && renderChips.w && renderChips.w[t] ? ' style="min-width:' + renderChips.w[t] + 'ch"' : '') + '>' + (counts[t] || 0).toLocaleString('en-US') + '</span>';
-  const keep = q && renderChips.keep ? renderChips.keep : null;
-  const ts = ['all', 'own', 'fps', 'temp', 'volt', 'fan', 'power', 'clock', 'usage', 'other', 'hidden'].filter(t => counts[t] || t === typeFilter || t === 'hidden' || (keep && keep.has(t))), ch = $('chips');   // (Hidden always there, dimmed at 0: a reading hidden or shown again never adds or takes a row of chips)
-  const dim = () => { for (const b of ch.children) b.classList.toggle('zero', !counts[b.dataset.t] && b.dataset.t !== typeFilter); };   // (nothing found for it: dimmed)
-  // (the same chips: in place, so the lit one's fade plays; one that comes or goes draws them anew)
-  if (ch._t === ts.join() && ch.children.length === ts.length) {
-    ts.forEach((t, i) => { const b = ch.children[i], on = typeFilter === t, tx = lab(t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.innerHTML !== tx) b.innerHTML = tx; });
-    dim(); return;
+  const counts = chipCounts, s = $('typeSel'), q = (($('q') || {}).value || '').trim();
+  if (!q) renderChips.keep = new Set(Object.keys(counts).filter(t => counts[t]));   // (while a search is typed the kinds it had stay, one with nothing found at 0 and dimmed)
+  const ts = ['all', 'own', 'fps', 'temp', 'volt', 'fan', 'power', 'clock', 'usage', 'other', 'hidden'].filter(t => counts[t] || t === typeFilter || t === 'hidden' || (renderChips.keep && renderChips.keep.has(t)));
+  if (s._t !== ts.join()) {
+    if (dselOpen && dselOpen.s === s) dselClose(false);
+    s._t = ts.join(); s.innerHTML = ts.map(t => '<option value="' + t + '">' + esc(t === 'all' ? 'All' : t === 'hidden' ? 'Hidden' : TYPE_NAME[t]) + '</option>').join('');
   }
-  ch._t = ts.join();
-  ch.innerHTML = ts
-    .map(t => '<button class="chip' + (t === 'hidden' ? ' hidchip' : '') + (typeFilter === t ? ' on' : '') + '" data-t="' + t + '" aria-pressed="' + (typeFilter === t) + '"' + (t === 'hidden' ? ' title="Hidden readings"' : '') + '>' + lab(t) + '</button>').join('');
-  dim();
+  for (const o of s.options) { o.dataset.c = (counts[o.value] || 0).toLocaleString('en-US'); o.disabled = !counts[o.value] && o.value !== typeFilter; }
+  s.value = typeFilter; dselUp(s.parentElement);
+  const b = s.nextElementSibling, o = s.options[s.selectedIndex], h = dselLab(o); b.classList.toggle('long', o.textContent.length + o.dataset.c.length > 10); if (b._h !== h) { b._h = h; b.firstChild.innerHTML = h; b.setAttribute('aria-label', 'Show ' + o.textContent + ', ' + o.dataset.c); }   // (a long name has the button to itself: its count is in the list)
+  if (b._ty !== typeFilter) { if (b._ty !== undefined) tkFadeIn(b.firstChild, 180); b._ty = typeFilter; }   // (another kind: its word fades in; a count alone just changes)
 }
 

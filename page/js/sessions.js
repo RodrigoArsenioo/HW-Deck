@@ -3,15 +3,15 @@ const gmodal = $('gmodal');
 // a closed popup lets go of its list (else thousands of rows stay in the page all day) and of Customize (else its
 // readings stay subscribed)
 // (after the fade: emptied as it starts to close, the card would shrink and jump while it faded)
-const afterFade = (el, fn) => setTimeout(() => { if (!el.classList.contains('open')) fn(); }, spdMs(250));
+const afterFade = (el, fn) => setTimeout(() => { if (!el.classList.contains('open')) fn(); }, spdMs(PHONE ? 380 : 250));   // (a phone's sheet goes down with all that is on it)
 const wxBarTint = k => { const w = wxCell(k), c = w ? cellTint(w.cid) : null; return c ? ';--cc:' + c : ''; };   // (a cell's share bar in its colour under Spectrum)
 // a day's band stuck at the top of Sessions or Warning history: marked, so a fade under it lets the sessions slide
 // away under it instead of being cut by a straight line
-function dayStuck(card) { if (!card.isConnected) return; const ct = card.getBoundingClientRect().top + card.clientTop, up = card.scrollTop > 0, days = [...card.querySelectorAll('.gx-day')]; let top = null; if (up) for (const el of days) if (Math.abs(el.getBoundingClientRect().top - ct) < 1.5) top = el; for (const el of days) el.classList.toggle('stuck', el === top); }   // (the days passed all sit stuck under the last one: only that one, on top, gets the fade)
+function dayStuck(card) { if (!card.isConnected) return; const ct = card.getBoundingClientRect().top + card.clientTop + (PHONE ? card.querySelector('.mhead').offsetHeight : 0), up = card.scrollTop > 0, days = [...card.querySelectorAll('#glist > .gx-day, #wlist > .gx-day')]; let top = null; if (up) for (const el of days) if (Math.abs(el.getBoundingClientRect().top - ct) < 1.5) top = el; for (const el of days) el.classList.toggle('stuck', el === top); if (top) { const n = top.nextElementSibling; top.classList.toggle('flush', !!n && n.getBoundingClientRect().top > top.getBoundingClientRect().bottom - 2); } }   // (the days passed all sit stuck under the last one: only that one, on top, gets the fade)
 for (const id of ['gmodal', 'wmodal']) {
   const card = $(id).querySelector('.mcard'), list = card.querySelector('#glist, #wlist') || card; let q = 0;
   const go = () => { if (!q) q = requestAnimationFrame(() => { q = 0; dayStuck(card); }); };
-  card.addEventListener('scroll', go, { passive: true }); new MutationObserver(go).observe(list, { childList: true, subtree: true });   // (scrolled, or the list drawn again)
+  card.addEventListener('scroll', go, { passive: true }); new MutationObserver(go).observe(list, { childList: true, subtree: true }); { const o = new ResizeObserver(go); for (const el of [list, card.querySelector('#gsum, #wsum')]) if (el) o.observe(el); }   // (scrolled, or the list drawn again)
 }
 new MutationObserver(() => {
   if (gmodal.classList.contains('open')) return;
@@ -49,6 +49,7 @@ function renderRec() {
 // (the REC strip unfolds as a recording starts and folds away as the last one stops, the details' way; h0 -1:
 // at once)
 function recFold(box, h0, n, k) {
+  if (PHONE && n && h0 <= 0) phoneTop(box);   // (it stands above the rows)
   if (h0 < 0) { box.hidden = !n; return; }
   for (const a of box.getAnimations()) a.cancel();
   box.hidden = false;
@@ -160,13 +161,14 @@ function gxTlWin(key, N) {
 // clock ticks under a session's chart for its window: start and end, and the round half hours (quarters, fives) between
 // them; none that would read the same as the end (a long one gets hours apart; most of a day long: which day each end is)
 function gxTicks(t0, t1, t2) {
-  const N = (t1 - t0) / 60, every = N > 960 ? 180 : N > 480 ? 60 : N > 90 ? 30 : N > 40 ? 15 : N > 15 ? 5 : 1;
+  const N = (t1 - t0) / 60, every = NAR() ? (N > 960 ? 240 : N > 480 ? 120 : N > 240 ? 60 : N > 90 ? 30 : N > 40 ? 15 : N > 15 ? 5 : N > 6 ? 2 : 1) : N > 960 ? 180 : N > 480 ? 60 : N > 90 ? 30 : N > 40 ? 15 : N > 15 ? 5 : 1;
   const day = u => GX_WD[new Date(u * 1000).getDay()].slice(0, 3) + ' ', long = t2 - t0 >= 16 * 3600;
+  const ed = !NAR() ? 9 : long ? 28 : innerWidth < 350 ? 20 : 16;   // (how near the edges one may stand, in % of the width)
   let tk = '<span class="e0">' + (long ? day(t0) : '') + hhmm(t0) + '</span>';
   const tz = new Date(t0 * 1000).getTimezoneOffset() * 60;   // (rounded on the local clock: UTC minus local, in seconds)
   for (let u = Math.ceil((t0 - tz) / 60 / every) * every * 60 + tz; u < t2; u += every * 60) {
     const pc = (u - t0) / (t1 - t0) * 100;
-    if (pc > 9 && pc < 91 && hhmm(u) !== hhmm(t2)) tk += '<span style="left:' + pc.toFixed(2) + '%">' + hhmm(u) + '</span>';
+    if (pc > ed && pc < 100 - ed && hhmm(u) !== hhmm(t2)) tk += '<span style="left:' + pc.toFixed(2) + '%">' + hhmm(u) + '</span>';
   }
   return tk + '<span class="e1">' + (long ? day(t2) : '') + hhmm(t2) + '</span>';
 }
@@ -285,7 +287,7 @@ function gxHover(hz, e) {
   const tip = hz.querySelector('.gx-tip');
   if (tip._h !== h) { tip.innerHTML = h; tip._h = h; tip._w = tip.offsetWidth; }
   const gx = pr.left - hr.left + parseFloat(at) / 100 * pr.width, tw = tip._w || tip.offsetWidth;
-  tip.style.left = (gx + 14 + tw > hr.width ? gx - 14 - tw : gx + 14).toFixed(1) + 'px';
+  tip.style.left = Math.max(0, gx + 14 + tw > hr.width ? gx - 14 - tw : gx + 14).toFixed(1) + 'px';
   hz.classList.add('hv');
 }
 $('glist').addEventListener('pointermove', e => { gxPtAt(e); gxHover(!winDrag && e.target.closest && e.target.closest('.gx-hz'), e); });

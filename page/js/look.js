@@ -31,7 +31,7 @@ const lkThemeTile = id => { const on = S.look.theme === id && !S.look.from;
   return '<button class="lk-t' + (on ? ' on' : '') + '" data-lk="theme" data-k="' + esc(id) + '" aria-pressed="' + on + '">' + lkSw(lkPreset(id)) + '<span class="lk-tn">' + esc(THEME_PRESETS[id].name) + '</span></button>'; };
 const lkSavedTile = sv => { const on = S.look.from === sv.id;
   return '<div class="lk-t lk-sv' + (on ? ' on' : '') + '"><button class="lk-tb" data-lk="saved" data-k="' + esc(sv.id) + '" aria-pressed="' + on + '" aria-label="' + esc(sv.name) + '">' + lkSw(sv.look) + '</button>' +
-    '<span class="lk-tn" data-k="' + esc(sv.id) + '">' + esc(sv.name) + '</span><button class="lk-x" data-lk="savex" data-k="' + esc(sv.id) + '" title="Delete" aria-label="Delete ' + esc(sv.name) + '">' + LK_X + '</button></div>'; };
+    '<span class="lk-tn" data-k="' + esc(sv.id) + '">' + esc(sv.name) + '</span>' + (PHONE ? '<button class="lk-x lk-pen" data-pen="' + esc(sv.id) + '" aria-label="Rename ' + esc(sv.name) + '"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>' : '') + '<button class="lk-x" data-lk="savex" data-k="' + esc(sv.id) + '" title="Delete" aria-label="Delete ' + esc(sv.name) + '">' + LK_X + '</button></div>'; };
 const lkSec = (f, tiles) => '<section data-f="' + esc(f) + '"><div class="lk-fh">' + esc(f) + '</div><div class="lk-tg">' + tiles + '</div></section>';
 function lookTheme() {
   const L = S.look, sv = lkSaved(), dirty = lookDirty(), fams = famsOn();
@@ -103,7 +103,7 @@ async function lkPvDraw(L) {
   const app = $('app'), W = innerWidth, H = innerHeight;
   const host = document.createElement('div'); host.className = 'lk-pvh';
   const sr = host.attachShadow({ mode: 'open' }); sr.adoptedStyleSheets = [sheet];
-  const root = document.createElement('div'); root.className = 'pvr'; root.dataset.tint = L.tint; root.dataset.pops = L.pops; root.dataset.motion = 'off';
+  const root = document.createElement('div'); root.className = PHONE ? 'pvr phone' : 'pvr'; root.dataset.tint = L.tint; root.dataset.pops = L.pops; root.dataset.motion = 'off';
   root.style.width = W + 'px'; root.style.height = H + 'px'; root.style.transform = 'scale(' + (box.clientWidth / W) + ')';
   const v = lookVars(L); for (const n in v) root.style.setProperty(n, v[n]);
   root.style.setProperty('--acc', L.acc); root.style.setProperty('--edit', editOf(L));
@@ -126,7 +126,8 @@ async function lkPvDraw(L) {
   host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' }).onfinish = () => old.forEach(x => x.remove());
 }
 // (Settings shut: the preview goes once it has faded, nothing kept, nothing drawn while closed)
-new MutationObserver(() => { const sm = document.getElementById('setmodal'); if (sm.classList.contains('open')) { if (!pvKey) lkPvAsk(lkHovLook() || S.look); requestAnimationFrame(() => { const l = $('lkThL'); if (l && sm.classList.contains('open')) lkThHome(l); }); return; } clearTimeout(pvT); pvWant = null; pvKey = ''; lkThTop = null; lkJf = null; lkHov = null;
+let lkOpenAt = 0;   // (home only as the window opens: a question over it changes its classes too, and would take the list back to the start)
+new MutationObserver(() => { const sm = document.getElementById('setmodal'); if (sm.classList.contains('open')) { if (!pvKey) lkPvAsk(lkHovLook() || S.look); if (!lkOpenAt) lkOpenAt = performance.now(); if (performance.now() - lkOpenAt < 600) requestAnimationFrame(() => { const l = $('lkThL'); if (l && sm.classList.contains('open')) lkThHome(l); }); return; } lkOpenAt = 0; clearTimeout(pvT); pvWant = null; pvKey = ''; lkThTop = null; lkJf = null; lkHov = null;
   setTimeout(() => { if (!sm.classList.contains('open')) { const b = $('lkPv'); if (b) b.querySelectorAll('.lk-pvh').forEach(x => x.remove()); } }, spdMs(450)); }).observe(document.getElementById('setmodal'), { attributes: true, attributeFilter: ['class'] });
 addEventListener('resize', () => { if (!document.getElementById('setmodal').classList.contains('open')) return; const b = $('lkPv'); if (b) b.style.aspectRatio = innerWidth + ' / ' + innerHeight; lkPvAsk(lkHovLook() || S.look); });   // (the window's new shape)
 // ---- after Settings is drawn: the preview kept (a copy of it is costly), the list where it was, Save's fade ----
@@ -139,11 +140,36 @@ function lkAfter(pvEl, hadSave) {
     lkMore(l);
   }
   const sv = $('setbody').querySelector('.lk-save'); if (sv && !hadSave && motionMode() !== 'off') sv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' });   // (Save comes in: a fade, nothing moves)
+  const sr = $('setbody').querySelector('.lk-th-r');
+  if (!sv && sr && hadSave && hadSave.on) { const g = tkLeave(hadSave.el, 0, { p: sr, css: 'position:absolute;margin:0;right:0;top:' + (sr.offsetHeight - hadSave.h) / 2 + 'px;width:' + hadSave.w + 'px;height:' + hadSave.h + 'px;opacity:' + hadSave.op }); if (g) { g.classList.remove('lk-save'); g.removeAttribute('data-lk'); } }   // (Save goes: a copy fades where it stood)
   if (document.getElementById('setmodal').classList.contains('open')) lkPvAsk(lkHovLook() || S.look);
+}
+// ---- your own looks: one saved or deleted, the tiles after it glide to their new places, the colours under them too when a
+// row comes or goes. Places in the list's content: it may start to scroll at the same moment ----
+function lkPlaces(l) {
+  const L = l.getBoundingClientRect(), k = l.offsetWidth ? L.width / l.offsetWidth : 1, m = new Map();   // (k: Customize a step back under the question is drawn smaller)
+  for (const e of l.querySelectorAll('section[data-f="Saved"] .lk-t, section:not([data-f="Saved"])')) { const b = e.querySelector('.lk-tb'), q = e.getBoundingClientRect(); m.set(e.dataset.f ? 'f:' + e.dataset.f : b ? b.dataset.k : 'add', { el: e, x: (q.left - L.left) / k, y: (q.top - L.top) / k + l.scrollTop, w: e.offsetWidth, h: e.offsetHeight }); }
+  return m;
+}
+const lkTilesWas = () => { const l = $('lkThL'); return l && l.offsetWidth && motionMode() !== 'off' && [...l.querySelectorAll('section .lk-sv .lk-tb')].map(x => x.dataset.k).join() !== S.lookSaved.map(x => x.id).join() ? lkPlaces(l) : null; };
+function lkTilesGo(was) {
+  const l = was && $('lkThL'); if (!l) return;
+  const now = lkPlaces(l), made = [], out = q => q.y + q.h < l.scrollTop || q.y > l.scrollTop + l.clientHeight || q.x + q.w < 0 || q.x > l.clientWidth;
+  for (const [k, n] of now) {
+    const w = was.get(k); if (!w) { czA(made, n.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); continue; }
+    const dx = w.x - n.x, dy = w.y - n.y; if ((Math.abs(dx) < 1 && Math.abs(dy) < 1) || (out(w) && out(n))) continue;
+    czA(made, n.el, [{ transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 300, easing: EASE, id: 'glide' });
+  }
+  for (const [k, w] of was) {   // (gone: a copy fades where it stood; first in the list, its last section has rules of its own)
+    if (now.has(k) || out(w)) continue;
+    const g = w.el.cloneNode(true); g.setAttribute('aria-hidden', 'true'); for (const x of [g, ...g.querySelectorAll('*')]) for (const a of ['data-lk', 'data-k', 'data-pen', 'data-f']) x.removeAttribute(a);
+    g.style.cssText = 'position:absolute;margin:0;left:' + w.x + 'px;top:' + w.y + 'px;width:' + w.w + 'px;height:' + w.h + 'px'; l.prepend(g); tkOut(g);
+  }
+  czFresh(made);
 }
 // (at the theme's colour, the theme in view: at Settings' opening, and on the first drawing)
 function lkThHome(l) { lkJf = lkSaved() ? 'Saved' : themeFam(S.look.theme); lkJumpShow(); const s = l.querySelector('section[data-f="' + CSS.escape(lkJf) + '"]'); l.scrollTop = s ? s.offsetTop : 0;
-  const on = l.querySelector('.lk-t.on'); if (on) { const d = on.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom; if (d > 0) l.scrollTop += d + 10; } lkThTop = l.scrollTop; lkMore(l); }
+  const on = l.querySelector('section .lk-t.on'); if (on) { const d = on.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom; if (d > 0) l.scrollTop += d + 10; } lkThTop = l.scrollTop; lkMore(l); }
 // the list to a colour: it glides there (at once with animations Off); the dropdown says that colour
 function lkThTo(l, s) { lkJf = s.dataset.f; lkJumpAt = performance.now(); lkJumpTo = Math.min(s.offsetTop, l.scrollHeight - l.clientHeight); lkJumpShow(); l.scrollTo({ top: s.offsetTop, behavior: motionMode() === 'off' ? 'auto' : 'smooth' }); }
 function lkJumpShow() { const s = $('lkJump'); if (!s || s.value === lkJf) return; s.value = lkJf; const b = s.nextElementSibling; if (b && b.classList.contains('dsel')) b.firstChild.innerHTML = dselLab(s.options[s.selectedIndex]); }

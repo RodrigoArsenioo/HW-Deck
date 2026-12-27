@@ -27,11 +27,27 @@ insp.addEventListener('click', e => {
   const h = e.target.closest && e.target.closest('#insp .fsh'); if (!h) return;
   e.stopImmediatePropagation(); const g = h.parentElement; secSet(g, !g.classList.contains('open'));
 }, true);
+// a box that stays in the page grows open or folds away in its place, the column's gap with it (Paste points, the lines' red
+// words, Storage's Re-link bar). Asked again on its way it turns around from where it has got to; folding it is inert, at its
+// end hidden (then: called there). ms 0, or animations Off: at once. Gives what moReveal wants
+const BF_P = ['height', 'paddingTop', 'paddingBottom', 'marginTop', 'marginBottom', 'opacity'];
+function boxFold(el, show, ms, then) {
+  const at = () => { const cs = getComputedStyle(el), o = {}; for (const k of BF_P) o[k] = cs[k]; return o; };
+  const a0 = el._bf, was = a0 ? at() : null; if (a0) { el._bf = null; a0.cancel(); }
+  const end = () => { el._bf = null; el.style.overflow = ''; el.hidden = !show; if (then) then(); };
+  el.inert = !show;
+  if (!ms || motionMode() === 'off' || document.hidden) { end(); return null; }
+  el.hidden = false; el.style.overflow = 'hidden';
+  const full = at(), gap = moGap(el), zero = { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: (parseFloat(full.marginTop) || 0) - gap + 'px', marginBottom: '0px', opacity: 0 };
+  const a = el._bf = el.animate([was || (show ? zero : full), show ? full : zero], { duration: ms, easing: EASE, fill: 'forwards' });
+  a.onfinish = a.oncancel = () => { if (el._bf !== a) return; end(); a.cancel(); };
+  return { grew: [[el, parseFloat(full.height) + gap]], first: a };
+}
 // a control in a shut section, or in a size box's list: shown first (a search, a test reaching for it)
 function ctlReveal(el) {
   for (let g = el && el.closest('.fsec'); g; g = g.parentElement && g.parentElement.closest('.fsec')) secSet(g, true, true);
   const lg = el && el.closest('.lk-sec:not(.open)'); if (lg) lkSecTo(lg, true, true);
-  const l = el && el.closest('.szl'); if (l && l.hidden) { const i = l.parentElement.querySelector('input'); if (i) szlShow(i, true); }
+  const l = el && el.closest('.szl'); if (l && (l.hidden || l._out)) { const i = l.parentElement.querySelector('input'); if (i) szlShow(i, true); }
 }
 
 // a size box: its number field (type any size, its arrows and the up and down keys step to the next of the sizes in its
@@ -43,22 +59,38 @@ function szBoxH(key, field, opts, lit, label) {
     opts.map(([v, t, off]) => { const on = !!lit(v); return '<button tabindex="-1" role="option" data-v="' + v + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') +
       (off ? ' aria-disabled="true" data-off="1"' + (typeof off === 'string' ? ' title="' + esc(off) + '"' : '') : '') + '>' + t + (on ? SZ_CHECK : '') + '</button>'; }).join('') + '</div></div>';
 }
+let szlGone = null;   // (the last one closed, and whose drawer it was in: a redraw takes its fade on)
 let szlKey = null;   // (the list open: shown again when the drawer is drawn again under it, a step from its arrows)
 function szlShow(inp, still) {
   const l = inp && inp.closest('.szbox') && inp.closest('.szbox').querySelector('.szl'); if (!l || inp.disabled) return;
-  if (!l.hidden) return;
-  szlHide(); l.hidden = false; szlKey = l.dataset.lay;
+  if (!l.hidden && !l._out) return;
+  szlHide(); let at = null;
+  if (l._out) { const cs = getComputedStyle(l), a = l._out; at = { opacity: cs.opacity, translate: cs.translate }; l._out = null; a.cancel(); l.inert = false; }   // (still fading out: back in from there)
+  l.hidden = false; szlKey = l.dataset.lay;
   const lab = inp.closest('label') || inp, w = lab.getBoundingClientRect().width;
   l.style.width = Math.max(120, Math.min(w, 208)) + 'px';
   // (under its field; over it when the drawer has no room for it below)
   l.classList.remove('up');
   const sc = insp.closest('.insp') || insp, sr = sc.getBoundingClientRect(), r = l.getBoundingClientRect();
   if (r.bottom > sr.bottom - 4 && lab.getBoundingClientRect().top - sr.top > r.height + 8) l.classList.add('up');
-  if (!still && motionMode() !== 'off') l.animate([{ opacity: 0, translate: '0 ' + (l.classList.contains('up') ? 4 : -4) + 'px' }, { opacity: 1, translate: '0 0' }], { duration: 140, easing: EASE });
+  if (!still && motionMode() !== 'off') l.animate([at || { opacity: 0, translate: '0 ' + (l.classList.contains('up') ? 4 : -4) + 'px' }, { opacity: 1, translate: '0 0' }], { duration: 140, easing: EASE });
 }
-function szlHide() { szlKey = null; for (const l of insp.querySelectorAll('.szl:not([hidden])')) l.hidden = true; }
+// (it fades back toward its field, out of reach while it goes; hidden at the end)
+function szlHide() {
+  szlKey = null;
+  for (const l of insp.querySelectorAll('.szl:not([hidden])')) {
+    if (l._out) continue; if (motionMode() === 'off' || document.hidden) { l.hidden = true; continue; }
+    const cs = getComputedStyle(l), a = l._out = l.animate([{ opacity: cs.opacity, translate: cs.translate }, { opacity: 0, translate: '0 ' + (l.classList.contains('up') ? 4 : -4) + 'px' }], { duration: 110, easing: 'ease-out', fill: 'forwards' });
+    l.inert = true; szlGone = { l, sk: secFor };
+    a.onfinish = a.oncancel = () => { if (l._out !== a) return; l._out = null; l.hidden = true; l.inert = false; a.cancel(); };
+  }
+}
 // (after the drawer is drawn again: the list that was open, open again under the field that has the focus)
+// (one closing as the drawer is drawn again, a size picked from it or typed: the new one goes on fading in its place, its tick
+// where it is now)
 function szlAfter() {
+  const o = szlGone, n = o && o.l._out && !o.l.isConnected && o.sk === secFor ? insp.querySelector('.szl[data-lay="' + o.l.dataset.lay + '"]') : null;
+  if (n) { const k = szlKey, t = o.l._out.currentTime; szlShow(n.parentElement.querySelector('input'), true); szlHide(); if (n._out && t) n._out.currentTime = t; szlKey = k; }
   if (!szlKey) return;
   const a = document.activeElement, l = a && insp.contains(a) && a.closest('.szbox') && a.closest('.szbox').querySelector('.szl');
   if (l && l.dataset.lay === szlKey) { const k = szlKey; szlKey = null; szlShow(a, true); szlKey = k; } else szlKey = null;

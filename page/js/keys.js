@@ -39,9 +39,9 @@ document.addEventListener('keydown', ev => {
       if (gxCmp) { gxCmpEnd(); return; }   // (two compared: back to the list)
     }
     if (tm && tm.id === 'modal' && modalCid) { closeDetail(); return; }
-    if (tm && ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal'].includes(tm.id)) { tm.classList.remove('open'); return; }
+    if (tm && ['wmodal', 'gmodal', 'smodal', 'phmodal', 'rgmodal', 'setmodal', 'tkmodal'].includes(tm.id)) { tm.classList.remove('open'); return; }
     if (modalCid) { closeDetail(); return; }
-    for (const id of ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal']) if ($(id).classList.contains('open')) { $(id).classList.remove('open'); return; }
+    for (const id of ['wmodal', 'gmodal', 'smodal', 'phmodal', 'rgmodal', 'setmodal', 'tkmodal']) if ($(id).classList.contains('open')) { $(id).classList.remove('open'); return; }
     if (typing && ev.target.closest('#insp') && !ev.target.matches('#lName, select')) { ev.target.blur(); return; }   // (a settings field: left, what was typed goes in; the next Escape clears the selection)
     if (relinkFor) { endRelink(); renderView(false); }
     else if (S.edit && (!typing || ev.target.tagName === 'SELECT' || (ev.target.id === 'q' && !ev.target.value))) {

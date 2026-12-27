@@ -19,6 +19,7 @@ select.dsel-n { display: none; }
 .smenu.dsel-m { position: fixed; z-index: 106; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--g34, #343434) transparent; }
 .dsel-m button { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* an option with colours (a palette's squares): its name left, the colours at the right end of its row. Said with the menu's two classes: the row rule above loses to the plain menu's `.smenu button { display: block }` further down. Plain options stay as they are, their long text cut with "..." */
+.smenu.dsel-m button:has(> small) { display: flex; justify-content: space-between; align-items: baseline; gap: 22px; }
 .smenu.dsel-m button:has(> .lk-sq) { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
 .dsel-m button.on { background: var(--g26, #262626); color: #fff; }
 .dsel-m button:focus-visible { outline: none; background: var(--g26, #262626); }
@@ -34,6 +35,7 @@ select.dsel-n { display: none; }
 .err { color: #e08a8d; font-size: 12px; } .err:empty { display: none; }
 /* a line left wrong (the one you left, .left): its own colour on its own edge (it shakes once as you leave it, reading-picker.js) */
 .fld.gate-y input.left[aria-invalid="true"]:not(:focus) { border-color: var(--yellow); } .fld.gate-r input.left[aria-invalid="true"]:not(:focus) { border-color: var(--red); }
+.look { transition: background-color 150ms, border-color 150ms, color 150ms; } .look .pic i { transition: background-color 150ms; }   /* (another look picked: its light fades over) */
 /* the settings panels: a counts line, the rows that fill marked in the outline, the moves two by two, two toggles side by side, a row of chips with a button, the Lines fold */
 .insp .foot { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .outline .orow.fill { box-shadow: inset 2px 0 0 var(--edit); padding-left: 6px; border-radius: 2px; }
@@ -62,6 +64,7 @@ select.dsel-n { display: none; }
 .chk input { appearance: none; -webkit-appearance: none; width: 34px; height: 19px; border-radius: 999px; background: var(--g2a, #2a2a2a); position: relative; margin: 0; cursor: pointer; flex: none; transition: background 220ms; }
 .chk input::after { content: ''; position: absolute; top: 2.5px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #9a9a9a; transition: transform 220ms var(--e-move), background 220ms; }
 .chk input:checked { background: var(--tog-on, #d0d0d0); } .chk input:checked::after { transform: translateX(14px); background: var(--tog-knob, var(--g16, #161616)); }
+.chk input.still, .chk input.still::after { transition: none; }   /* (put back for a frame, then let go: chkSlide) */
 .chk input:focus-visible { outline: 2px solid var(--edit); outline-offset: 2px; }
 .curve svg { width: 100%; height: auto; display: block; touch-action: none; }
 .curve .pt { cursor: grab; }

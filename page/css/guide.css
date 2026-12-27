@@ -72,12 +72,12 @@
   :root:not(.phone) .gd-card.wide .gd-pic { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 20px; align-items: center; } :root:not(.phone) .gd-card.wide .gd-seg { grid-column: 1 / -1; }
   :root:not(.phone) .gd-card.wide .gd-pic > svg:not(:nth-child(2)) { grid-row: 1 / span 2; } :root:not(.phone) .gd-card.wide .gd-sl { flex-wrap: wrap; margin-top: 0; } :root:not(.phone) .gd-card.wide .gd-out { margin-top: 0 !important; } }
 :root[data-motion="off"] :is(.guide, .gd-spot, .gd-card, .gd-ok, .gd-bye, .gd-h b, .gd-b, .gd-m svg) { transition: none !important; }
-/* (on a phone it stands over the views' bar; what is pressed is a finger high. A phone on its side has it at the right, and
+/* (on a phone what is pressed is a finger high. A phone on its side has it at the right, and
    everything else in the room beside it) */
 :root.phone .gd-card { border-radius: 16px; font-size: 15px; max-height: calc((100dvh - var(--gd-up, 64px)) * 0.64); } :root.phone .gd-card.pic { max-height: calc((100dvh - var(--gd-up, 64px)) * 0.73); } :root.phone .gd-card.list { max-height: calc(100dvh - var(--gd-up, 64px) - 12px - var(--pt)); }
 :root.phone .gd-dock .modal.gd-in:not(#cmodal) { padding-bottom: calc(var(--gd-h, 230px) - 18px); } :root.phone .gd-dock .modal.gd-in:not(#cmodal) :is(.mcard, .mwrap) { max-height: calc(100dvh - var(--gd-h, 230px) + 18px - var(--pt) - 10px) !important; }
 :root.phone .gd-side .gd-card { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); width: 320px; max-height: calc(100dvh - 24px); padding: 12px 16px; } :root.phone .gd-side .gd-b { margin-bottom: 8px; } :root.phone .gd-side .gd-f span i { display: none; }
-:root.phone .gd-side :is(.tbar, #sections) { margin-right: 336px; } :root.phone .gd-side nav#screens { right: 336px; }
+:root.phone .gd-side :is(.tbar, #sections) { margin-right: 336px; }
 :root.phone .gd-side .modal.gd-in:not(#cmodal) { padding: 0 336px 0 0; } :root.phone .gd-side .modal.gd-in:not(#cmodal) :is(.mcard, .mwrap) { width: 100%; max-height: calc(100dvh - 14px) !important; }
-:root.phone .gd-h b { font-size: 17px; } :root.phone .gd-f .btn { min-height: 42px; min-width: 72px; } :root.phone .gd-m { padding: 10px 8px 10px 0; font-size: 14px; } :root.phone .gd-h .ib { padding: 10px; margin: -8px 0; } :root.phone .gd-h .ib:last-child { margin-right: -10px; }
+:root.phone .gd-h b { font-size: 17px; } :root.phone .gd-f { gap: 6px; } :root.phone .gd-f .btn { min-height: 42px; min-width: 68px; } @media (max-width: 385px) { :root.phone .gd-f span i { display: none; } } :root.phone .gd-m { padding: 10px 8px 10px 0; font-size: 14px; } :root.phone .gd-h .ib { padding: 10px; margin: -8px 0; } :root.phone .gd-h .ib:last-child { margin-right: -10px; }
 :root.phone .gd-pts button { padding: 9px 10px; } :root.phone .gd-seg button { padding: 9px 4px; font-size: 13.5px; } :root.phone .gd-sl .lk-rng { height: 32px; }

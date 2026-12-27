@@ -7,33 +7,37 @@ const gxCmpOf = q => gxAll.find(x => x.start === q.start && x.game === q.game) |
 function gxCmpStart(xs, cq) {   // (cq: from Compare, A and B as picked; Back goes back to it)
   const [a, b] = cq ? xs : xs.slice().sort((p, q) => p.start - q.start);
   gxCmp = { a: { start: a.start, game: a.game }, b: { start: b.start, game: b.game }, cq: !!cq };
+  const turn = pkTurn('g');   // (the bar above fades where it stood, the card eases to its height)
   pkMode('g', null, true); GX.menu = false; gmodal.classList.add('cmp'); $('gcmpBtn').classList.toggle('on', !!cq); $('gcmpBtn').setAttribute('aria-pressed', !!cq);
   gxCmpDraw(); const c = $('glist').closest('.mcard'); if (c) c.scrollTop = 0;
   if (gxCmp) pkSlide('g', 1);   // (in as the bin's switch comes in)
+  turn(gxCmp ? 1 : 0);
 }
 // ---- the comparison's header: Back, A and B, the arrows between that swap them ----
 const GX_SWAPI = '<svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>';
 const gxKey = x => x.start + '|' + x.game;
 const gxLab = x => { const d = new Date(x.start * 1000), cap = w => w.charAt(0).toUpperCase() + w.slice(1); return cap(GX_WD[d.getDay()].slice(0, 3)) + ' ' + d.getDate() + ' ' + cap(GX_MON[d.getMonth()]) + ' ' + hhmm(x.start); };
 const gxChip = (x, k) => '<span class="gx-chip" data-side="' + k + '"><span class="gx-ab' + (k === 'b' ? ' b' : '') + '">' + k.toUpperCase() + '</span><b>' + esc(x.game) + '</b>' + gxLab(x) + '</span>';
-// (A and B trade places: each session's button glides to the other's place, the arrows turn over)
+// (A and B trade places: each session's button glides to the other's place, beside it or, on an upright phone, under it,
+// their two rows too; the arrows turn over)
 function gxCmpSwap() {
   if (!gxCmp) return;
-  const r0 = [...document.querySelectorAll('#glist .gx-chip')].map(c => c.getBoundingClientRect());
+  const r0 = [...document.querySelectorAll('#glist .gx-chip')].map(c => c.getBoundingClientRect()), rows = () => [...document.querySelectorAll('#glist .gx-cmp > .gx-sess')], y0 = rows().map(r => r.getBoundingClientRect().top);
   gxCmp = { a: gxCmp.b, b: gxCmp.a, cq: gxCmp.cq }; gxCmpDraw();
   const sw = document.querySelector('#glist .gx-swap'); if (sw) sw.focus({ preventScroll: true });
   if (motionMode() === 'off' || r0.length !== 2) return;
   const cs = [...document.querySelectorAll('#glist .gx-chip')]; if (cs.length !== 2) return;
-  cs.forEach((c, i) => { const b = c.getBoundingClientRect(); c.animate([{ transform: 'translateX(' + (r0[1 - i].left - b.left).toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 300, easing: SUM_E }); });
+  cs.forEach((c, i) => { const b = c.getBoundingClientRect(); c.animate([{ transform: 'translate(' + (r0[1 - i].left - b.left).toFixed(1) + 'px, ' + (r0[1 - i].top - b.top).toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 300, easing: SUM_E }); });
+  const rs = rows(); if (rs.length === 2 && y0.length === 2) rs.map(r => r.getBoundingClientRect().top).forEach((y, i) => rowGlide(rs[i], y0[1 - i] - y));
   const a = sw && sw.querySelector('svg'); if (a) a.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 300, easing: SUM_E });
   const inn = document.querySelector('#glist .gx-cmp .gx-in'); if (inn) inn.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
 }
 function gxCmpEnd() {   // (from Compare: back to it, A and B as they are now)
-  const back = gxCmp && gxCmp.cq ? gxCmp : null, had = $('glist').contains(document.activeElement); gxCmp = null; gmodal.classList.remove('cmp'); if (back) { CQ.a = gxKey(back.a); CQ.b = gxKey(back.b); }
+  const back = gxCmp && gxCmp.cq ? gxCmp : null, had = $('glist').contains(document.activeElement), gone = pkGoneUp('g'), turn = pkTurn('g'); gxCmp = null; gmodal.classList.remove('cmp'); if (back) { CQ.a = gxKey(back.a); CQ.b = gxKey(back.b); }
   flipHold++; try { renderGames(gxText); } finally { flipHold--; }
   if (back) pkMode('g', 'cmp', true); else { $('gcmpBtn').classList.remove('on'); $('gcmpBtn').setAttribute('aria-pressed', false); }
   if (had) { const f = back ? $('gcbar').querySelector('[data-pk="cmpgo"]') : $('gcmpBtn'); if (f && !f.disabled) f.focus({ preventScroll: true }); }   // (Back from the keyboard: the focus to Compare again)
-  pkSlide('g', -1, true);
+  pkSlide('g', -1, gone); turn(-1);
 }
 function gxCmpDraw() {
   const A = gxCmpOf(gxCmp.a), B = gxCmpOf(gxCmp.b);
@@ -110,7 +114,7 @@ $('glist').addEventListener('click', e => {
 function centreOpen(el, again) {
   const card = el.closest('.mcard'); if (!card || !el.isConnected || !el.classList.contains('open')) return;
   const det = el.querySelector('.gx-det > div'), cr = card.getBoundingClientRect(), r = el.getBoundingClientRect();
-  const grow = det ? det.scrollHeight - det.clientHeight : 0, h = r.height + grow, top = r.top - cr.top + card.scrollTop, view = card.clientHeight;
+  const grow = det ? det.scrollHeight - det.clientHeight : 0, h = r.height + grow, mh = PHONE ? card.querySelector('.mhead').offsetHeight : 0, pv = el.previousElementSibling, mg = pv && pv.classList.contains('gx-sess') ? 10 - parseFloat(getComputedStyle(el).marginTop) : 0, top = r.top - cr.top + mg + card.scrollTop - mh, view = card.clientHeight - mh;   // (mh: a phone's head stays on top, over the rows; mg: its room above still has to grow to 10)
   // (taller than the popup: right under its own day's header, which then sits on top, over the day before's)
   let hd = el.previousElementSibling; while (hd && !hd.classList.contains('gx-day')) hd = hd.previousElementSibling;
   const hh = hd ? hd.offsetHeight : 0;
@@ -121,7 +125,7 @@ function centreOpen(el, again) {
   // (one glide: near the bottom the list is padded for what is still to grow, so the scroll goes all
   // the way at once instead of stopping short and going on later; the padding goes once the details fill it)
   // (the correction below is for this row only: another opened, or the list scrolled by hand, and it lets go)
-  if (!again) { card._centre = el; if (!card._wheel) { card._wheel = 1; card.addEventListener('wheel', () => { card._centre = null; }, { passive: true }); } }
+  if (!again) { card._centre = el; if (!card._wheel) { card._wheel = 1; for (const t of ['wheel', 'touchstart']) card.addEventListener(t, () => { card._centre = null; }, { passive: true }); } }
   else if (card._centre !== el) return;
   // (on the list, not on the card: a card with more padding than its largest height grows past it)
   if (!again && grow > 0) {
@@ -136,7 +140,7 @@ function centreOpen(el, again) {
 function showGame() {
   const rs = feed.rec || [];
   $('gameDot').classList.toggle('on', !!feed.game || rs.length > 0);
-  $('gamesBtn').title = 'Sessions' + (feed.game ? ': ' + feed.game + ' running, ' + durTxt(Math.max(60, nowTs - feed.gameSince - (feed.gameGap || 0))) + (feed.front ? '' : ', in the background') : '') + (rs.length ? (feed.game ? ', ' : ': ') + 'recording ' + rs.map(x => x[1]).join(', ') : '');
+  $('gamesBtn').title = 'Game Sessions' + (feed.game ? ': ' + feed.game + ' running, ' + durTxt(Math.max(60, nowTs - feed.gameSince - (feed.gameGap || 0))) + (feed.front ? '' : ', in the background') : '') + (rs.length ? (feed.game ? ', ' : ': ') + 'recording ' + rs.map(x => x[1]).join(', ') : '');
   if (gmodal.classList.contains('open')) renderRec();
 }
 

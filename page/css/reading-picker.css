@@ -31,6 +31,7 @@
 .ns-g .lk-sw.ns-sw { height: auto; box-shadow: none; border-radius: var(--tile-r, 0.77rem); }
 .ns-g .lk-t.on .lk-sw.ns-sw { box-shadow: 0 0 0 2px var(--lk-gap), 0 0 0 3.5px #e6e6e6; }
 .ns-sw > .tile { min-height: 0; zoom: 0.8; padding-bottom: 0.55rem; pointer-events: none; }
+.ns-sw > .tile > .tn { font-size: min(0.96rem, 15px); }   /* (a big screen: its name whole) */
 .ns-sw > .tile > .tv { display: block; margin-top: 0.15rem; }
 .ns-g.ns-off { opacity: 0.35; } .ns-g .lk-t:disabled { cursor: default; }
 /* Customize rows inside a section: every row inside an opened section (Look's Cells and Background, a build's tab's sections ...) gets the Cells rows' spacing and name size: 7 px above and below, names 12.5 px, the small line under a name 11.5 px. The rows at the top of a tab (the sections' own heads, Colour, Popups ...) stay regular. Spacing only: no control changes size. The PC screen tab's rules are at the end of x-turzx.js's CSS. */

@@ -1,6 +1,7 @@
 /* ---------- shared view bits (rem) ---------- */
 .v { font-variant-numeric: tabular-nums; }
 .od { position: relative; display: inline-block; overflow: clip; font-variant-numeric: tabular-nums; }
+@supports not (overflow-clip-margin: 1px) { .od { overflow: visible; contain: paint; } }   /* (Safari stands a clipped box on its bottom edge, not on its text: the points, commas and units hung under the digits) */
 .od .odr { position: absolute; left: 0; right: 0; top: 0; white-space: pre; text-align: center; visibility: hidden; }   /* rolled by the page's motion clock */
 .od.roll .odh { visibility: hidden; } .od.roll .odr { visibility: visible; }
 .od.odin .odh { display: inline-block; }
@@ -60,7 +61,7 @@ i.y, .hc.y, .tc.y, td.ginfo.y { color: #c9ad3f; } i.r, .hc.r, .tc.r, td.ginfo.r 
 .newcat { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, 70%); z-index: 25; border: 1px dashed var(--line2); border-radius: 10px; color: var(--muted);
           font-size: 13px; padding: 14px; text-align: center; cursor: pointer; background: color-mix(in srgb, var(--bg, #0d0d0d) 92%, transparent); box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: none; }
 .app.editing.dragging .newcat, .app.editing.nocats .newcat { display: block; }
-.app.noreadings .newcat, .app.noreadings #addPred, .app.noreadings .chips { display: none; }
+.app.noreadings .newcat, .app.noreadings #addPred, .app.noreadings #addCat, .app.noreadings .srow .dsel { display: none; }
 .newcat:hover, .newcat.over { border-color: var(--edit); color: var(--edit-hi); background: var(--edit-soft); }
 .app.editing .dgrid:empty { border: 1px dashed var(--line2); border-radius: 10px; min-height: 5rem; display: flex; align-items: center; justify-content: center; }
 .app.editing .dgrid:empty::after { content: 'Drop readings here'; color: var(--dim); font-size: 12.5px; }

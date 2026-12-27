@@ -328,14 +328,15 @@ function czFresh(list) { if (!list || !list.length) return; for (const a of list
 // (while they run: a frame that comes late, the page busy in between, moves their clocks on by what was lost, so they go
 // on from where they were instead of jumping ahead)
 const czLate = list => { let last = null; const f = ts => { const live = list.filter(a => a.playState === 'running' && a.startTime != null); if (!live.length) return; if (last != null && ts - last > 40) { const add = ts - last - 16; for (const a of live) a.startTime += add; } last = ts; requestAnimationFrame(f); }; return f; };
+const moK = b => { const k = b.offsetWidth ? b.getBoundingClientRect().width / b.offsetWidth : 1; return Math.abs(k - 1) < 0.005 ? 1 : k; };   // (a popup a step back under a question is drawn smaller: heights as they are, not as seen)
 const moScroller = e => { for (let x = e; x && x !== document.body; x = x.parentElement) if (/(auto|scroll)/.test(getComputedStyle(x).overflowY)) return x; return null; };
 function moParts(box, sel) { const n = {}, out = []; for (const r of box.querySelectorAll(sel)) { if (r.closest('.cz-ghost')) continue; const k0 = moKey(r); n[k0] = (n[k0] || 0) + 1; out.push([r, k0 + '#' + n[k0]]); } return out; }
 function moSnap(box, sel, only) {
   try {
     if (!box || !box.isConnected || motionMode() === 'off' || !box.getClientRects().length) return null;
-    const ps = moParts(box, sel), keyOf = new Map(ps), rows = new Map();
+    const ps = moParts(box, sel), keyOf = new Map(ps), rows = new Map(), sk = moK(box);
     const sib = (e, d) => { for (let x = e[d]; x; x = x[d]) { const k = keyOf.get(x) || (x.classList.contains('cz-ghost') ? x._moKey : null); if (k) return k; if (!x.classList.contains('cz-ghost')) return undefined; } return undefined; };
-    const at = r => { const cs = getComputedStyle(r), o = {}; for (const p of CZ_RWF) o[p] = cs[p]; o.height = r.getBoundingClientRect().height + 'px'; return o; };
+    const at = r => { const cs = getComputedStyle(r), o = {}; for (const p of CZ_RWF) o[p] = cs[p]; o.height = r.getBoundingClientRect().height / sk + 'px'; return o; };
     const gridAt = r => { const pa = r.parentElement, cs = pa && getComputedStyle(pa); if (!cs || !/grid/.test(cs.display)) return null; const P = pa.getBoundingClientRect(), R = r.getBoundingClientRect(); return { l: R.left - P.left - pa.clientLeft, t: R.top - P.top - pa.clientTop, w: R.width }; };   // (in a grid: where it sits, to fold over its place)
     const runOf = r => { const a = r.getAnimations().find(x => (x.id === 'rowgrow' || x.id === 'rowmove') && x.playState !== 'finished'); if (!a) return null; const t = a.effect.getTiming(); return { kf: a.effect.getKeyframes(), dur: t.duration, easing: t.easing, ct: a.currentTime || 0, held: a.playState === 'paused', roll: !!r._czRoll }; };   // (a motion still on its way: carried over to the next drawing)
     for (const [r, k] of ps) { const pe = r.parentElement && r.parentElement.closest(sel); rows.set(k, { el: r, at: at(r), run: runOf(r), grid: gridAt(r), prev: sib(r, 'previousElementSibling'), next: sib(r, 'nextElementSibling'), par: pe && box.contains(pe) ? keyOf.get(pe) : null }); }
@@ -347,10 +348,19 @@ function moSnap(box, sel, only) {
 }
 // (a flex column's gap: a row at nothing still has it, a jump of the gap at its start and its end)
 const moGap = r => { const p = r.parentElement, cs = p && getComputedStyle(p); return cs && /flex|grid/.test(cs.display) && cs.flexDirection !== 'row' ? parseFloat(cs.rowGap) || 0 : 0; };
+// (a phone's row wraps: in a box shorter than its content the control under the words would stand at its last place at once,
+// cut off, and one beside them would hop. While the row eases, the words are what gives and the control stays at its bottom)
+function moWrap(r) {
+  if (!r.matches('.setrow') || r.children.length !== 2 || getComputedStyle(r).flexWrap !== 'wrap') return () => { };
+  const [a, b] = r.children, p = a.style, q = b.style, set = (s, o) => { for (const k in o) s[k] = o[k]; };
+  if (b.getBoundingClientRect().top < a.getBoundingClientRect().bottom - 1) { r.style.flexWrap = 'nowrap'; return () => { r.style.flexWrap = ''; }; }
+  set(r.style, { flexWrap: 'nowrap', flexDirection: 'column' }); set(p, { flex: '0 1 auto', alignSelf: 'stretch', overflow: 'hidden' }); set(q, { flexShrink: '0', alignSelf: 'flex-start', marginTop: 'auto' });
+  return () => { set(r.style, { flexWrap: '', flexDirection: '' }); set(p, { flex: '', alignSelf: '', overflow: '' }); set(q, { flexShrink: '', alignSelf: '', marginTop: '' }); };
+}
 function moIn(box, was) {
   try {
     if (!was || !box || motionMode() === 'off') return null;
-    const D = czDur(), now = new Map(), keyOf = new Map(), gone = new Map(), grew = []; let first = null, dh = 0, carried = null; const made = [], folds = [], grows = [];
+    const D = czDur(), sk = moK(box), now = new Map(), keyOf = new Map(), gone = new Map(), grew = []; let first = null, dh = 0, carried = null; const made = [], folds = [], grows = [];
     for (const [r, k] of moParts(box, was.sel)) { now.set(k, r); keyOf.set(r, k); }
     const may = r => !was.only || r.matches(was.only);
     const full = r => { const cs = getComputedStyle(r), f = {}; for (const p of CZ_RWF) f[p] = cs[p]; return f; };
@@ -369,7 +379,7 @@ function moIn(box, was) {
     czCurtain(folds, false);
     for (const [k, r] of now) {   // (coming: grows in from nothing; inside one that comes too, it rides in it)
       if (was.rows.has(k) || !may(r)) continue; const pe = r.parentElement && r.parentElement.closest(was.sel); if (pe && box.contains(pe) && !was.rows.has(keyOf.get(pe))) continue;
-      const f = full(r), H = r.getBoundingClientRect().height; if (H < 1) continue; f.height = H + 'px';
+      const f = full(r), H = r.getBoundingClientRect().height / sk; if (H < 1) continue; f.height = H + 'px';
       r.style.boxSizing = 'border-box'; r.style.overflow = 'hidden'; czRoll(r, true);
       const gp = moGap(r), z = Object.assign({}, CZ_RW0, { marginTop: -gp + 'px' }); grew.push([r, H + gp]);
       const a = r.animate([z, { opacity: 1, offset: 0.4 }, czRollAt(r, f)], { duration: D, easing: CZ_E, id: 'rowgrow' }); if (!first) first = a; made.push(a); grows.push([r, a, czRollAt(r, f), z]); a.onfinish = a.oncancel = () => { r.style.boxSizing = ''; r.style.overflow = ''; czRoll(r, false); };
@@ -377,18 +387,18 @@ function moIn(box, was) {
     czCurtain(grows, true);
     for (const [k, r] of now) {   // (caught in its motion by this drawing: the same motion, on from where it was, not each easing on its own from there)
       const w = was.rows.get(k); if (!w || w.ghost || !w.run || !may(r)) continue;
-      const H = r.getBoundingClientRect().height, endK = w.run.kf[w.run.kf.length - 1] || {}; if (Math.abs(H - (parseFloat(endK.height) || 0)) > 1) continue;   // (its end is not its new height: eased from where it is below)
+      const H = r.getBoundingClientRect().height / sk, endK = w.run.kf[w.run.kf.length - 1] || {}; if (Math.abs(H - (parseFloat(endK.height) || 0)) > 1) continue;   // (its end is not its new height: eased from where it is below)
       dh += H - (parseFloat(w.at.height) || 0);
-      r.style.boxSizing = 'border-box'; r.style.overflow = 'hidden'; if (w.run.roll) czRoll(r, true);   // (rolled only if its motion was made rolled: its padding once)
+      r.style.boxSizing = 'border-box'; r.style.overflow = 'hidden'; const un = w.run.roll ? null : moWrap(r); if (w.run.roll) czRoll(r, true);   // (rolled only if its motion was made rolled: its padding once)
       const a = r.animate(w.run.kf, { duration: w.run.dur, easing: w.run.easing, id: 'rowmove', spdKeep: true }); a.currentTime = w.run.ct; carried = carried || a; if (w.run.held) made.push(a);
-      a.onfinish = a.oncancel = () => { r.style.boxSizing = ''; r.style.overflow = ''; czRoll(r, false); }; w.done = true;
+      a.onfinish = a.oncancel = () => { r.style.boxSizing = ''; r.style.overflow = ''; czRoll(r, false); if (un) un(); }; w.done = true;
     }
     for (const [k, r] of now) {   // (staying, its height changed, or caught growing: eases from what was seen; a box of parts rides on them)
       const w = was.rows.get(k); if (!w || w.ghost || w.done || !may(r) || r.querySelector(was.sel)) continue;
-      const H = r.getBoundingClientRect().height, h0 = parseFloat(w.at.height) || 0; if (Math.abs(H - h0) <= 1) continue;
+      const H = r.getBoundingClientRect().height / sk, h0 = parseFloat(w.at.height) || 0; if (Math.abs(H - h0) <= 1) continue;
       const f = full(r); f.height = H + 'px'; dh += H - h0;
-      r.style.boxSizing = 'border-box'; r.style.overflow = 'hidden';
-      const a = r.animate([w.at, f], { duration: D, easing: CZ_E, id: 'rowgrow' }); if (!first) first = a; made.push(a); a.onfinish = a.oncancel = () => { r.style.boxSizing = ''; r.style.overflow = ''; };
+      const un = moWrap(r); r.style.boxSizing = 'border-box'; r.style.overflow = 'hidden';
+      const a = r.animate([w.at, f], { duration: D, easing: CZ_E, id: 'rowgrow' }); if (!first) first = a; made.push(a); a.onfinish = a.oncancel = () => { r.style.boxSizing = ''; r.style.overflow = ''; un(); };
     }
     if (!first) first = carried;   // (a motion carried from the drawing before is the scroll's timing only when nothing else moves)
     czFresh(made);   // (before the scroll's own first frame: it starts with them)
@@ -444,17 +454,17 @@ function renderSettings() {
   // (a field being typed in keeps what was typed, and its focus)
   const fa = document.activeElement, typing = fa && fa.tagName === 'INPUT' && fa.type !== 'range' && fa.id && $('setbody').contains(fa) ? { id: fa.id, v: fa.value, a: fa.selectionStart, b: fa.selectionEnd } : null;
   const rng = fa && fa.type === 'range' && fa.id && $('setbody').contains(fa) ? fa.id : null;   // (a slider in focus keeps it, its value as drawn)
-  const tw = togSnap($('setbody')), sw = setmodal.classList.contains('open') ? segSnap($('setbody')) : null, pw = sw && pickSnap($('setbody')), aw = sw ? accSnap($('setbody')) : null, spT = spinAt();
+  const tw = togSnap($('setbody')), sw = setmodal.classList.contains('open') ? segSnap($('setbody')) : null, pw = sw && pickSnap($('setbody')), aw = sw ? accSnap($('setbody')) : null, kw = sw && keepSnap($('setbody')), uw = sw && updSnap(), lw = sw && lkTilesWas(), spT = spinAt();
   if (lkPick === 'acc' && S.look.tint === 'none') lkPick = null;   // (Mono by an undo or a look picked with the accent's editor open: no box to hang it on)
   const fa0 = document.activeElement, fk = fa0 && fa0.closest && fa0.closest('#setbody [data-lk]') && fa0.matches(':focus-visible') ? [fa0.dataset.lk, fa0.dataset.k || '', fa0.dataset.f || ''] : null;   // (a key on a pick: the focus comes back to it)
-  const pvEl = $('lkPv'), thL = $('lkThL'), hadSave = !!$('setbody').querySelector('.lk-save'); if (thL && setmodal.classList.contains('open')) lkThTop = thL.scrollTop;   // (the Look page: a list from the last time it was open says nothing)
+  const pvEl = $('lkPv'), thL = $('lkThL'), sv0 = $('setbody').querySelector('.lk-save'), hadSave = sv0 && { el: sv0, on: !!sw, w: sv0.offsetWidth, h: sv0.offsetHeight, op: getComputedStyle(sv0).opacity }; if (thL && setmodal.classList.contains('open')) lkThTop = thL.scrollTop;   // (the Look page: a list from the last time it was open says nothing)
   // (Customize: its left column keeps its place through a drawing; another tab, or the window just opened: from the top)
   const czl0 = czOn ? $('setbody').querySelector('.cz-l') : null, czy = czl0 && czScrollKey === czTab ? czl0.scrollTop : 0, czTo = czl0 && czScrollKey === czTab && czl0._czs ? czl0._czs.to : null;   // (czTo: a scroll on its way, taken on by the new column)
   let lkMo = null; if (czl0 && czTab === 'look' && czScrollKey === 'look') try { lkMo = czSnap($('setbody'), true); } catch (e) { }
   const stMo = !czOn && setmodal.classList.contains('open') ? moSnap($('setbody'), '.setrow', '[data-mo]') : null;   // (Settings' rows that come and go, the Speed test's; Look's rows that come and go grow in and fold away, as the other tabs')
   renderSettings0(); feed.setSig = setSigOf(); nsgMount();
   { const x = czExt(), el = x && $(x.at || 'czExt'); if (el) x.mount(el); }   // (a build's own tab: its part kept, not drawn anew)
-  togSlide($('setbody'), tw); segPills($('setbody'), sw); pickSlide($('setbody'), pw); accSlide($('setbody'), aw); spinOn(spT); dselUp($('setbody')); lkAfter(pvEl, hadSave);
+  togSlide($('setbody'), tw); segPills($('setbody'), sw); pickSlide($('setbody'), pw); accSlide($('setbody'), aw); keepSlide($('setbody'), kw); spinOn(spT); dselUp($('setbody')); lkAfter(pvEl, hadSave); lkTilesGo(lw);
   // (Look's picture is the one kept from the drawing before, put back by lkAfter: it takes this drawing's size, smaller
   // while a colour's editor is open)
   if (czOn && czTab === 'look') { const pv = $('lkPv'), mw = lkPick ? Math.round(200 * innerWidth / innerHeight) + 'px' : ''; if (pv && pv.style.maxWidth !== mw) { pv.style.maxWidth = mw; pv.classList.toggle('cz-sm', !!lkPick); lkPvAsk(lkHovLook() || S.look); } }
@@ -466,6 +476,7 @@ function renderSettings() {
   if (czOn && lkPick !== czPickWas) { czPickWas = lkPick; if (lkPick) requestAnimationFrame(() => { const fl = $('setbody').querySelector('.cz-l .lk-fl'); if (fl) fl.scrollIntoView({ block: 'nearest' }); }); }
   lkPopAnchor();
   if (stMo && !czOn) moIn($('setbody'), stMo);
+  updSlide(uw);
   if (fk) { const b0 = $('setbody').querySelector('[data-lk="' + fk[0] + '"]' + (fk[1] ? '[data-k="' + CSS.escape(fk[1]) + '"]' : '') + (fk[2] ? '[data-f="' + CSS.escape(fk[2]) + '"]' : '') + ':not(.cz-ghost *)'), b = b0 && b0.disabled ? $('setbody').querySelector('#sTint button.on') : b0; if (b) b.focus({ preventScroll: true }); }   // (the accent's box folded away under Mono: the control beside it, not the page)
   if (rng && $(rng)) $(rng).focus({ preventScroll: true });
   const fi = typing && $(typing.id);
@@ -498,6 +509,39 @@ function accSlide(root, was) {
   st.transition = 'none'; for (const k of ACC_AT) st[k] = was[k]; st.visibility = 'visible';   // (seen on its way: folded it is hidden)
   void a.offsetWidth;
   st.transition = ''; for (const k of ACC_AT) st[k] = ''; st.visibility = '';
+}
+// Keep sessions / warnings: the days box folds away behind its pill with Forever and comes back with Days. Settings is drawn
+// again on the pick, so the box is a new one, or a copy of the one that went; from where it had got to, as the accent's.
+// (Its height goes too, in its margins: on a phone it is a little taller than the pill)
+const KEEP_AT = ['width', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth', 'marginRight', 'marginTop', 'marginBottom', 'opacity'];
+const keepAt = b => { const cs = getComputedStyle(b), o = {}; for (const k of KEEP_AT) o[k] = cs[k]; return o; };
+const keepUnder = k => PHONE && k.previousElementSibling && k.offsetTop >= k.previousElementSibling.offsetTop + k.previousElementSibling.offsetHeight - 1;   // (upright the control goes under its words when it doesn't fit beside them)
+const keepSnap = root => { const o = {}; for (const s of root.querySelectorAll('.setkeep > .seg[data-keep]')) { const b = s.previousElementSibling; const k = s.parentNode; o[s.dataset.keep] = Object.assign(b ? { el: b, at: keepAt(b) } : {}, PHONE ? { k, un: keepUnder(k), sp: k.offsetParent && [k, k.parentNode].map(e => e.getBoundingClientRect()), w: k.offsetWidth, h: k.offsetHeight, op: getComputedStyle(k).opacity } : {}); } return o; };
+function keepSlide(root, was) {
+  if (!was || motionMode() === 'off') return;
+  for (const s of root.querySelectorAll('.setkeep > .seg[data-keep]')) {
+    const w = was[s.dataset.keep], out = !s.previousElementSibling; if (!w || (out && !w.el)) continue;
+    let b = s.previousElementSibling;
+    // (it changes sides, beside its words or under them: the old one goes, the new one comes in its place, and the row takes its new height)
+    { const k = s.parentNode, r = k.parentNode; if (w.sp && k.offsetParent && w.un !== keepUnder(k)) {
+      const h1 = r.getBoundingClientRect().height, [K, R] = w.sp, a0 = k.previousElementSibling; for (const e of w.k.querySelectorAll('[id], [data-keep]')) { e.removeAttribute('id'); e.removeAttribute('data-keep'); } tkFadeIn(k, 220, 60);
+      Object.assign(r.style, { boxSizing: 'border-box', overflow: 'clip', position: 'relative' }); a0.style.alignSelf = 'flex-start'; tkLeave(w.k, 0, { p: r, css: 'position:absolute;margin:0;left:' + (K.left - R.left) + 'px;top:' + (K.top - R.top) + 'px;width:' + w.w + 'px;height:' + w.h + 'px;opacity:' + w.op });
+      const a = r.animate([{ height: R.height + 'px' }, { height: h1 + 'px' }], { duration: 300, easing: EASE }); a.onfinish = a.oncancel = () => { Object.assign(r.style, { boxSizing: '', overflow: '', position: '' }); a0.style.alignSelf = ''; };
+      continue;
+    } }
+    if (out) { b = w.el.cloneNode(true); b.inert = true; b.setAttribute('aria-hidden', 'true'); const i = b.querySelector('input'), i0 = w.el.querySelector('input'); if (i) { i.removeAttribute('id'); i.value = i0.value; } s.before(b); }
+    const m = -b.offsetHeight / 2 + 'px', no = { width: '0px', paddingLeft: '0px', paddingRight: '0px', borderLeftWidth: '0px', borderRightWidth: '0px', marginRight: '-10px', marginTop: m, marginBottom: m, opacity: 0 };   // (-10: the gap beside it)
+    const from = w.el ? w.at : no, to = out ? no : keepAt(b); if (!out && KEEP_AT.every(k => Math.abs(parseFloat(from[k]) - parseFloat(to[k])) < 0.01)) continue;
+    b.style.overflow = 'clip';
+    b.animate([from, to], { duration: 300, easing: EASE }).onfinish = () => { if (out) b.remove(); else b.style.overflow = ''; };
+  }
+}
+// the Updates row's Update now and round arrow: one that comes fades in, one that goes fades out where it stood.
+// (Drawn again in the middle, by the host's answer: on from where the fade was)
+const updSnap = () => $('sUpd') && ['sGet', 'sUpdNow'].map(id => { const b = $(id); return [id, b, b && tkSpot(b), b ? +getComputedStyle(b).opacity : 0]; });
+function updSlide(was) {
+  const row = was && motionMode() !== 'off' && $('sUpd') && $('sUpd').closest('.setrow'); if (!row) return;
+  for (const [id, b, at, op] of was) { const n = $(id); if (n && op < 0.99) n.animate([{ opacity: op }, { opacity: 1 }], { duration: 200, easing: EASE }); else if (!n && at) tkLeave(b, 0, { p: row, css: at.css }); }
 }
 // the Check now arrow keeps turning through a redraw, and ends its turn when the answer comes
 const spinAt = () => { const v = $('sUpdNow') && $('sUpdNow').querySelector('svg'), a = v && v.getAnimations()[0]; if (!a) return null;

@@ -66,7 +66,7 @@ function wxParse(log, bin) {
 }
 let wxText = '';
 function renderWarnings(log) {
-  wxText = log || ''; if (PK.w.mode === 'bin') { if (wbText && !PK.w.wait) wbRender(wbText); return; }   // (the bin on show: the list waits for Back; the bin reads the log's marks)
+  wxText = log || ''; WX.got = performance.now(); if (PK.w.mode === 'bin') { if (wbText && !PK.w.wait) wbRender(wbText); return; }   // (the bin on show: the list waits for Back; the bin reads the log's marks)
   const eps = wxParse(log);
   const N = feed.warnDays, recent = N ? eps.filter(ep => ep.when.getTime() >= Date.now() - N * 86400000) : eps;   // (kept forever, or no days set: all of it)
   setText($('wdays'), N ? String(N) : 'all'); $('wlast').hidden = !N; $('wall').hidden = !!N;
@@ -76,8 +76,9 @@ function renderWarnings(log) {
   lastLogCount = recent.length;
   wxEps = recent; wEmptyN = N;   // (wShow kept: a move to the bin or an undo would draw it back to 300 rows; reset on open)
   if (WX.cell && !recent.some(ep => ep.name === WX.cell)) WX.cell = null;   // (its crossings all gone: all cells again)
+  const fl = listTops($('wlist'));   // (before the bar over it changes)
   wxSum(true);
-  wxList();
+  wxList(fl);
 }
 const wxNum = x => { const m = /^(-?[\d.]+)\s*(.*)$/.exec(x || ''); return m ? { v: parseFloat(m[1]), u: m[2].replace(/\s*\(.*$/, '') } : null; };   // (a -12V rail is negative)
 // the worst of some crossings: the lowest for a line that warns below (the host marks those "(under its line)"; an older
@@ -100,7 +101,7 @@ function wxGroups(eps) {
   return groups;
 }
 // a value in the warning log as words where it is a Yes/No reading (the log keeps "1 Yes/No", so peaks compare)
-const wYN = x => x == null ? x : String(x).replace(/^(-?[\d.]+)\s*Yes\/No\b/, (m, v) => +v >= 0.5 ? 'Yes' : 'No');
+const wYN = x => x == null ? x : String(x).replace(/^(-?\d{1,3})(\d{3})(?=[ .])/, '$1,$2').replace(/^(-?[\d.]+)\s*Yes\/No\b/, (m, v) => +v >= 0.5 ? 'Yes' : 'No');
 let wGroups = [], wShow = 300, wEmptyN = 30;
 // the periods (as far back as Keep warnings keeps: 7, 30 and 90 days under it, then the days kept, or all) and the
 // first moment of the one picked
@@ -116,7 +117,7 @@ function wxCellOrder() { const n = Object.create(null); for (const ep of wxEps) 
 // the week's numbers and strip (wsum), or the bar opened
 function wxSum(live) {
   const gs = $('wsum');
-  if (!wxEps.length) { WX.open = false; WX.cell = null; if (gs.firstChild) gs.innerHTML = ''; return; }
+  if (!wxEps.length) { WX.open = false; WX.cell = null; sumGone(gs); return; }
   // the week: today and the 6 days before, each day's crossings split yellow and red (one that went red counts red)
   const td = new Date(), days = []; for (let i = 6; i >= 0; i--) days.push(new Date(td.getFullYear(), td.getMonth(), td.getDate() - i));
   const wk7 = wxEps.filter(ep => ep.when >= days[0]), cnt = Object.create(null), red = Object.create(null);   // (by name: a cell may be called "constructor")
@@ -124,12 +125,12 @@ function wxSum(live) {
   const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], topR = Object.keys(red).sort((a, b) => red[b] - red[a])[0], nR = wk7.filter(ep => ep.level === 'RED').length;
   const per = days.map(d => { const k = localDay(d), on = wk7.filter(ep => localDay(ep.when) === k), r = on.filter(ep => ep.level === 'RED').length; return [on.length - r, r]; });
   const peak = Math.max(4, ...per.map(p => p[0] + p[1]));
-  const wk = days.map((d, i) => { const [y, r] = per[i], n = y + r; return '<span class="gx-wd' + (i === 6 ? ' today' : '') + '" title="' + (n ? [y ? y + ' yellow' : '', r ? r + ' red' : ''].filter(Boolean).join(', ') : 'nothing') + '"><i' + (n ? '' : ' class="z"') + ' style="height:' + (n ? Math.max(4, Math.round(n / peak * 22)) : 2) + 'px">' +
+  const wk = days.map((d, i) => { const [y, r] = per[i], n = y + r; return '<span class="gx-wd' + (i === 6 ? ' today' : '') + '" title="' + (n ? [y ? y + ' yellow' : '', r ? r + ' red' : ''].filter(Boolean).join(', ') : 'nothing') + '"><i' + (n ? '' : ' class="z"') + ' style="height:' + (n ? Math.max(4, Math.round(n / peak * 22)) : 2) + 'px;--v:' + (n / peak).toFixed(3) + '">' +
     (y ? '<b style="flex:' + y + '"></b>' : '') + (r ? '<b class="r" style="flex:' + r + '"></b>' : '') + '</i><em>' + GX_WD[d.getDay()][0].toUpperCase() + '</em></span>'; }).join('');
   let box = gs.querySelector(':scope > .gx-sum');
   if (!box) {
     gs.innerHTML = '<div class="gx-sum"><div class="gx-srow" role="button" tabindex="-1" aria-expanded="false"></div><div class="gx-sdet"><div><div class="gx-sdin"><div class="gx-xh"></div><div class="gx-xb"></div></div></div></div></div>';
-    box = gs.firstChild;
+    box = gs.firstChild; if (!flipHold && wmodal.classList.contains('open')) tkFadeIn(box, 240);   // (as Sessions' bar)
   }
   const row = GX_CHEV + '<div class="gx-sumtxt">' +
     '<div class="gx-stat"><em>last 7 days</em><b>' + wk7.length + '<small>' + (wk7.length === 1 ? 'warning' : 'warnings') + '</small></b></div>' +
@@ -141,7 +142,7 @@ function wxSum(live) {
   const rw = box.firstChild;
   if (rw._h !== row && !held) { rw.innerHTML = row; rw._h = row; }
   // (a new log waits while the pointer is on what opened or its cell list is open: a list's scroll would go with it)
-  const busy = live && (WX.menu || !!gs.querySelector('.gx-sdet:hover'));
+  const busy = live && (WX.menu || (!PHONE && !!gs.querySelector('.gx-sdet:hover')));
   WX.sumStale = WX.open && (!!held || busy);   // (held back: drawn once the pointer leaves)
   sumOpenDraw(box, WX, wxSumOpen, live, held || busy);   // (as Sessions' bar)
 }
@@ -184,7 +185,7 @@ function wxSumOpen() {
     '<div class="wx-plot" style="height:' + H + 'px"><div class="wx-clip"><div class="wx-bars" style="--n:' + n + ';width:' + (100 / (wb - wa)).toFixed(3) + '%;left:' + (-wa / (wb - wa) * 100).toFixed(3) + '%">' + bars + '</div></div>' +
     (avg ? '<i class="wx-av" style="top:' + Y(avg) + 'px"></i><span class="gx-lca" style="top:' + Y(avg) + 'px">avg ' + (Math.round(avg * 10) / 10) + (nd > 120 ? '/wk' : '') + '</span>' : '') + '</div><span></span></div>';
   const end = wb > 0.999 && nv > 7 && !pts[n - 1].w, xl = (o, i) => nv <= 7 ? GX_WD[o.d.getDay()].slice(0, 3) : o.w ? (o.d.getDate() <= 7 && (!end || i < j1 - 1) ? GX_MON[o.d.getMonth()] : '') : (o.d.getDay() === 1 && (!end || i < j1 - 3) ? o.d.getDate() + ' ' + GX_MON[o.d.getMonth()] : '');
-  h += '<div class="gx-lcg"><span></span><div class="gx-lcx">' + vis.map((o, k) => { const i = j0 + k, t = xl(o, i), x = X(i); return t && x >= -0.01 && x <= 100.01 ? '<span style="left:' + x + '%">' + t + '</span>' : ''; }).join('') + (end ? '<span class="e">today</span>' : '') + '</div><span></span></div>' +
+  h += '<div class="gx-lcg"><span></span><div class="gx-lcx">' + lcxTicks(vis.map((o, k) => [X(j0 + k), xl(o, j0 + k)]), end) + '</div><span></span></div>' +
     '<div class="gx-lcg"><span></span>' + winBarHtml(winBarParts(WX.W, a * 1000, tAt(1) * 1000, d => dMon(d), 'today', f => tAt(f) * 1000), winDrag && winDrag.W === WX.W && winDrag.kind !== 'pan') + '<span></span></div></div>';
   // each cell's part of the window, most first: its crossings, the red ones, its worst, its last
   const per = Object.create(null);
@@ -204,21 +205,23 @@ function wxSet(o) {
     const ps = wxPeriods(), order = wxCellOrder();
     WX.slide = WX.period !== p0 ? Math.sign(ps.indexOf(WX.period) - ps.indexOf(p0)) || 1 : WX.cell !== c0 ? Math.sign(order.indexOf(WX.cell) - order.indexOf(c0)) || 1 : null;
   }
+  const old = listOld($('wlist')), edge = cardTurn($('wlist').closest('.mcard'));
   try {
     flipHold++; wxSum();
     if (S.listFilt.w ? WX.open !== was || WX.cell !== c0 || (WX.open && WX.period !== p0) : WX.cell !== c0) {   // (Filter list off: only a cell picked changes the list)
       wShow = 300; wxList();
-      if (WX.slide && motionMode() !== 'off') $('wlist').animate([{ transform: 'translateX(' + (WX.slide * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: EASE });
-      else if (WX.open !== was && motionMode() !== 'off') $('wlist').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: SUM_E });   // (the bar opened or shut: the list fades to what it shows now)
+      if (WX.slide && motionMode() !== 'off') $('wlist').animate([{ transform: 'translateX(' + (WX.slide * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: EASE, delay: LIST_IN, fill: 'backwards' });
+      else if (WX.open !== was && motionMode() !== 'off') $('wlist').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: SUM_E, delay: LIST_IN, fill: 'backwards' });   // (the bar opened or shut: the list fades to what it shows now)
+      edge(); old(WX.slide);
     }
   } finally { flipHold--; WX.slide = null; }
 }
-// the list drawn again from the crossings shown (rows that were open stay open)
-function wxList() {
+// the list drawn again from the crossings shown (rows that were open stay open; fl: where its rows stood, listTops)
+function wxList(fl) {
   WX.lk = WX.ws + '|' + WX.we;
   const keep = new Set([...$('wlist').querySelectorAll('.gx-sess.open')].map(el => el.dataset.k));
   wGroups = wxGroups(wxShown()).reverse();   // (newest first)
-  drawWarnList(keep);
+  drawWarnList(keep, fl);
 }
 // the cell a row is about, in the view: by the name the log has (a fan's curve adds " fan curve", the 12V-2x6
 // connector's uneven pins " pins"); null when the view has no cell by that name
@@ -247,7 +250,7 @@ function wxLines(g, w) {
   if (c && gatesOn(c.gates)) {
     const gl = gateLines(c.gates), main = gl.below === under, y = main ? gl.y : gl.y2, rr = main ? gl.r : gl.r2;   // (the side it crossed: the main lines, or the other side's)
     const k = gbK(r), dec = decOfCell(c, r), u = unitOf(r), v = x => lnTxt(x * k, dec, r, under) + (u ? ' ' + u : '');
-    const t = [y !== undefined ? 'yellow ' + v(y) : '', rr !== undefined ? 'red ' + v(rr) : ''].filter(Boolean).join(', ');
+    const t = [y !== undefined ? 'yellow ' + (under && rr !== undefined ? lnTxt(y * k, dec, r, under) : v(y)) : '', rr !== undefined ? 'red ' + v(rr) : ''].filter(Boolean).join(', ');
     if (t) return (under ? 'under ' : '') + t;
   }
   const at = String(g.first.detail || '').replace(/\s*\(.*$/, '');
@@ -262,7 +265,7 @@ function dayLabel(dk, today, yest, nowS) {
   return '<div>' + (name ? name + '<span>' + date + '</span>' : date) + '</div>';
 }
 function wxDayHd(dk, n, today, yest, unit) {
-  return '<div class="gx-day">' + dayLabel(dk, today, yest, Date.now() / 1000) + '<div class="gx-tot">' + plural(n, unit || 'warning') + '</div></div>';
+  return '<div class="gx-day" data-day="' + dk + '">' + dayLabel(dk, today, yest, Date.now() / 1000) + '<div class="gx-tot">' + plural(n, unit || 'warning') + '</div></div>';
 }
 // a row: the cell, from when to when, its peak in its level's colour, how long it lasted, how many times, the lines it
 // crossed, its level; what opens under it is drawn the first time it opens (a big log had 100,000+ hidden rows)
@@ -275,12 +278,12 @@ function wxRow(g, gi, bin) {
   return '<div class="gx-sess" data-g="' + gi + '" data-k="' + esc(g.name + '|' + g.first.when.getTime()) + '"' + (tc ? ' style="--cc:' + tc + '"' : '') + '><div class="gx-row" role="button" tabindex="-1" aria-expanded="false">' + GX_CHEV +
     '<span class="gx-gm"><span class="gx-gn" data-full>' + esc(g.name) + '</span><span class="gx-sub">' + when + '</span></span>' +
     '<span class="gx-c gx-num"><span class="wx-pk ' + lv + '">' + (g.peak ? esc(wYN(g.peak.v + ' ' + g.peak.u)) : '--') + '</span></span>' +
-    '<span class="gx-c gx-num"' + lt + '>' + lasted + '</span><span class="gx-c gx-num wx-x">' + (many ? g.eps.length + 'x' : '1') + '</span>' +
+    '<span class="gx-c gx-num"' + (/\d/.test(lasted) ? ' data-l' : '') + lt + '>' + lasted + '</span><span class="gx-c gx-num wx-x">' + (many ? g.eps.length + 'x' : '<i>1</i>') + '</span>' +
     '<span class="gx-c"><span class="wx-ln">' + esc(wxLines(g, w)) + '</span></span>' +
     '<span class="gx-c gx-st"><span class="wx-lv' + (lv === 'r' ? ' r' : '') + '"><i></i>' + (lv === 'r' ? 'red' : 'yellow') + '</span></span>' + (bin ? PK_PURGE : '') + '</div>' +
     '<div class="gx-det"><div><div class="gx-in"></div></div></div></div>';
 }
-function drawWarnList(keep) {
+function drawWarnList(keep, fl) {
   wxCellAt = null;   // (the view's cells as they are now)
   const [today, yest] = dayKeys();
   const byDay = {}; for (const g of wGroups) byDay[g.day] = (byDay[g.day] || 0) + g.eps.length;
@@ -292,7 +295,7 @@ function drawWarnList(keep) {
   const kept = new Set([...carry.values()].map(c => String(c._wx)));
   for (const k in WXC) if (!kept.has(k)) delete WXC[k];   // (the charts of the list it replaces)
   const lf = WX.open && S.listFilt.w, list = $('wlist'), nd = lf ? (WX.period === 'all' ? 0 : WX.period) : wEmptyN, win = lf && !WX.W.whole() && WX.we > WX.ws;   // (a window of the period: its dates, B)
-  const fl = listTops(list);
+  fl = fl || listTops(list); const skel = !flipHold && !!list.querySelector(':scope > .skel');
   list.innerHTML = hh ? '<div class="gx-cols"><span></span><span>warning</span><span class="gx-r">peak</span><span class="gx-r">lasted</span><span class="gx-r">times</span><span>its lines</span><span class="gx-r">level</span></div>' + hh
                       : '<div class="wempty ico allok">Nothing crossed a line' + (win ? ' from ' + dMon(new Date(WX.ws * 1000)) + ' to ' + dMon(new Date(WX.we * 1000 - 1)) : nd ? ' in the last ' + nd + ' days' : '') + (WX.open && WX.cell ? ' for ' + esc(WX.cell) : '') + '. Quiet machine.</div>';
   if (keep && keep.size) {   // (drawn again: what was open stays open, at once)
@@ -300,7 +303,7 @@ function drawWarnList(keep) {
     for (const el of list.querySelectorAll('.gx-sess')) if (keep.has(el.dataset.k)) { wxFill(el, wGroups[+el.dataset.g], carry.get(el.dataset.k)); el.classList.add('open'); const rw = el.querySelector('.gx-row'); if (rw) rw.setAttribute('aria-expanded', 'true'); }
     void list.offsetHeight; list.classList.remove('still');
   }
-  listGlide(list, fl); pkMark('w');
+  listGlide(list, fl); listIn(list, skel); pkMark('w');
 }
 // a fan's crossing in words: "1422 RPM (37% under its curve, 2250 RPM at 85 °C GPU Hot Spot Temperature)" (newer logs
 // also keep what its curve wanted then, at what temperature) reads "1,422 RPM, its curve 2,250 at 85 °C GPU Hot Spot
@@ -319,8 +322,8 @@ function wxFill(el, g, old) {
   const how = ep => ep.interrupted ? (/^HWiNFO/.test(ep.cut || '') ? 'HWiNFO stopped sharing' : /^PC going to sleep/.test(ep.cut || '') ? 'PC went to sleep' : 'ended with the app') : ep.end ? 'back to normal' : 'ongoing';
   const rows = g.eps.map(ep => {
     const red = ep.level === 'RED', at = wxCurveAt(ep.redDetail || ep.detail) || String(ep.redDetail || ep.detail || '').replace(/\s*\((over|under) its line\)/, '');
-    const o = [ep.end ? fmtDur(ep.end - ep.when) : '', how(ep), ep.peak ? 'peak ' + wYN(ep.peak) : ''].filter(Boolean).join(', ');
-    return '<div class="wx-ep"><span class="t">' + ep.time + '</span><span class="wx-lv' + (red ? ' r' : '') + '"><i></i>' + (red ? 'red' : 'yellow') + '</span><span class="v">' + (at ? 'at ' + esc(wYN(at)) : '') + '</span><span class="o">' + esc(o) + '</span></div>';
+    const o = [ep.end ? fmtDur(ep.end - ep.when) : '', how(ep), ep.peak ? (/\(under its line\)|% under its curve[,)]/.test(ep.detail) ? 'lowest ' : 'peak ') + wYN(ep.peak) : ''].filter(Boolean).join(', ');
+    const vt = at ? 'at ' + wYN(at) : ''; return '<div class="wx-ep' + (vt.length > 18 ? ' lg' : '') + (vt.length > 40 ? ' xl' : '') + '"><span class="t">' + ep.time + '</span><span class="wx-lv' + (red ? ' r' : '') + '"><i></i>' + (red ? 'red' : 'yellow') + '</span><span class="v">' + esc(vt) + '</span><span class="o">' + esc(o) + '</span></div>';
   }).join('');
   el.querySelector('.gx-in').innerHTML = (c && c.key && host ? '<div class="wx-ch ld"></div>' : '') + '<div class="wx-eps">' + rows + '</div>';
   const ch = el.querySelector('.wx-ch'); if (ch) { if (old) ch.replaceWith(old); else wxAsk(ch, g, w); }
@@ -412,18 +415,18 @@ function wxChart(o, m) {
   // (clock ticks: its ends, and the round minutes between them, as the session chart has them)
   const spanM = (B - A) / 60, every = spanM > 960 ? 180 : spanM > 480 ? 60 : spanM > 90 ? 30 : spanM > 40 ? 15 : spanM > 15 ? 5 : 1, tz = new Date(A * 1000).getTimezoneOffset() * 60;
   let tk = '<span class="e0">' + hhmm(A) + '</span>';
-  for (let t = Math.ceil((A - tz) / 60 / every) * every * 60 + tz; t < B; t += every * 60) { const pc = (t - A) / (B - A) * 100; if (pc > 9 && pc < 91 && hhmm(t) !== hhmm(B)) tk += '<span style="left:' + pc.toFixed(2) + '%">' + hhmm(t) + '</span>'; }
+  for (let t = Math.ceil((A - tz) / 60 / every) * every * 60 + tz; t < B; t += every * 60) { const pc = (t - A) / (B - A) * 100; if (pc > 9 && pc < 91 && hhmm(t) !== hhmm(B)) tk += '<span' + (pc < 16 || pc > 84 ? ' class="nr"' : '') + ' style="left:' + pc.toFixed(2) + '%">' + hhmm(t) + '</span>'; }
   tk += '<span class="e1">' + hhmm(B) + '</span>';
   const h0 = ch.offsetHeight, id = ch._wx || (ch._wx = ++wxN);
   WXC[id] = { pts, step: m.step, lo, top, lines, under, val, name, yn: isYN(r), exp: ex };
   const fc = cellTint(w.cid);
-  ch.innerHTML = '<div class="gx-tl wx-tl" data-w="' + id + '"' + (fc ? ' style="--fc:' + fc + '"' : '') + '><div class="gx-ch">' + esc(name) + '<span>' + (m.step === 600 ? '10-minute' : '1-minute') + (under || cv ? ' averages' : ' peaks') + (cv ? ', the time off its curve shaded' : ', the time over its lines shaded') + '</span></div>' +
+  ch.innerHTML = '<div class="gx-tl wx-tl" data-w="' + id + '"' + (fc ? ' style="--fc:' + fc + '"' : '') + '><div class="gx-ch">' + esc(name) + '<span>' + (m.step === 600 ? '10-minute' : '1-minute') + (under || cv ? ' averages' : ' peaks') + (cv ? ', the time off its curve shaded' : ', the time ' + (under ? 'under' : 'over') + ' its lines shaded') + '</span></div>' +
     '<div class="gx-hz wx-hz"><div class="gx-tr f"><span class="l">' + esc(u || 'value') + '</span><span class="gx-plot"><svg class="gx-fpsc" viewBox="0 0 ' + Wd + ' ' + H + '" preserveAspectRatio="none">' + grid + sh + lns + ln + '</svg><i class="gx-gd"></i><i class="gx-dot fp"></i></span><span class="gx-yax">' + yl + '</span></div><div class="gx-tip"></div></div>' +
     '<div class="gx-tr"><span></span><span class="gx-ticks">' + tk + '</span><span></span></div>' +
     '<div class="gx-tr"><span></span><span class="gx-leg"><span><b class="ln fp"></b>' + esc(name) + '</span>' + lines.map(([v, l]) => '<span><b class="wl ' + l + '"></b>' + (l === 'r' ? 'red' : 'yellow') + ' <i>' + esc(val(v)) + '</i></span>').join('') +
     (ex ? '<span><b class="ln ca"></b>its curve, from ' + esc(srcR ? srcR.label : 'its temperature') + '</span>' : '') +
-    (sh ? '<span><b class="wsh"></b>' + (cv ? 'off its curve' : 'over the line') + '</span>' : '') + '</span><span></span></div></div>';
-  ch.classList.remove('ld'); wxChEase(ch, h0);
+    (sh ? '<span><b class="wsh"></b>' + (cv ? 'off its curve' : under ? 'under the line' : 'over the line') + '</span>' : '') + '</span><span></span></div></div>';
+  ch.classList.remove('ld'); wxChEase(ch, h0); tkFadeIn(ch.firstElementChild, 260);
 }
 // the hover read-out: the minute under the pointer, its guide and dot, its value and whether it was past a line
 function wxHover(hz, e) {
@@ -459,7 +462,7 @@ $('wsum').addEventListener('click', e => {
   // (its row opens and shuts it, like a session's; what opened under it stays open under clicks)
   if (t.closest('.gx-srow')) { if (!pk) wxSet({ open: !WX.open }); return; }
   const mb = t.closest('.gx-menu button'); if (mb) { wxSet({ cell: mb.dataset.cell || null, menu: false }); return; }
-  if (t.closest('[data-flt]')) { const had = document.activeElement === t.closest('[data-flt]'); S.listFilt.w = !S.listFilt.w; saveState(); wxSum(); wShow = 300; wxList(); fltBack(wmodal, had); if (motionMode() !== 'off') $('wlist').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: SUM_E }); return; }
+  if (t.closest('[data-flt]')) { const had = document.activeElement === t.closest('[data-flt]'); S.listFilt.w = !S.listFilt.w; saveState(); wxSum(); wShow = 300; wxList(); fltBack(wmodal, had); return; }   // (as Sessions': listGlide)
   if (t.closest('.gx-dd')) { wxSet({ menu: !WX.menu }); return; }
   const pb = t.closest('.gx-per button'); if (pb) { if (perPick(pb.dataset.p) === WX.period && !WX.W.whole()) WX.W.set(0, 1, true); else wxSet({ period: perPick(pb.dataset.p), menu: false }); return; }   // (the period again: all of it)
   const gr = t.closest('.gx-gr'); if (gr && !pk) { wxSet({ cell: WX.cell === gr.dataset.cell ? null : gr.dataset.cell, menu: false }); return; }

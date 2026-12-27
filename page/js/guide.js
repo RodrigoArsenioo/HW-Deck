@@ -49,6 +49,8 @@ async function guideScene(g, st, run) {
     g.seek = st; return true;
   } finally { g.busy--; }
 }
+// (over the setup screen the guide shows the edit strip, which is away there without it: the title bar fits again)
+const guideBar = () => { if (app.classList.contains('insetup')) { syncDrawers(); titleFit(); } };
 function guideLeave(g) { while (g.sc.length) { const s = GSC[g.sc.pop()]; if (s.off) try { s.off(); } catch (e) { } } }
 const guideFirst = () => $('starterBtn') || document.querySelector('.setup');
 // what a step lights, those of it that are in sight
@@ -87,7 +89,7 @@ function guideOpen(pt, i) {
     '<div class="gd-b" id="gdD" aria-live="polite"></div><div class="gd-f"><button class="gd-m" id="gdM" aria-expanded="false">More<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span id="gdN"></span><button class="btn" id="gdB"></button><button class="btn pri" id="gdGo"></button></div></div>';
   document.body.appendChild(box);
   gd = { pt: -1, i: 0, box, spot: box.firstChild, card: box.lastChild, els: [], seek: null, cur: null, from: null, t0: 0, t1: 0, h: 0, h0: 0, give: false, pad: null, top0: null, up: 0, shift: 0, live: '', still: 0, mine: 0, shut: 0, theirs: false, pins: [false, false], n: 0, at: '', sc: [], was, back: 0, away: false, raf: 0, run: 0, busy: 0, top: [S.screen, sectionsEl.scrollTop] };   // (top: the view and how far it was scrolled; cur: where the light is, from: where it set off, live: where its part is, still: for how many frames; h, h0, up: the card's height, the one with More shut, and how far over the window's bottom it stands; shift: how far the view was pushed up; mine: when what is lit was last used; shut: since when what a scene opened is gone; theirs: something of theirs was opened meanwhile; pins: the drawers pinned as the step began)
-  document.body.classList.add('gd-on', 'gd-dock');
+  document.body.classList.add('gd-on', 'gd-dock'); guideBar();
   $('gdX').onclick = () => guideEnd(true); $('gdAll').onclick = () => guideTo(-2); $('gdGo').onclick = () => guideStep(1); $('gdM').onclick = () => {
     const g = gd, box = g.els.length ? guideIn(g.els[0]) : null; gdMore = !gdMore; g.mine = 0; g.give = false; if (gdMore) g.top0 = box ? [box, box.scrollTop] : null; guideGrow(g, guideRows); guideRoom(g);
     if (!gdMore) { if (g.top0 && g.top0[0] === box) guideRoll(g, box, Math.min(g.top0[1], box.scrollHeight - box.clientHeight - (g.pad ? g.pad[1] : 0))); else guidePad(g); g.top0 = null; }   // (Less: what More had moved goes back too)
@@ -110,9 +112,9 @@ function guideEnd(seen, quiet) {
   if (!gd) return;
   const g = gd, b = $('moreBtn'); gd = null; cancelAnimationFrame(g.raf); for (const e of g.els) e.classList.remove('gd-at');
   const bare = !g.sc.length && !g.prac && !g.shift && !GS.scr, up = g.shift, still = motionMode() === 'off' || !g.box.animate; if (!bare || (S.screen === g.top[0] && sectionsEl.scrollTop !== g.top[1])) { g.spot.style.transition = 'none'; g.spot.classList.add('shut'); }   // (what it was on moves or goes: no light left on its place)
-  document.body.classList.remove('gd-on', 'gd-use', 'gd-move', 'gd-dock', 'gd-side'); guideDock(null, true); guidePad(g); guideShift(g, 0); if (g.side) placeTabInd(true);
+  document.body.classList.remove('gd-on', 'gd-use', 'gd-move', 'gd-dock', 'gd-side'); phoneNar(); guideDock(null, true); guidePad(g); guideShift(g, 0); if (g.side) { layGen++; autofit(); }
   if (up && !still) $('view').animate([{ translate: '0 ' + -up + 'px' }, { translate: '0 0' }], { duration: spdMs(260), easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-  guidePutBack(g); guideLeave(g); if (GS.scr && S.screen !== GS.scr) guideView(GS.scr); GS.scr = null; if (g.was && !S.edit) setEdit(true);
+  guidePutBack(g); guideLeave(g); if (GS.scr && S.screen !== GS.scr) guideView(GS.scr); GS.scr = null; if (g.was && !S.edit) setEdit(true); guideBar();
   if (S.screen === g.top[0] && Math.abs(sectionsEl.scrollTop - g.top[1]) > 1) sectionsEl.scrollTo({ top: g.top[1], behavior: bare && !still && !quiet ? 'smooth' : 'auto' });
   if (seen && S.guideDue) { S.guideDue = false; saveState(); }
   for (const e of [g.box, ...g.box.querySelectorAll('[id]')]) e.removeAttribute('id');   // (opened again while this one still fades: the names are the new one's)
@@ -160,7 +162,9 @@ async function guideTo(pt, i = 0, first, bare) {   // (bare: its words alone)
   g.turn = true; g.seek = null; g.t1 = performance.now(); g.shut = g.mine = 0; g.theirs = false; document.body.classList.remove('gd-use', 'gd-move'); hidePrev(); dselClose(false); closeSmenu(); guideDock(st && st.sc);
   if (bare || guidePath(st && st.sc).join() !== g.sc.join()) guideLit(g, []);   // (another scene: the light is out before what it was on goes, never left behind on its place)
   if (!(st && st.do === 'move')) guidePutBack(g);
-  g.pt = pt; g.i = i; g.none = g.give = g.bare = g.dry = false; if (st) guideRead(pt, i);   // (More stays as it was left: open on the next step too)
+  g.pt = pt; g.i = i; g.none = g.give = g.bare = g.dry = false; if (st) guideRead(pt, i);
+  if (st && !bare && (st.no ? st.no() : st.at && !st.sc && !guideAt(st).length)) { g.none = true; g.dry = !READ.length; }   // (known before its popup opens: the card says so from its first picture)
+    // (More stays as it was left: open on the next step too)
   // (the words at once, the card stays where it is; what they are about comes on meanwhile)
   const words = (async () => { if (!first && !still) { g.card.classList.add('swap'); await guideNap(spdMs(80)); if (!on()) return; } guideGrow(g, guideFill, first); guideRoom(g); g.card.classList.remove('swap'); $('gdGo').focus({ preventScroll: true }); })();   // (Space and Enter are the card's, not those of what opened it)
   const job = (g.job || Promise.resolve()).then(() => words).then(() => on() && !first && !still && guidePath(!bare && st && st.sc).join() !== g.sc.join() ? g.grow ? g.grow.finished.catch(() => { }) : guideNap(spdMs(60)) : 0)   // (the card has its new size first: what comes and goes behind it may hold a frame up)
@@ -168,7 +172,7 @@ async function guideTo(pt, i = 0, first, bare) {   // (bare: its words alone)
   const had = await job && !bare; if (!on()) return;
   let els = []; if (st && st.at && had) for (let n = E.size || guideModal() ? 0 : 15; n < 16; n++) { els = guideAt(st); if (els.length) break; await guideNap(50); if (!on()) return; }
   // (nothing there: it says so; a view without cells: the button that builds one is lit instead, or without HWiNFO how to set it up, and done it goes on from there)
-  g.seek = null; if (st && ((st.at && !els.length) || (st.miss && st.miss()))) { g.none = true; g.dry = !READ.length; guideGrow(g, guideFill); }
+  g.seek = null; if (st && ((st.at && !els.length) || (st.miss && st.miss()))) { if (!g.none) { g.none = true; g.dry = !READ.length; guideGrow(g, guideFill); } } else if (g.none) { g.none = g.dry = false; guideGrow(g, guideFill); }
   if (g.none && !els.length && guideModal() && guideWant(g).modal === guideModal()) els = [$(guideModal()).querySelector('.mcard')].filter(Boolean);   // (its popup is up and has nothing in it yet: all of it)
   if (g.none && !els.length && !E.size && !guideModal()) { g.bare = true; const b = guideFirst(); if (b && guideSeen(b)) els = [b]; }
   if (st && st.do === 'move' && !g.none) guidePractice(g);
@@ -179,16 +183,22 @@ async function guideTo(pt, i = 0, first, bare) {   // (bare: its words alone)
 }
 // the card with other words in it: its foot stays where it is, its top goes up or down
 function guideGrow(g, fill, now) {
-  if (!g) return; const c = g.card, r = c.getBoundingClientRect(), h = r.height; if (g.grow) g.grow.cancel(); g.grow = null; fill(); g.h = g.h0 = c.offsetHeight; document.body.style.setProperty('--gd-ch', g.h + 'px'); const more = gdMore && c.querySelector('.gd-more:not(:empty)'); if (more) { more.style.display = 'none'; g.h0 = c.offsetHeight; more.style.display = ''; } guideCut(); const n = c.getBoundingClientRect(), w = Math.abs(n.width - r.width) > 1;
+  if (!g) return; const c = g.card, r = c.getBoundingClientRect(), h = r.height; if (PHONE) c.style.maxHeight = ''; if (g.grow) g.grow.cancel(); g.grow = null; fill(); g.h = g.h0 = c.offsetHeight; document.body.style.setProperty('--gd-ch', g.h + 'px'); const more = gdMore && c.querySelector('.gd-more:not(:empty)'); if (more) { more.style.display = 'none'; g.h0 = c.offsetHeight; more.style.display = ''; if (PHONE) guideMost(g); } guideCut(); const n = c.getBoundingClientRect(), w = Math.abs(n.width - r.width) > 1;
   if (now || motionMode() === 'off' || (Math.abs(g.h - h) < 2 && !w)) return;
   c.classList.add('grow'); const a = g.grow = c.animate([Object.assign({ height: h + 'px' }, w ? { left: r.left + 'px', width: r.width + 'px' } : null), Object.assign({ height: g.h + 'px' }, w ? { left: n.left + 'px', width: n.width + 'px' } : null)], { duration: spdMs(190), easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }), end = () => { if (g.grow === a) { g.grow = null; c.classList.remove('grow'); } }; a.finished.then(end, end);
 }
-// the room a popup has over the card, and how high the card stands: over the views' bar on
-// a phone; a phone on its side has it at the right
+// More open on a phone, about a cell of the view: the card stays low enough for that cell to stand over it (More scrolls)
+function guideMost(g) {
+  const st = guideStepOf(g), els = st && !g.side ? guideAt(st) : [], e = els[0]; if (!e || guideIn(e) !== sectionsEl) return;
+  const y = els.map(x => x.getBoundingClientRect()), tall = Math.max(...y.map(b => b.bottom)) - Math.min(...y.map(b => b.top)), room = innerHeight - phonePb() - 10 - sectionsEl.getBoundingClientRect().top - Math.min(tall, 260) - 30;
+  if (room < g.h) { g.card.style.maxHeight = Math.round(Math.max(g.h0 + 64, room)) + 'px'; g.h = g.card.offsetHeight; document.body.style.setProperty('--gd-ch', g.h + 'px'); }
+}
+// the room a popup has over the card, and how high the card stands (on a phone clear of its bottom edge); a phone on
+// its side has it at the right
 function guideRoom(g) {
   const st = guideStepOf(g), h = g.give || (gdMore && st && st.room && innerHeight < 860 && innerHeight > 600) ? g.h : g.h0;
-  const side = PHONE && innerWidth >= 560 && innerHeight < 560, nav = PHONE ? $('screens').offsetHeight : 0, b = document.body; g.side = side; g.up = side ? 12 : PHONE ? nav + 8 : 16;
-  if (b.classList.toggle('gd-side', side) !== !!g.sideOn) { g.sideOn = side; placeTabInd(true); }   // (the views' bar got narrower: its pill too)
+  const side = PHONE && innerWidth >= 560 && innerHeight < 560, b = document.body; g.side = side; g.up = side ? 12 : PHONE ? phonePb() + 10 : 16;
+  if (b.classList.toggle('gd-side', side) !== !!g.sideOn) { g.sideOn = side; layGen++; phoneNar(); autofit(); if (!tmenu.hidden) tmPlace(); }
   b.style.setProperty('--gd-up', g.up + 'px'); b.style.setProperty('--gd-h', (side ? 0 : g.up + Math.max(150, g.card.classList.contains('list') || GUIDE[g.pt] && guideStepOf(g).draw ? 0 : h)) + 'px');   // (g.h0: with More shut, so a popup stays as it is when it opens)
   const p = $('insp').closest('.panes').getBoundingClientRect(), c = g.card.offsetWidth, tight = !PHONE && (innerWidth - c) / 2 < 320;   // (a window too narrow for edit mode's panels beside the card: they end over it)
   b.style.setProperty('--gd-pb', (tight && g.pt >= 0 ? Math.max(0, Math.round(p.bottom - innerHeight + g.up + h + 8)) : 0) + 'px');
@@ -204,7 +214,6 @@ function guideStage(g, e, at, all) {   // (at: with the card as it will be, not 
     s = [Math.max(s[0], b.left), Math.max(s[1], b.top), Math.min(s[2], b.right), Math.min(s[3], b.bottom)];
     if (head && !own) { const q = (head.querySelector('th') || head).getBoundingClientRect(); if (getComputedStyle(head.querySelector('th') || head).position === 'sticky') s[1] = Math.max(s[1], q.bottom); }
     if (!PHONE && box !== sectionsEl) { let d = e.closest('.gx-sess'); while (d && !d.classList.contains('gx-day')) d = d.previousElementSibling; if (d) s[1] = Math.max(s[1], b.top + 1 + d.offsetHeight); }   // (its day's line stays on top while it scrolls)
-    if (PHONE && box === sectionsEl) s[3] = Math.min(s[3], $('screens').getBoundingClientRect().top);
   }
   if (g.side) s[2] = Math.min(s[2], c.left - 8);
   else if (!all && r.right > c.left - 8 && r.left < c.right + 8 && r.top < c.bottom - 4) {   // (a big part the card stands in front of goes on behind it, seen on its sides; any other ends over it)
@@ -254,8 +263,8 @@ function guideFill() {
       GUIDE.map((p, k) => { const all = guideAll(p), n = guideSeenN(p); return '<button data-pt="' + k + '"' + (all ? ' class="seen"' : '') + '><b>' + p.t + '</b><i>' + p.d + '</i><em>' + (all ? 'Seen' : n ? n + ' of ' + p.steps.length : '') + '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/>' + (all ? '<path d="M7.5 12.3l3 3 6-6.4"/>' : '') + '</svg></em></button>'; }).join('') + '</div>';
     for (const b of body.querySelectorAll('[data-pt]')) b.onclick = () => { if (gd) guideTo(+b.dataset.pt, 0); };
   } else if (st) {
-    const alt = g.none, bare = !E.size && !guideModal();   // (bare: no cells at all; in a popup the step has its own words)
-    body.innerHTML = '<p>' + gval(st.d) + '</p>' + (st.draw ? '<div class="gd-pic">' + st.draw() + '</div>' : '') + (alt && (st.alt || bare || !READ.length && !guideModal()) ? '<p class="gd-alt">' + (!bare && st.alt ? gval(st.alt) : !READ.length ? G_NOHW : $('starterBtn') ? 'Your view has no cells yet. Press Starter layout and it goes on.' : 'Your view has no cells right now. Add some in Edit layout, or load a saved one.') + '</p>' : '') + '<div class="gd-more"></div>';
+    const alt = g.none, own = !!st.no || !!(st.sc && guideModal()), bare = !E.size && !own;   // (bare: no cells at all; in a popup the step has its own words)
+    body.innerHTML = '<p>' + gval(st.d) + '</p>' + (st.draw ? '<div class="gd-pic">' + st.draw() + '</div>' : '') + (alt && (st.alt || bare || !READ.length && !own) ? '<p class="gd-alt">' + (!bare && st.alt ? gval(st.alt) : !READ.length ? G_NOHW : $('starterBtn') ? 'Your view has no cells yet. Press Starter layout and it goes on.' : 'Your view has no cells right now. Add some in Edit layout, or load a saved one.') + '</p>' : '') + '<div class="gd-more"></div>';
     if (st.draw && st.draw.wire) st.draw.wire(body.querySelector('.gd-pic'));
   } else body.innerHTML = '<p>Your layout is ready, built from this PC\'s own sensors. Want to try the basics? It takes a minute.</p>';
   body.scrollTop = 0; guideRows();
@@ -280,6 +289,10 @@ function guideRect(g) {
   const tall = r ? r[3] - r[1] : 0; let whole = false, seen = 0;
   // (all of it, on behind the card, never a line through the middle of a row; cut only by its popup's own edge, and there right on it)
   if (r && g.els[0].isConnected) { const s = guideStage(g, g.els[0], false, true), box = guideIn(g.els[0]); whole = box === g.els[0]; const q = box && box !== sectionsEl && !whole ? 4 : 0, end = guideStage(g, g.els[0])[3]; r = [Math.max(s[0] + q, r[0] - P), r[1] < s[1] ? s[1] : Math.max(s[1] + q, r[1] - Q), Math.min(s[2] - q, r[2] + P), r[3] > s[3] ? s[3] : Math.min(s[3] - q, r[3] + Q)]; seen = Math.min(r[3], end) - r[1]; }
+  if (r && PHONE && g.els[0].isConnected) {
+    const c = g.card.getBoundingClientRect(), b = !whole && g.els[0].closest('.cz-r') ? g.els[0].closest('.cz-box').getBoundingClientRect() : null; if (b) { r[0] = b.left; r[2] = b.right; }   // (the themes: the edges of the box they stand in)
+    if (!whole && !g.side && r[3] > c.top) { if (r[0] > c.left - 9) r[0] = Math.max(r[0], c.left + 1); if (r[2] < c.right + 9) r[2] = Math.min(r[2], c.right - 1); }   // (going on behind the card, as wide as the screen: its sides don't show beside it)
+  }
   if (!r || r[2] - r[0] < 9 || seen < 9 || (seen < 34 && seen < tall * 0.6)) return null;   // (none of it in sight, a panel still outside the window; or a strip that says nothing)
   return [...r, gCap((parseFloat(getComputedStyle(g.els[0]).borderTopLeftRadius) || 0) + (whole ? 0 : P), 8, 20)];   // (all of a panel or the menu: right on its own edge)
 }
@@ -305,9 +318,11 @@ function guideTick() {
     const away = !!theirs || S.edit !== w.edit || m !== w.modal || going || (g.shut > 0 && now - g.shut > 300);
     if (theirs) g.theirs = true;
     if (away !== g.away) {
-      g.away = away; g.box.classList.toggle('away', away); document.body.classList.toggle('gd-on', !away);
+      g.away = away; g.box.classList.toggle('away', away); document.body.classList.toggle('gd-on', !away); guideBar();
       if (away) { g.gone = now; g.wait = now - g.mine < 800 ? 1500 : 500; } else { g.theirs = false; if (!guideTyping(document.activeElement)) $('gdGo').focus({ preventScroll: true }); }
-    } else if (away && !going && !theirs && now - g.gone > g.wait) { guidePutBack(g); guideLeave(g); guideTo(g.pt, g.i, false, g.theirs ? false : ++g.back > 2); }
+    } else if (away && !going && !theirs && now - g.gone > g.wait) {
+      if (app.classList.contains('insetup')) { document.body.classList.add('gd-on'); guideBar(); }   // (over the setup screen the edit strip is there only with gd-on: the scene has to find it)
+      guidePutBack(g); guideLeave(g); guideTo(g.pt, g.i, false, g.theirs ? false : ++g.back > 2); }
   }
   if (g.seek) { const els = guideAt(g.seek); if (els.length) guideLit(g, els); }
   if ((g.bare && E.size || g.dry && READ.length) && !g.turn && !g.away) { g.bare = g.dry = false; guideTo(g.pt, g.i); }   // (cells came, or HWiNFO's first readings: the same step, now with its part)
@@ -318,8 +333,8 @@ function guideTick() {
     else if (lost || (st && st.live && g.els.length && !(++g.n % 10))) { const els = guideAt(st); if (els.length) { const f = g.from; guideLit(g, els); if (lost && !st.live) g.from = f; } }   // (drawn anew: the same part again; live: its part depends on what is done there)
     guideFrame(g);
     if (g.sig || S.edit) guideHold(g);
-    const at = [innerWidth, innerHeight, g.h, g.live].join('|');   // (its part went elsewhere, the card grew or the window changed: brought into sight again)
-    if (!g.turn && !g.away && !g.hold && !g.grow && g.still >= 4 && g.at !== at) { const size = innerWidth + 'x' + innerHeight; if (g.size !== size) { const first = !g.size; g.size = size; guideRoom(g); if (!first) guideRows(); g.h = g.card.offsetHeight; guideRoom(g); guideCut(); } g.at = at; if (g.els.length && (!g.lit || performance.now() - g.mine > 1500)) guideSee(g, g.els); }   // (not while they scroll it themselves)
+    const nav = PHONE ? 'x' + phonePb() : '', at = [innerWidth, innerHeight + nav, g.h, g.live].join('|');   // (its part went elsewhere, the card grew or the window changed: brought into sight again)
+    if (!g.turn && !g.away && !g.hold && !g.grow && g.still >= 4 && g.at !== at) { const size = innerWidth + 'x' + innerHeight + nav; if (g.size !== size) { const first = !g.size; g.size = size; if (PHONE && !first) { g.card.style.maxHeight = ''; guidePad(g); guideShift(g, 0); } guideRoom(g); if (!first) guideRows(); g.h = g.card.offsetHeight; guideRoom(g); if (PHONE && !first && gdMore) guideMost(g); guideCut(); } g.at = at; if (g.els.length && (!g.lit || performance.now() - g.mine > 1500)) guideSee(g, g.els); }   // (not while they scroll it themselves)
   }
   if (g.away) { setTimeout(() => { if (gd === g && !g.raf) g.raf = requestAnimationFrame(guideTick); }, 100); return; }   // (waiting: a look ten times a second is enough)
   g.raf = requestAnimationFrame(guideTick); gdPort.port2.postMessage(0);   // (a busy window may draw before the message comes: no frame is left out)

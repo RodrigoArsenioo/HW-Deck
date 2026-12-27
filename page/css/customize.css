@@ -33,6 +33,7 @@
 .cz-th { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-bottom: 10px; }
 .cz-th .cz-nm { font-size: 14px; color: #ececec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .cz-th .cz-nm small { display: inline; margin-left: 12px; font-size: 13px; color: #7b7b7b; }
+:root:not(.phone) .cz-r > .cz-pin .lk-pv { width: 100%; max-height: clamp(120px, 90vh - 350px, 330px); }   /* (a tall or a low window: the themes keep their room under the picture) */
 .cz-pin .lk-pv.cz-sm { margin: 0 auto; }   /* (a colour's editor open: the picture smaller, in the middle) */
 /* (the pinned part at the top of the right column, the tiles scroll under it) */
 .cz-r > .cz-pin { position: static; flex: none; z-index: auto; margin: 0 10px 10px 0; padding: 0 0 12px; background: none; box-shadow: none; border-bottom: 1px solid var(--g1e, #1e1e1e); }
@@ -51,5 +52,4 @@
 .tog2.still, .tog2.still::after { transition: none; }
 .tog2:disabled { opacity: 0.35; cursor: default; } .tog2:disabled:active { scale: none; }   /* (a switch that waits on another one: greyed out) */
 .pk-n { display: inline-block; min-width: 3ch; text-align: left; font-variant-numeric: tabular-nums; }   /* (the pick bar's count: room for 3 digits) */
-.chips .chip.zero, #chips .chip.zero { opacity: 0.45; cursor: default; }   /* (a kind the search found nothing of: kept in its place, dimmed) */
-#chips .chn { display: inline-block; text-align: left; font-variant-numeric: tabular-nums; }   /* (a chip's count: room kept while a search is typed) */
+.chips .chip.zero { opacity: 0.45; cursor: default; }   /* (a kind the search found nothing of: kept in its place, dimmed) */

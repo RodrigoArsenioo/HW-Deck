@@ -37,6 +37,9 @@ function perSlider(ps, on) {
   return '<span class="gx-pl"><span class="seg seg3 gx-per" role="group" aria-label="Period"><i class="ind"></i>' + ps.map(q => '<button data-p="' + q + '"' + (q === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + (q === 'all' ? 'All' : q + ' days') + '</button>').join('') + '</span></span>';
 }
 const perPick = p => p === 'all' ? p : +p;
+// the dates under a period's chart, [place in %, words]; on a narrow phone only the ones that stand clear of each other, today last
+let lcxT = 0; if (!PHONE) addEventListener('resize', () => { clearTimeout(lcxT); lcxT = setTimeout(() => { if (GX.open && gmodal.classList.contains('open')) gxSum(gxAll); if (WX.open && wmodal.classList.contains('open')) wxSum(); }, 120); });   // (a window made narrower: they are chosen again)
+function lcxTicks(l, end) { const gap = NAR() && l.length > 7 ? 17 : 0; let h = '', at = -99; for (const [x, t] of l) if (t && x >= -0.01 && x <= 100.01 && x - at >= (gap || (t.length > 3 ? 3300 / (Math.min(innerWidth, 1064) - 270) : 0)) && !(end && x > (gap ? 80 : l.length > 45 ? innerWidth < 1000 ? 100 - 5000 / (innerWidth - 270) : 94.5 : 100))) { h += (NAR() && x < 6 ? '<span class="s">' : '<span style="left:' + x + '%">') + t + '</span>'; at = x; } return h + (end ? '<span class="e">today</span>' : ''); }
 function gxPeriods() { const K = feed.gameDays || Infinity, o = [7, 30, 90].filter(q => q < K); o.push(K === Infinity ? 'all' : K); return o; }
 function gxSumOpen(all) {
   const ps = gxPeriods(); if (!ps.includes(GX.period)) GX.period = ps.includes(7) ? 7 : ps[0];
@@ -90,7 +93,7 @@ function gxSumOpen(all) {
     (avg ? '<span class="gx-lca" style="top:' + Y(avg) + 'px">avg ' + durTxt(avg) + (nd > 120 ? '/wk' : '') + '</span>' : '') +
     '<div class="gx-gd"></div><div class="gx-dot fp"></div><div class="gx-tip"></div></div><span></span></div>';
   const end = wb > 0.999 && nv > 7 && !pts[n - 1].w, xl = (o, i) => nv <= 7 ? GX_WD[o.d.getDay()].slice(0, 3) : o.w ? (o.d.getDate() <= 7 && (!end || i < j1 - 1) ? GX_MON[o.d.getMonth()] : '') : (o.d.getDay() === 1 && (!end || i < j1 - 3) ? o.d.getDate() + ' ' + GX_MON[o.d.getMonth()] : '');
-  h += '<div class="gx-lcg"><span></span><div class="gx-lcx">' + vis.map((o, k) => { const i = j0 + k, t = xl(o, i), x = X(i); return t && x >= -0.01 && x <= 100.01 ? '<span style="left:' + x + '%">' + t + '</span>' : ''; }).join('') + (end ? '<span class="e">today</span>' : '') + '</div><span></span></div>' +
+  h += '<div class="gx-lcg"><span></span><div class="gx-lcx">' + lcxTicks(vis.map((o, k) => [X(j0 + k), xl(o, j0 + k)]), end) + '</div><span></span></div>' +
     '<div class="gx-lcg"><span></span>' + winBarHtml(winBarParts(GX.W, a * 1000, tAt(1) * 1000, d => dMon(d), 'today', f => tAt(f) * 1000), winDrag && winDrag.W === GX.W && winDrag.kind !== 'pan') + '<span></span></div></div>';
   // each game's part of the window; a row picks that game (again: all games)
   const sum = names.reduce((p, k) => p + per[k].t, 0) || 1, ago = u => { const k = Math.round((gxMid(td.getFullYear(), td.getMonth(), td.getDate()) - gxMid(new Date(u * 1000).getFullYear(), new Date(u * 1000).getMonth(), new Date(u * 1000).getDate())) / 86400); return k <= 0 ? 'today' : k === 1 ? 'yesterday' : k + ' days ago'; };
@@ -113,16 +116,16 @@ function gxSum(ss, live) {
   let wk = '';
   const dayMins = days.map(d => { const a = d.getTime() / 1000, e = gxMid(d.getFullYear(), d.getMonth(), d.getDate() + 1); return recent.reduce((p, x) => p + gxPlayIn(x, a, e) / 60, 0); });
   const peak = Math.max(60, ...dayMins);
-  days.forEach((d, i) => { const v = dayMins[i]; wk += '<span class="gx-wd' + (i === 6 ? ' today' : '') + '" title="' + (v ? durTxt(v * 60) : 'nothing') + '"><i' + (v ? '' : ' class="z"') + ' style="height:' + (v ? Math.max(3, Math.round(v / peak * 22)) : 2) + 'px"></i><em>' + GX_WD[d.getDay()][0].toUpperCase() + '</em></span>'; });
+  days.forEach((d, i) => { const v = dayMins[i]; wk += '<span class="gx-wd' + (i === 6 ? ' today' : '') + '" title="' + (v ? durTxt(v * 60) : 'nothing') + '"><i' + (v ? '' : ' class="z"') + ' style="height:' + (v ? Math.max(3, Math.round(v / peak * 22)) : 2) + 'px;--v:' + (v / peak).toFixed(3) + '"></i><em>' + GX_WD[d.getDay()][0].toUpperCase() + '</em></span>'; });
   const has = ss.some(x => !x.custom); if (!has) GX.open = false;
   const gs = $('gsum');
-  if (!has) { if (gs.firstChild) gs.innerHTML = ''; return; }
+  if (!has) { sumGone(gs); return; }
   // the bar: its row (the week, as it always shows) and under it what opens, like a session's details. Both stay in
   // place: opening, shutting and a pick move them instead of drawing them anew
   let box = gs.querySelector(':scope > .gx-sum');
   if (!box) {
     gs.innerHTML = '<div class="gx-sum"><div class="gx-srow" tabindex="0" role="button" aria-expanded="false"></div><div class="gx-sdet"><div><div class="gx-sdin"><div class="gx-xh"></div><div class="gx-xb"></div></div></div></div></div>';
-    box = gs.firstChild;
+    box = gs.firstChild; if (!flipHold && gmodal.classList.contains('open')) tkFadeIn(box, 240);   // (what is in gsum, not gsum: the popup's grow has that one's opacity)
   }
   const row = GX_CHEV + '<div class="gx-sumtxt">' +
     '<div class="gx-stat"><em>last 7 days</em><b>' + recent.length + '<small>' + (recent.length === 1 ? 'session' : 'sessions') + '</small></b></div>' +
@@ -135,29 +138,43 @@ function gxSum(ss, live) {
   if (rw._h !== row && !held) { rw.innerHTML = row; rw._h = row; }
   // (a live update waits while the pointer is on what opened, the focus is in the bar or its game list is open: a
   // read-out, a row in focus or the list's scroll would go with the redraw; the next update after)
-  const busy = live && (GX.menu || gs.contains(document.activeElement) || !!gs.querySelector('.gx-sdet:hover'));
+  const busy = live && (GX.menu || gs.contains(document.activeElement) || !!gs.querySelector(PHONE ? '.gx-lcp.hv' : '.gx-sdet:hover'));   // (a phone keeps :hover on what was tapped last)
   sumOpenDraw(box, GX, () => gxSumOpen(ss), live, held || busy);
+}
+// (a bar with nothing left to sum up: a copy of it fades out where it stood, also when the popup, shorter now, scrolls
+// up: that is known once the list under it is drawn, before the next frame. Not there until then: its height would
+// hold the scroll, and the list jump as it goes)
+function sumGone(gs) {
+  if (!gs.firstChild) return;
+  const c = gs.closest('.mcard'), y0 = c.scrollTop, g = !flipHold && gs.closest('.modal').classList.contains('open') ? tkLeave(gs.firstChild) : null; gs.innerHTML = ''; if (!g) return;
+  for (const e of g.querySelectorAll('*')) { for (const d of Object.keys(e.dataset)) delete e.dataset[d]; if (e.matches('.gx-lcd')) e.style.animation = 'none'; }
+  g.style.display = 'none'; requestAnimationFrame(() => { g.style.top = parseFloat(g.style.top) + c.scrollTop - y0 + 'px'; g.style.display = ''; });
 }
 // a summary bar's open part (Sessions' and Warnings'), drawn unless skip (text picked in it, or busy), then the bar
 // opened or shut to match st.open. st: GX or WX; mkO: its open part, { head, body }
 function sumOpenDraw(box, st, mkO, live, skip) {
   if (st.open && !skip) {
     const o = mkO(), hd = box.querySelector('.gx-xh'), bd = box.querySelector('.gx-xb'), det = box.querySelector('.gx-sdet');
-    const slide = st.slide && box.classList.contains('open') && motionMode() !== 'off' ? st.slide : 0;   // (a pick in the open bar)
+    const mv = box.classList.contains('open') && motionMode() !== 'off', slide = st.slide && mv ? st.slide : 0;   // (a pick in the open bar)
     if (hd._h !== o.head) {
-      // (the period's pill glides from where it was to the one picked)
-      const i0 = hd.querySelector('.gx-per .ind'), was = i0 ? { x: i0.style.transform, w: i0.style.width } : null;
-      hd.innerHTML = o.head; hd._h = o.head;
-      gxPill(hd, slide ? was : null);
+      // (in place, so the periods' words and the button's arrow cross over by themselves. The period's pill glides from
+      // where it is seen to the one picked, on its way too)
+      const i0 = hd.querySelector('.gx-per .ind'), is = i0 && getComputedStyle(i0), was = i0 && mv && (slide || i0.getAnimations().length) ? { x: is.transform, w: is.width } : null;
+      let op = 0; for (const g of hd.querySelectorAll('.gx-menu[aria-hidden]')) { op = +getComputedStyle(g).opacity; g.remove(); }   // (a list still fading out: opened again, it comes back from there)
+      const om = hd.querySelector('.gx-menu'), st0 = om ? om.scrollTop : 0, d0 = hd.querySelector('.gx-dd'), w0 = mv && d0 ? d0.offsetWidth : 0, t0 = d0 ? d0.textContent : '';
+      const tp = document.createElement('template'); tp.innerHTML = o.head; sumKids(hd, tp.content); hd._h = o.head;
+      gxPill(hd, was);   // (first: the patch took the pill's place off it)
+      if (mv) sumHead(hd, om, st0, op, w0, t0);
     }
     if (bd._h !== o.body) {
       const h0 = slide ? det.offsetHeight : 0;
+      const sp = slide && tkSpot(bd), og = sp && document.createElement('div'); if (og) { og.className = 'gx-xb'; og.setAttribute('aria-hidden', 'true'); og.style.cssText = sp.css; og.append(...bd.childNodes); }   // (what was there goes to the other side, listOld)
       if (slide) bd.innerHTML = o.body; else sumPatch(bd, o.body, box.classList.contains('open') && motionMode() !== 'off' && (!live || motionOn()));   // (the window dragged, a sort, a live update: in place; a live one moves in Full only)
       bd._h = o.body;
       if (slide) {
         // (like Tiles to Overview: the new numbers come in from the side of the pick; the bar eases to their height)
         const e = EASE, h1 = det.offsetHeight;
-        bd.animate([{ transform: 'translateX(' + (slide * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: e });
+        bd.animate([{ transform: 'translateX(' + (slide * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: e, delay: LIST_IN, fill: 'backwards' }); if (og) { sp.p.append(og); tkOut(og, 0, -slide * 14); }
         if (Math.abs(h1 - h0) > 1) det.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300, easing: e });
       }
     }
@@ -166,6 +183,19 @@ function sumOpenDraw(box, st, mkO, live, skip) {
   // are in, so they unfold from nothing)
   if (box.classList.contains('open') !== st.open) { if (st.open) void box.offsetHeight; box.classList.toggle('open', st.open); }
   { const s = box.querySelector('.gx-srow'); if (s) s.setAttribute('aria-expanded', st.open); }
+}
+// the open bar's header drawn again: its game or cell list comes in from its button and fades out as every list does
+// (om: the one that was open, at st0), and a button with another name eases to that name's width, Filter list beside it
+// riding along, its words fading in
+function sumHead(hd, om, st0, op, w0, t0) {
+  const dd = hd.querySelector('.gx-dd'), m = hd.querySelector('.gx-menu'); if (!dd) return;
+  if (m && !om) { m.style.transformOrigin = 'top right'; m.animate([{ opacity: op, transform: op ? 'none' : 'scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 140, easing: 'ease-out' }); }
+  else if (om && !m) { om.setAttribute('aria-hidden', 'true'); dd.parentNode.append(om); om.scrollTop = st0; tkOut(om, -4); }
+  if (!w0 || dd.textContent === t0) return;
+  const cv = dd.querySelector('.gx-chev'); for (const e of [dd, cv]) for (const a of e.getAnimations()) if (a.id === 'ddw') a.cancel();
+  const w1 = dd.offsetWidth, o = { duration: 300, easing: EASE, id: 'ddw' };
+  if (Math.abs(w1 - w0) >= 1) { dd.animate([{ width: w0 + 'px' }, { width: w1 + 'px' }], o); cv.animate([{ translate: (w0 - w1) + 'px' }, { translate: '0px' }], o); }   // (its arrow stays at its right edge: it stands after the words, which are the new ones already)
+  dd.animate([{ color: getComputedStyle(dd).color.replace(/^rgb\((.*)\)$/, 'rgba($1, 0.35)') }, {}], { duration: 180, easing: EASE });   // (the words only: its box stays)
 }
 // the period pill under the picked period: moved at once (a new bar), or from where it was (a pick)
 function gxPill(hd, was) {
@@ -186,29 +216,41 @@ function gxSet(o) {
   // (the focus stays on what was picked: the redraw makes new buttons, the keyboard carries on from the same one)
   const ae = document.activeElement, gs = $('gsum'), q = !ae || !gs.contains(ae) ? null : ae.matches('.gx-per button') ? '.gx-per button[data-p="' + ae.dataset.p + '"]'
     : ae.matches('.gx-gr') ? '.gx-gr[data-game="' + CSS.escape(ae.dataset.game) + '"]' : ae.matches('.gx-dd, .gx-menu button') ? '.gx-dd' : ae.matches('.gx-srow') ? '.gx-srow' : ae.matches('.gx-sk') ? '.gx-sk[data-sort="' + ae.dataset.sort + '"]' : null;
+  const old = listOld($('glist')), edge = cardTurn($('glist').closest('.mcard'));
   try {
     flipHold++;
     if (GX.game !== g || (S.listFilt.g && (GX.open !== was || GX.period !== p0))) {   // (Filter list on: a period or the bar shut changes the list too)
       renderGames(gxText, $('glist').querySelector('.gx-sess') ? gxOpen() : undefined);
-      if (GX.slide && motionMode() !== 'off') $('glist').animate([{ transform: 'translateX(' + (GX.slide * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: EASE });
-      else if (GX.open !== was && motionMode() !== 'off') $('glist').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: SUM_E });   // (the bar shut with a game picked: all games again, faded in)
+      if (GX.slide && motionMode() !== 'off') $('glist').animate([{ transform: 'translateX(' + (GX.slide * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: EASE, delay: LIST_IN, fill: 'backwards' });
+      else if (GX.open !== was && motionMode() !== 'off') $('glist').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: SUM_E, delay: LIST_IN, fill: 'backwards' });   // (the bar shut with a game picked: all games again, faded in)
+      edge(); old(GX.slide);
     } else {
       const at = o.sort && motionMode() !== 'off' ? gxRowTops() : null;   // (a column picked: the rows glide to their new places)
       gxSum(gxAll);
-      if (at) gxRowGlide(at, o.sort.k === s0.k && o.sort.d !== s0.d);
+      if (at) gxRowGlide(at, o.sort.k === s0.k && o.sort.d !== s0.d, s0.k);
     }
   } finally { flipHold--; GX.slide = null; }
   const n = q && gs.querySelector(q); if (n && n !== document.activeElement) n.focus({ preventScroll: true });
 }
 // the game table sorted again: each game's row glides from where it
-// was to its new place, and the arrow of a column picked again turns over. Motion off: it just changes
+// was to its new place, and the arrow of a column picked again turns over; another column's fades in, and a word on the
+// right, which the arrow (8 px and its 5 px margin) moves over, slides there. Motion off: it just changes. (k0: the
+// column until now)
 function gxRowTops() { const m = new Map(); for (const r of $('gsum').querySelectorAll('.gx-gr:not(.gx-out)')) m.set(r.dataset.game, r.getBoundingClientRect().top); return m; }
-function gxRowGlide(at, flip) {
+function gxRowGlide(at, flip, k0) {
   for (const r of $('gsum').querySelectorAll('.gx-gr:not(.gx-out)')) {
     const t0 = at.get(r.dataset.game); if (t0 === undefined) continue;
     const dy = t0 - r.getBoundingClientRect().top; if (Math.abs(dy) >= 1) rowGlide(r, dy);   // (sumPatch already glides them: then nothing is left to move)
   }
-  const a = flip && $('gsum').querySelector('.gx-sk.on svg'); if (a) a.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 240, easing: SUM_E });
+  const sk = k => $('gsum').querySelector('.gx-sk[data-sort="' + k + '"]'), on = sk(GX.sort.k), a = on && on.querySelector('svg'); if (!a) return;
+  if (flip) { a.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 240, easing: SUM_E }); return; }
+  if (k0 === GX.sort.k) return;
+  tkFadeIn(a, 200);
+  for (const [h, d] of [[on, 13], [sk(k0), -13]]) {
+    if (!h || !h.classList.contains('gx-r')) continue;
+    const x = new DOMMatrix(getComputedStyle(h).transform).m41 + d; for (const g of h.getAnimations()) if (g.id === 'skx') g.cancel();   // (from where it is seen, on its way too)
+    h.animate([{ transform: 'translateX(' + x.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 200, easing: EASE, id: 'skx' });
+  }
 }
 function rowGlide(r, dy) {
   const k = [{ transform: 'translateY(' + dy.toFixed(1) + 'px)' }, { transform: 'none' }]; if (dy < 0) k.splice(1, 0, { opacity: 0.25, offset: 0.4 });   // (one going down fades as it passes: the one going up reads over it)
@@ -262,7 +304,7 @@ function sumFold(el, inn) {
 function sumRows(ot, nt) {
   const key = r => r.dataset.game !== undefined ? r.dataset.game : r.dataset.cell;
   const oh = ot.querySelector(':scope > .gx-gh'), nh = nt.querySelector(':scope > .gx-gh');
-  if (oh && nh && oh.innerHTML !== nh.innerHTML) oh.innerHTML = nh.innerHTML;
+  if (oh && nh && oh.innerHTML !== nh.innerHTML) sumKids(oh, nh);   // (the same headings: their words' colours cross over)
   const was = [...ot.querySelectorAll(':scope > .gx-gr')], by = new Map(), tops = new Map();
   for (const r of was) { by.set(key(r), r); if (!r.classList.contains('gx-out')) tops.set(r, r.getBoundingClientRect().top); }   // (where they are seen, mid-glide too)
   for (const r of was) for (const a of r.getAnimations()) if (a.id === 'glide') a.cancel();
@@ -307,27 +349,70 @@ function sumYm(X, key, to, redraw) {
   return X.ym;
 }
 // (a list drawn again as the log changed: a move to the bin, a restore, an undo, a game starting. Its rows and
-// day headers that stay glide from where they were; a new one fades in. Full; Minimal only right after a click or a
-// key, the change being the reply; Off, or a slide or a pick on its way (flipHold): at once)
+// day headers that stay glide from where they were; a new one fades in, one that went fades out where it stood, and on
+// the PC the card eases to its new height (cardTurn). Full; Minimal only right after a click or a key, the change being
+// the reply; Off, or a slide or a pick on its way (flipHold): at once)
 let flipHold = 0, userAt = 0;
 document.addEventListener('pointerdown', () => { userAt = performance.now(); }, true);
 document.addEventListener('keydown', () => { userAt = performance.now(); }, true);
 const listRowKey = el => el.dataset.k || (el.classList.contains('gx-day') ? 'd|' + (el.dataset.day || (el.firstElementChild ? el.firstElementChild.textContent : '')) : '');
 function listTops(list) {
   const m = motionMode(); if (flipHold || m === 'off' || (m === 'minimal' && performance.now() - userAt > 2500) || !list.offsetParent) return null;
-  const t0 = list.getBoundingClientRect().top, at = new Map();
-  for (const el of list.querySelectorAll(':scope > .gx-sess, :scope > .gx-day')) { const k = listRowKey(el); if (k) at.set(k, el.getBoundingClientRect().top - t0); }
-  return at.size ? at : null;
+  const t0 = list.getBoundingClientRect().top, z = listScale(list), at = new Map();
+  for (const el of list.querySelectorAll(':scope > .gx-sess, :scope > .gx-day')) { const k = listRowKey(el), r = el.getBoundingClientRect(); if (k) at.set(k, { y: (r.top - t0) / z, h: r.height, el }); }
+  if (!at.size) return null;
+  at.top = t0; at.pos = listPos(list); at.turn = cardTurn(list.closest('.mcard')); return at;
 }
+const listPos = list => list.offsetTop - list.closest('.mcard').scrollTop;   // (its place in the popup, whatever size the popup is drawn at)
+const listScale = list => list.getBoundingClientRect().width / parseFloat(getComputedStyle(list).width) || 1;   // (the popup coming back up from under a question is still a little smaller; not offsetWidth: rounded, a row far down a long list would stand pixels off)
 function listGlide(list, at) {
   if (!at) return;
-  const t0 = list.getBoundingClientRect().top, vh = innerHeight;
+  const t0 = list.getBoundingClientRect().top, vh = innerHeight, z = listScale(list), sh = at.pos - listPos(list), now = new Set();   // (sh: the list itself moved, its bar gone or its scroll cut short)
   for (const el of list.querySelectorAll(':scope > .gx-sess, :scope > .gx-day')) {
-    const k = listRowKey(el), r = el.getBoundingClientRect(); if (!k || r.bottom < -200 || r.top > vh + 200) continue;   // (out of sight: nothing to see)
-    const y0 = at.get(k);
-    if (y0 === undefined) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SUM_E }); continue; }
-    const dy = y0 - (r.top - t0); if (Math.abs(dy) >= 1 && Math.abs(dy) < vh) el.animate([{ transform: 'translateY(' + dy.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 300, easing: SUM_E });
+    const k = listRowKey(el), r = el.getBoundingClientRect(), o = k && at.get(k), dy = o ? o.y + sh - (r.top - t0) / z : 0, far = Math.abs(dy) >= vh;   // (far: from out of sight, or to it: it comes and goes as a new one)
+    if (o && !far) now.add(k); if (!k || r.bottom < -200 || r.top > vh + 200) continue;   // (out of sight: nothing to see)
+    if (!o || far) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SUM_E }); continue; }
+    if (Math.abs(dy) >= 1) el.animate([{ transform: 'translateY(' + dy.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 300, easing: SUM_E });
   }
+  at.turn();   // (first: the card's old height is the room the rows that went fade in)
+  listGone(list, [...at].filter(([k, o]) => !now.has(k) && at.top + o.y + o.h > 0 && at.top + o.y < vh).map(x => x[1]), sh);
+  tkFadeIn(list.querySelector(':scope > .wempty'), 200);
+}
+// the rows that went, in sight: where they stood, in a box of their own beside the list (in the list they would count as
+// its rows), and out with it
+// (how the rows look as the list stands: their squares, A and B, the bin's room for Restore)
+const listLook = list => ['picking', 'cqmode'].filter(k => list.classList.contains(k)).join(' ') + (list.closest('.modal').classList.contains('binning') ? ' binned' : '');
+function listGone(list, gone, sh, x, pk) {
+  if (!gone.length) return;
+  const w = document.createElement('div'); w.className = 'gx-gone ' + (pk == null ? listLook(list) : pk); w.setAttribute('aria-hidden', 'true');
+  w.style.cssText = 'position:absolute;height:0;left:' + list.offsetLeft + 'px;top:' + (list.offsetTop + sh).toFixed(1) + 'px;width:' + list.offsetWidth + 'px';
+  for (const { el, y, c } of gone) {
+    if (c != null) el.className = c;
+    for (const k of ['data-g', 'data-k', 'data-day']) el.removeAttribute(k);
+    el.classList.remove('stuck'); el.style.cssText += ';position:absolute;left:0;right:0;margin:0;top:' + y.toFixed(1) + 'px'; w.append(el);
+  }
+  // (never lower than the new list's end: it would hold the card's scroll, which jumped when the copy went. 10: what the bar's rise still adds to it)
+  const c = list.closest('.mcard'), H = c.scrollHeight; c.append(w); if (c.scrollHeight > H - 10) Object.assign(w.style, { height: Math.max(0, H - 10 - w.offsetTop) + 'px', overflowY: 'clip' });
+  for (const { el } of gone) for (const a of el.getAnimations()) a.cancel();   // (a glide on its way: y has it)
+  tkOut(w, 0, x);
+}
+// a whole list about to be replaced (another game, the bin, a comparison): what is in sight of it now. What it gives
+// back, called once the new list is in, lets the old one go as the new one comes from its side (dir: 1 the right, -1 the
+// left, 0 in place); the new one waits LIST_IN, so the two are never read over each other
+const LIST_IN = 60;
+function listOld(list) {
+  const c = list.closest('.mcard'); if (motionMode() === 'off' || !list.offsetParent || popFlying(c.closest('.modal'))) return () => {};
+  const cr = c.getBoundingClientRect(), t0 = list.getBoundingClientRect().top, z = listScale(list), pos = listPos(list), pk = listLook(list), was = [];
+  for (const el of list.children) { const r = el.getBoundingClientRect(); if (r.bottom < cr.top) continue; if (r.top > cr.bottom) break; was.push({ el, y: (r.top - t0) / z, c: el.className }); }   // (c: its marks, A and B, which the switch takes off it first)
+  return dir => listGone(list, was.filter(o => !o.el.isConnected), pos - listPos(list), -(dir || 0) * 14, pk);
+}
+// the first rows in for the grey stand-in ones fade in, the ones in sight (skel: the grey ones stood there until now);
+// drawn again while they do, they carry on. Each row, not the list: the popup's grow has the list's opacity
+function listIn(list, skel) {
+  const now = performance.now(); if (skel) list._in = now; else if (!(now - list._in < spdMs(240))) return;
+  if (motionMode() === 'off') return;
+  const c = list.closest('.mcard'), end = c.scrollTop + c.clientHeight;
+  for (const el of list.children) { if (el.offsetTop > end) break; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: EASE }).currentTime = now - list._in; }
 }
 // a row kept: what changed in it, in place (the share bar's width eases, deck.css)
 function sumRow(r, n) {
@@ -354,7 +439,7 @@ $('gsum').addEventListener('click', e => {
   // (its row opens and shuts it, like a session's; what opened under it stays open under clicks)
   if (t.closest('.gx-srow')) { if (!pk) gxSet({ open: !GX.open }); return; }
   const mb = t.closest('.gx-menu button'); if (mb) { gxSet({ game: mb.dataset.game || null, menu: false }); return; }
-  if (t.closest('[data-flt]')) { const had = document.activeElement === t.closest('[data-flt]'); S.listFilt.g = !S.listFilt.g; saveState(); gxSum(gxAll); renderGames(gxText, gxOpen()); fltBack(gmodal, had); if (motionMode() !== 'off') $('glist').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: SUM_E }); return; }
+  if (t.closest('[data-flt]')) { const had = document.activeElement === t.closest('[data-flt]'); S.listFilt.g = !S.listFilt.g; saveState(); gxSum(gxAll); renderGames(gxText, gxOpen()); fltBack(gmodal, had); return; }   // (its rows come, go and move up on their own: listGlide)
   if (t.closest('.gx-dd')) { gxSet({ menu: !GX.menu }); return; }
   const pb = t.closest('.gx-per button'); if (pb) { if (perPick(pb.dataset.p) === GX.period && !GX.W.whole()) GX.W.set(0, 1, true); else gxSet({ period: perPick(pb.dataset.p), menu: false }); return; }   // (the period again: all of it)
   const sk = t.closest('.gx-sk'); if (sk) { const k = sk.dataset.sort; gxSet({ sort: { k, d: GX.sort.k === k ? -GX.sort.d : k === 'game' ? 1 : -1 }, menu: false }); return; }   // (a column again: the other way)
@@ -383,7 +468,7 @@ $('gsum').addEventListener('pointermove', e => gxLcHover(!winDrag && e.target.cl
 for (const [id, X, plotSel] of [['gsum', GX, '.gx-lcp'], ['wsum', WX, '.wx-plot']]) {
   const box = $(id), on = v => box.classList.toggle('wdrag', v);
   winWire(box, e => { const pl = e.target.closest && e.target.closest(plotSel); return pl ? { W: X.W, geo: () => { const r = pl.getBoundingClientRect(); return [r.left, 0, r.width]; } } : null; },
-    v => { on(v); if (v && id === 'gsum') gxLcHover(null); if (!v) X.W.o.draw(); },   // (let go: drawn again, the rows to their sorted places)
+    v => { on(v); if (v) { if (id === 'gsum') gxLcHover(null); else tipHide(); } if (!v) X.W.o.draw(); },   // (let go: drawn again, the rows to their sorted places)
     e => { const b = e.target.closest && e.target.closest('.mbar'); return b ? { W: X.W, el: b, on: v => { on(v); X.W.o.draw(); } } : null; });
 }
 $('gsum').addEventListener('pointerleave', () => gxLcHover(null));
@@ -396,7 +481,7 @@ function renderGames(text, keep) {
   const nf = document.activeElement, nx = nf && nf.matches && nf.matches('#glist .gx-nm') ? gxSs[+nf.dataset.g] : null;
   const nk = nx ? { start: nx.start, game: nx.game, v: nf.value, a: nf.selectionStart, b: nf.selectionEnd, typed: nf.value !== nx.game || !!nf._nmKeep } : null;
   if (nx) nf._nmKeep = 0;   // (the old field goes: nothing saved from it on its way out)
-  gxText = text || ''; gxLoaded = true; renderRec();
+  gxText = text || ''; gxLoaded = true; GX.got = performance.now(); renderRec();
   if (PK.g.mode === 'bin') return;   // (the bin on show: the list waits for Back)
   let ss = [];
   for (const line of (text || '').split(/\r?\n/)) {
@@ -410,6 +495,7 @@ function renderGames(text, keep) {
   ss.sort((a, b) => b.start - a.start);
   lastGameCount = ss.filter(x => !x.live).length; gxTl.length = 0; gxAll = ss.slice();   // (Clear's count: the log's, not the one in progress)
   if (GX.game && !ss.some(x => x.game === GX.game)) GX.game = null;   // (its sessions all gone: all games again)
+  const list = $('glist'), fl = listTops(list);   // (before the bar over it changes)
   gxSum(ss);
   if (GX.game) ss = ss.filter(x => x.game === GX.game);   // (the picked game's sessions; the headers count its time)
   const gw = S.listFilt.g && GX.open && GX.we > GX.ws; GX.lk = GX.ws + '|' + GX.we;
@@ -423,7 +509,7 @@ function renderGames(text, keep) {
   // each day: its header, the sessions that started on it (a session past midnight stays whole under its first day)
   let h = '', last = null;
   ss.forEach((x, i) => { const dk = dayKey(x.start); if (dk !== last) { last = dk; h += dayHd(dk); } h += gxSessHtml(x, i, false); });
-  const list = $('glist'), fl = listTops(list);
+  const skel = !flipHold && !!list.querySelector(':scope > .skel');
   list.innerHTML = h ? '<div class="gx-cols"><span></span><span>session</span><span class="gx-r">length</span><span class="gx-r">fps</span><span class="gx-r">1% low</span><span>limited by</span><span class="gx-r">warnings</span></div>' + h
                      : gw && gxAll.length ? '<div class="wempty ico pad">Nothing played from ' + dMon(new Date(GX.ws * 1000)) + ' to ' + dMon(new Date(GX.we * 1000 - 1)) + (GX.game ? ' in ' + esc(GX.game) : '') + '.</div>'
                      : '<div class="wempty ico pad">No sessions yet. A game shows up here while you play it, and stays once you have played it for over a minute. Start session records one of your own.</div>';
@@ -432,7 +518,7 @@ function renderGames(text, keep) {
     for (const el of list.querySelectorAll('.gx-sess')) { const x = gxSs[+el.dataset.g]; if (!x || !keep.includes(x.start)) continue; gxOpenSess(el, x); }
     requestAnimationFrame(() => requestAnimationFrame(() => list.classList.remove('still')));
   }
-  listGlide(list, fl); pkMark('g');
+  listGlide(list, fl); listIn(list, skel); pkMark('g');
   if (nk) {
     const j = gxSs.findIndex(x => x.start === nk.start && x.game === nk.game), el = j >= 0 && list.querySelector('.gx-nm[data-g="' + j + '"]');
     if (el) {

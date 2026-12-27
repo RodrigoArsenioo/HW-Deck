@@ -21,14 +21,15 @@ $('cno').onclick = closeConfirm;
 $('cyes').onclick = () => { const f = confirmYes; confirmNo = null; closeConfirm(); if (f) f(); };
 cmodal.addEventListener('mousedown', e => { if (e.target === cmodal) closeConfirm(); });
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => $(b.dataset.close).classList.remove('open');
-for (const id of ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal']) $(id).addEventListener('mousedown', e => { if (e.target === $(id)) $(id).classList.remove('open'); });
+for (const id of ['wmodal', 'gmodal', 'smodal', 'setmodal', 'tkmodal', 'phmodal', 'rgmodal']) $(id).addEventListener('mousedown', e => { if (e.target === $(id)) $(id).classList.remove('open'); });
 
 // ---------- saves ----------
 const smodal = $('smodal');
 let smenu = null;
-function closeSmenu() { if (smenu) { smenu.remove(); smenu = null; } }
+function closeSmenu() { const m = smenu; smenu = null; if (!m) return; if (smodal.classList.contains('open')) dselGo(m); else m.remove(); }   // (one left from the last time Saves was open: gone at once, it would fade as Saves comes in)
 function renderSaves() {
   closeSmenu();
+  const mo = smodal.classList.contains('open') ? moSnap($('slist'), '.srow2') : null;   // (a slot filled or emptied while Saves is open: its row eases to its new height)
   const dirty = isDirty();
   // Starter above the five slots: built from this PC's sensors each time it loads, so it follows new parts
   const st = starterLayout(), sn = st ? Object.keys(st.cells).length : 0;
@@ -40,11 +41,12 @@ function renderSaves() {
     const n = s && s.layout ? Object.keys(s.layout.cells || {}).length : 0, act = S.active === i;
     const nc = (s && s.layout.cats || []).length;
     const meta = !s ? 'empty' : plural(n, 'cell') + ', ' + plural(nc, 'category', 'categories') + (act ? (dirty ? ', <b>unsaved changes</b>' : ', loaded') : '');
-    return '<div class="srow2' + (s ? '' : ' vacant') + (act ? ' active' : '') + '" data-slot="' + i + '"><span class="sn">' + (i + 1) + '</span>' +
+    return '<div class="srow2' + (s ? '' : ' vacant') + (act ? ' active' : '') + '" data-slot="' + i + '" data-mo="slot' + i + '"><span class="sn">' + (i + 1) + '</span>' +
       '<div style="min-width:0"><div class="st"' + (s ? ' title="Double-click to rename"' : '') + '>' + esc(s ? slotName(i) : 'Empty slot') + '</div>' + (s ? '<div class="sm">' + meta + '</div>' : '') + '</div>' +
       '<div class="sa">' + (s ? '<button class="btn" data-a="load"' + (act && !dirty ? ' disabled' : '') + '>Load</button>' : '') + '<button class="btn pri" data-a="save">Save' + (s ? '' : ' here') + '</button>' +
-      '<button class="ib" data-a="more" title="More">' + ICONS.more + '</button></div></div>';
+      (LINKED && !s ? '' : '<button class="ib" data-a="more" title="More">' + ICONS.more + '</button>') + '</div></div>';
   }).join('');
+  if (mo) moIn($('slist'), mo);
 }
 $('savesBtn').onclick = () => { renderSaves(); smodal.classList.add('open'); };
 $('qsaveBtn').onclick = () => { if (nudge) flushNudge(); onSave(); };   // (Ctrl+S's button, beside Saves)
@@ -61,12 +63,13 @@ $('slist').addEventListener('click', e => {
     else saveTo(i);
   }
   if (a.dataset.a === 'more') {
-    closeSmenu();
-    const s = S.slots[i], m = document.createElement('div'); m.className = 'smenu';
-    m.innerHTML = (s ? '<button data-m="rename">Rename</button><button data-m="export">Export to a file</button>' : '') + '<button data-m="import">Import from a file</button>' + (s ? '<button data-m="empty" class="warn">Empty this slot</button>' : '');
+    const same = smenu && smenu._slot === i; closeSmenu(); if (same) return;   // (its own button again: it only closes)
+    const s = S.slots[i], m = document.createElement('div'); m.className = 'smenu'; m._slot = i;
+    m.innerHTML = (s ? '<button data-m="rename">Rename</button>' + (LINKED ? '' : '<button data-m="export">Export to a file</button>') : '') + (LINKED ? '' : '<button data-m="import">Import from a file</button>') + (s ? '<button data-m="empty" class="warn">Empty this slot</button>' : '');
     const card = smodal.querySelector('.mcard'); card.appendChild(m); smenu = m;
     const ar = a.getBoundingClientRect(), cr = card.getBoundingClientRect();
     m.style.top = (ar.bottom - cr.top + card.scrollTop + 4) + 'px'; m.style.left = Math.max(8, ar.right - cr.left - m.offsetWidth) + 'px';
+    if (motionMode() !== 'off') { m.style.transformOrigin = 'top right'; m.animate([{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 140, easing: 'ease-out' }); }   // (as the app's lists come in)
     m.onclick = ev => {
       const b = ev.target.closest('[data-m]'); if (!b) return; closeSmenu();
       if (b.dataset.m === 'rename') renameSlot(i);

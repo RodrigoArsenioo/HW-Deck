@@ -4,6 +4,7 @@ $('wmax').onclick = () => send({ t: 'win', a: 'max' });
 $('wclose').onclick = () => send({ t: 'win', a: 'close' });
 const EDGE = 6;
 function edgeZone(x, y) {
+  if (PHONE) return null;   // (no window to size there)
   if (feed.winMax) return null;   // (maximized: nothing to resize, the top edge drags the title bar)
   const w = innerWidth, h = innerHeight, l = x < EDGE, r = x > w - EDGE, t = y < EDGE, b = y > h - EDGE;
   if (t && l) return 'tl'; if (t && r) return 'tr'; if (b && l) return 'bl'; if (b && r) return 'br';
@@ -28,7 +29,7 @@ $('titlebar').addEventListener('mousedown', e => { if (host && !feed.nonClient &
 // way down)
 let dimDrag = null;   // (the popup whose dim over the title bar is held)
 document.addEventListener('mousedown', e => {
-  if (!host || e.button !== 0 || !e.isTrusted || !(e.target.matches && e.target.matches('.modal.open'))) return;
+  if (PHONE || !host || e.button !== 0 || !e.isTrusted || !(e.target.matches && e.target.matches('.modal.open'))) return;
   if (zoneAt(e)) return;   // (the window's edge: a resize, the listener above has it; taken here too, or the popup would close when the resize ends)
   const r = $('titlebar').getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;

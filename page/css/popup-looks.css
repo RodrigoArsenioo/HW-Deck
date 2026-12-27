@@ -4,7 +4,7 @@
 :root[data-pops="view"] :is(#gmodal, #wmodal) :is(.gx-sum, .gx-sess):not(.open):hover { background: color-mix(in srgb, var(--tile-solid), #fff 6%); border-color: color-mix(in srgb, var(--tile-line), #fff 14%); }
 :root[data-pops="view"] :is(#gmodal, #wmodal) :is(.gx-sum, .gx-sess).open { background: var(--tile); border-color: color-mix(in srgb, var(--tile-line), #fff 22%); }
 :root[data-pops="view"] :is(#gmodal, #wmodal) .picking .gx-sess:not(.open):hover { background: color-mix(in srgb, var(--tile-solid), #fff 6%); border-color: color-mix(in srgb, var(--tile-line), #fff 14%); }
-:root[data-pops="view"] :is(#gmodal, #wmodal) .picking .gx-sess.pk, :root[data-pops="view"] #glist.cqmode .gx-sess:is(.cqa, .cqb) { background: color-mix(in srgb, var(--tile-solid), #fff 9%); border-color: color-mix(in srgb, var(--tile-line), #fff 35%); }
+:root[data-pops="view"] :is(#gmodal, #wmodal) .picking .gx-sess.pk, :root[data-pops="view"] :is(#glist, .gx-gone).cqmode .gx-sess:is(.cqa, .cqb) { background: color-mix(in srgb, var(--tile-solid), #fff 9%); border-color: color-mix(in srgb, var(--tile-line), #fff 35%); }
 :root[data-pops="view"] :is(#gmodal, #wmodal) :is(.gx-per, .gx-dd) { background: var(--tile-solid); border-color: var(--tile-line); }
 :root[data-pops="view"] #gcz, :root[data-pops="view"] #gmodal .gx-s5 { background: var(--tile); border-color: var(--tile-line); border-radius: var(--card-r); }
 :root[data-pops="view"] #gmodal .gx-s5 > div { border-color: var(--tile-line); }

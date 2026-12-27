@@ -64,9 +64,9 @@ function nsSwap(key, c, a, b, up) {
   const o = a ? nsOvl(c, a) : null, n = b ? nsOvl(c, b) : null;
   return { f: p => { if (o) st.out(o, p, up); if (n) st.in(n, p, up); }, end() { if (o) o.remove(); if (n) n.remove(); c.classList.remove('nsa'); } };
 }
-// a sideways move, the browser's own (as odoFlip's), on the roll's curve: nsGlide from dx to its place, nsGlideBy from its
+// a sideways move (as odoFlip's), on the roll's curve: nsGlide from dx to its place, nsGlideBy from its
 // place by dx (an outgoing digit travelling with the rest)
-const nsAnim = (x, k, dur) => { const a = x.animate(k, { duration: dur, easing: ODO_EASE, fill: 'forwards' }); return { f() { }, end() { try { a.cancel(); } catch (e) { } } }; };
+const nsAnim = (x, k, dur) => { const a = clkAnim(x, k, { duration: dur, easing: ODO_EASE, fill: 'forwards' }); return { f() { }, end() { try { a.cancel(); } catch (e) { } } }; };
 const nsGlide = (x, dx, dur) => nsAnim(x, [{ transform: 'translateX(' + dx.toFixed(2) + 'px)' }, { transform: 'none' }], dur);
 const nsGlideBy = (x, dx, dur) => nsAnim(x, [{ transform: 'none' }, { transform: 'translateX(' + dx.toFixed(2) + 'px)' }], dur);
 // a coming / going point, comma or minus: in its style's own window ([out, in] of a change; now: at once)
@@ -98,7 +98,7 @@ function nsRun(el, dur, tasks, parent) {
 function nsFollow(rl, f) { const k = nsCl(rl._up ? rl._p - 19 : 10 - rl._p); for (const x of rl._fol) x.at(k); if (f) { for (const x of rl._fol) x.end(); rl._fol = null; } }
 function nsUnfollow(rl) { if (rl && rl._fol) { for (const x of rl._fol) x.end(); rl._fol = null; } }
 // Full left (calmSettle): every change finished where it ends (finishing one may start another, Count's last step)
-function nsCalm() { for (let k = 0; k < 5 && nsGroups.size; k++) for (const g of [...nsGroups]) nsFinish(g); rolling.delete(NS_DRIVER); for (const rl of rolling) nsUnfollow(rl); }
+function nsCalm() { for (let k = 0; k < 5 && nsGroups.size; k++) for (const g of [...nsGroups]) nsFinish(g); rolling.delete(NS_DRIVER); clkStep(Infinity); rolling.delete(CLK_DRIVER); for (const rl of rolling) nsUnfollow(rl); }
 // a number drawn again while one of its changes is still going: that one done first
 function nsDone(el) {
   if (el._nsg) nsFinish(el._nsg);
@@ -120,7 +120,7 @@ function ghostOut(el, o, cls) {
 }
 function nsBuild(el, s) {   // (the number drawn anew)
   let h = '';
-  for (const ch of s) h += nsIsD(ch) ? '<span class="od"><span class="odh">' + ch + '</span><span class="odr" aria-hidden="true">' + REEL + '</span></span>' : '<span>' + esc(ch) + '</span>';
+  for (const ch of s) h += nsIsD(ch) ? '<span class="od"><span class="odh">' + ch + '</span><span class="odr" aria-hidden="true"></span></span>' : '<span>' + esc(ch) + '</span>';
   el.innerHTML = h;
   const cells = [...el.children].map((sp, i) => ({ d: +s[i], rl: sp.className === 'od' ? sp.lastChild : null, h: sp.className === 'od' ? sp.firstChild : null }));
   for (const c of cells) if (c.rl) reelAt(c.rl, c.d + 10);
@@ -145,16 +145,17 @@ function nsReshape(el, old, s, up, op = {}) {
   if (was.length !== old.length) { nsBuild(el, s); return changed; }
   nsBuild(el, s);
   const R2 = el.getBoundingClientRect(), kids = [...el.children], off = s.length - old.length, kept = new Set(), tasks = [], blank = nsCur === 'flip' ? ' ' : '';
+  const X = kids.map(k => (k.getBoundingClientRect().left - R2.left) / z), uL = u ? u.getBoundingClientRect().left : 0;
   const isNew = (o, ch) => !o || (nsIsD(o.ch) ? !nsIsD(ch) : o.ch !== ch);
   const at = j => { const i = j - off; return { i, o: i >= 0 && i < was.length ? was[i] : null, ch: s[j] }; };
   let K = 0;   // (the kept ones' shift: all the same)
-  for (let j = kids.length - 1; j >= 0; j--) { const { o, ch } = at(j); if (!isNew(o, ch)) { K = o.x - (kids[j].getBoundingClientRect().left - R2.left) / z; break; } }
+  for (let j = kids.length - 1; j >= 0; j--) { const { o, ch } = at(j); if (!isNew(o, ch)) { K = o.x - X[j]; break; } }
   kids.forEach((sp, j) => {
     const { i, o, ch } = at(j);
     if (isNew(o, ch)) { tasks.push(nsIsD(ch) && sw ? nsSwap(nsCur, sp, blank, ch, up) : nsFadeIn(sp, op.win)); if (Math.abs(K) > 0.5) tasks.push(nsGlide(sp, K, dur)); return; }
     kept.add(i);
     if (nsIsD(ch) && o.ch !== ch) { if (sw) tasks.push(nsSwap(nsCur, sp, o.ch, ch, up)); else changed.push([sp, o.ch, ch]); }
-    const dx = o.x - (sp.getBoundingClientRect().left - R2.left) / z;
+    const dx = o.x - X[j];
     if (Math.abs(dx) > 0.5) tasks.push(nsGlide(sp, dx, dur));
   });
   was.forEach((o, i) => {   // (gone: the old one, where it was, leaving in the style)
@@ -163,7 +164,7 @@ function nsReshape(el, old, s, up, op = {}) {
     const t = nsIsD(o.ch) && sw ? nsSwap(nsCur, g, o.ch, blank, up) : nsFadeOut(g, op.win), e = t.end; t.end = () => { e(); g.remove(); }; tasks.push(t);
     if (Math.abs(K) > 0.5) tasks.push(nsGlideBy(g, -K, dur));
   });
-  if (u) { const dx = (u0 - u.getBoundingClientRect().left) / z; if (Math.abs(dx) > 0.5) tasks.push(nsGlide(u, dx, dur)); }
+  if (u) { const dx = (u0 - uL) / z; if (Math.abs(dx) > 0.5) tasks.push(nsGlide(u, dx, dur)); }
   nsRun(el, dur, tasks, op.parent);
   return changed;
 }
@@ -221,7 +222,7 @@ function nsgMark() {
 }
 function nsgTick() {
   if (!nsgEl || !nsgEl.isConnected) { clearInterval(nsgT); nsgT = 0; return; }
-  if (motionPicked() !== 'full' || document.hidden) return;
+  if (motionPicked() !== 'full' || document.hidden || !setmodal.classList.contains('open')) return;   // (Customize shut: its tiles wait)
   nsgK = (nsgK + 1) % NSG_SEQ.length;
   for (const v of nsgEl.querySelectorAll('.v')) odo(v, NSG_SEQ[nsgK], true);
 }

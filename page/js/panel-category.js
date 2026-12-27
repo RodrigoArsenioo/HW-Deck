@@ -12,7 +12,7 @@ const LOOK_HINT = { '': 'Card: its first reading large with a graph, the rest as
 const otherView = vn => vn === 'tiles' ? 'overview' : 'tiles';
 function outlineHtml(rows, vn) {
   const fa = vn === 'tiles' && fillAll('tiles');   // (a row that fills: marked)
-  return '<div class="outline" role="group" aria-label="Outline">' + rows.map(r => '<div class="orow' + (vn === 'tiles' && (fa || r.h) ? ' fill' : '') + '" style="grid-template-columns:' + r.cols.map(c => (c.w || 1) + 'fr').join(' ') + '">' +
+  return '<div class="outline" data-mo="outline" role="group" aria-label="Outline">' + rows.map(r => '<div class="orow' + (vn === 'tiles' && (fa || r.h) ? ' fill' : '') + '" style="grid-template-columns:' + r.cols.map(c => (c.w || 1) + 'fr').join(' ') + '">' +
     r.cols.map(c => '<div class="ocol">' + stackLines(c.stack).map(ln => (ln.length > 1 ? '<div class="oline">' : '') + ln.map(s => { const id = sid(s), cat = catById(id); return '<button class="obox' + (id === selCat ? ' on' : '') + '"' + (id === selCat ? ' aria-current="true"' : '') + ' data-ocat="' + esc(id) + '" title="' + esc(cat ? cat.name : '') + '">' + esc(cat ? cat.name : '') + '</button>'; }).join('') + (ln.length > 1 ? '</div>' : '')).join('') + '</div>').join('') + '</div>').join('') + '</div>';
 }
 function viewPanel() {
@@ -25,7 +25,7 @@ function viewPanel() {
       const n = own ? v.rows[0].cols.length : document.querySelectorAll('#view .gtable').length;
       h += segL('Tables', 'tables', [['auto', 'Auto']].concat([[1, '1'], [2, '2'], [3, '3']].slice(0, Math.max(1, n, Math.min(3, S.L.cats.length)))), own ? n : 'auto');   // (no more tables than categories)
     } else h += segL('Arrangement', 'arr', [['auto', 'Automatic'], ['own', 'Your own']], own ? 'own' : 'auto');
-    h += '<span class="hint">' + (!own ? 'Follows the window.' : vn === 'grid' ? 'Drag a category onto a table edge.' : 'Drag a category by its handle.') + '</span>';
+    h += '<span class="hint" data-mo="arrhint">' + (!own ? 'Follows the window.' : vn === 'grid' ? 'Drag a category onto a table edge.' : 'Drag a category by its handle.') + '</span>';
     h += '<div class="fgrp"><span class="lab">Outline</span>' + outlineHtml(own ? v.rows : rowsNow(vn), vn) + '</div>';
     if (vn !== 'grid') {
       const ov = otherView(vn), canCopy = !!(stored(ov) && stored(ov).rows);
@@ -37,7 +37,7 @@ function viewPanel() {
   }
   // (what is in it, one line; Automatic is at the top)
   const nb = (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
-  h += '<div class="fgrp"><span class="foot">' + nb(S.L.cats.length, 'category', 'categories') + ', ' + nb(cells.length, 'cell', 'cells') + ', ' + cells.filter(x => gatesOn(x.gates)).length + ' with lines, ' + cells.filter(x => x.curve).length + ' on a curve</span>' +
+  h += '<div class="fgrp"><span class="foot" data-mo="foot">' + nb(S.L.cats.length, 'category', 'categories') + ', ' + nb(cells.length, 'cell', 'cells') + ', ' + cells.filter(x => gatesOn(x.gates)).length + ' with lines, ' + cells.filter(x => x.curve).length + ' on a curve</span>' +
     (S.L.cats.length ? '' : '<span class="hint">Pick a type in Storage, then <b>+ all</b> on a sensor.</span>') + '</div>';
   return h;
 }
@@ -57,7 +57,7 @@ function catPanel(cat) {
   let h = '<label class="fld"><span>Name</span><input id="lName" maxlength="' + NAME_MAX + '" value="' + esc(cat.name) + '"></label>', ph = '', psum = '';
   if (vn !== 'grid') {
     const v = stored(vn), rows = rowsNow(vn), p = posIn(rows, cat.id), alone = !p || p.row.cols.length < 2;
-    if (p) ph += '<span class="row3">Row ' + (p.ri + 1) + ' of ' + rows.length + (alone ? ', alone' : ', column ' + (p.ci + 1) + ' of ' + p.row.cols.length) + stackTxt(p.col.stack, p.k) + '</span>';
+    if (p) ph += '<span class="row3" data-mo="row3">Row ' + (p.ri + 1) + ' of ' + rows.length + (alone ? ', alone' : ', column ' + (p.ci + 1) + ' of ' + p.row.cols.length) + stackTxt(p.col.stack, p.k) + '</span>';
     // its column's width: a % size box, its list Auto and the shares; the ones that can't fit are greyed, with why
     const mine = !alone && p.row.cols.every(c => c.w), b = mine ? p.row.cols.map(c => c.w) : [1];
     const blk = document.querySelector('#view .dcat[data-cat="' + CSS.escape(cat.id) + '"]'), col = blk && blk.closest('.lcol'), row = col && col.closest('.lrow');
@@ -88,8 +88,8 @@ function catPanel(cat) {
   else if (vn === 'overview') {
     const st = lk.style || '';
     h += '<div class="fgrp"><span class="lab">Look in Overview</span><div class="looks" data-lay="style" role="group" aria-label="Look">' + LOOKS.map(([k, t, rects]) => '<button class="look' + (st === k ? ' on' : '') + '" data-v="' + k + '" aria-pressed="' + (st === k) + '"><span class="pic" aria-hidden="true">' +
-      rects.map(q => '<i style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;height:' + q[3] + '%"></i>').join('') + '</span>' + t + '</button>').join('') + '</div><span class="hint">' + LOOK_HINT[st] + '</span>' +
-      '<div class="two">' + segL('Title', 'title', [['', 'Show'], ['hide', 'Hide']], lk.title || '') + '<label class="fld"><span>' + (st === '' || st === 'small' ? 'Big reading' : 'Shown first') + '</span><select data-lay="lead">' + leadOpts + '</select></label></div>' + lookAllBtn(vn, cat.id) + '</div>';
+      rects.map(q => '<i style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + q[2] + '%;height:' + q[3] + '%"></i>').join('') + '</span>' + t + '</button>').join('') + '</div><span class="hint" data-mo="lkhint">' + LOOK_HINT[st] + '</span>' +
+      '<div class="two">' + segL('Title', 'title', [['', 'Show'], ['hide', 'Hide']], lk.title || '') + '<label class="fld" data-mo="lead"><span>' + (st === '' || st === 'small' ? 'Big reading' : 'Shown first') + '</span><select data-lay="lead">' + leadOpts + '</select></label></div>' + lookAllBtn(vn, cat.id) + '</div>';
   } else h += '<div class="fgrp"><span class="lab">Look in Grid</span><label class="fld"><span>Listed first</span><select data-lay="lead">' + leadOpts + '</select></label></div>';
   h += '<div class="fgrp"><div class="btnrow"><button class="btn" data-lay="reset"' + (Object.keys(lk).length || (vn === 'tiles' && ids.some(tileSet)) ? '' : ' disabled') + '>Reset ' + V + ' look</button>' +
     '<button class="btn warn" data-lay="remove" aria-keyshortcuts="Delete">Remove category<span class="kb" aria-hidden="true">Del</span></button></div></div>';

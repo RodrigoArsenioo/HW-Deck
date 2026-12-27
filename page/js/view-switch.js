@@ -7,7 +7,13 @@ let wantScreen = null, screenRaf = 0;   // a view asked for by a click, drawn on
 // where a sliding pill goes to sit exactly on its button, as translateX and width for the pill: to the fraction of a
 // pixel (offsetLeft and offsetWidth round to whole ones, a screen pixel or more off at 2x), as laid out (a box growing
 // open, a button's press scale aside), the pill's own CSS left taken off
+const pillRO = new ResizeObserver(es => { for (const e of es) {   // (its row of buttons got another width, a phone turned or a window resized: on its button again, at once)
+  const c = e.target, w = e.contentRect.width, was = c._pw; c._pw = w; if (was == null || !w || Math.abs(w - was) < 0.5) continue;
+  const ind = c.querySelector(':scope > .ind, :scope > .ri'), b = c.querySelector(':scope > button.on, :scope > button.active'); if (!ind || !b) continue;
+  ind.classList.add('still'); for (const a of ind.getAnimations()) a.cancel(); pillPut(ind, b); void ind.offsetWidth; ind.classList.remove('still');
+} });
 function pillTo(ind, b) {
+  const box = ind.parentElement; if (box && !box._pro) { box._pro = true; pillRO.observe(box); }
   const c = b.offsetParent, w = parseFloat(getComputedStyle(b).width) || b.offsetWidth;
   if (!c) return { x: b.offsetLeft, w };
   const cs = getComputedStyle(c), cr = c.getBoundingClientRect(), r = b.getBoundingClientRect(), k = cr.width / (parseFloat(cs.width) || c.offsetWidth) || 1;
@@ -49,7 +55,7 @@ function showScreen(s, first) {
 // a click (or 1 2 3) moves the tab at once and draws that view on the next frame: clicks faster than a view draws
 // don't queue a drawing each, only the view they end on is drawn
 function requestScreen(s) {
-  if (!tmStays()) tmenuClose();   // (the "..." menu open and a key pressed)
+  if (s !== 'tasks') tmViewLit(s); if (!tmStays()) tmenuClose();   // (the "..." menu open and a key pressed: it goes with the new view lit)
   if (s === 'tasks') { tasksOn(); return; }   // (4: Task Manager, a popup)
   if (GS.scr && tmStays()) { GS.scr = null; saveState(); }   // (picked in the guide: theirs now, not the view it started in)
   wantScreen = s; tmViewLit(s);

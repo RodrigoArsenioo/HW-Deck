@@ -97,9 +97,9 @@ function titleRest() {
 }
 function titleFit() {
   const tt = document.getElementById('title'), bar = document.getElementById('titlebar'), ck = document.getElementById('clock');
-  if (!tt || !bar) return;
+  if (!tt || !bar || PHONE) return;
   const ed = app.classList.contains('editing');
-  const bw = bar.clientWidth, sig = [ed, tt.textContent, ck ? ck.textContent.length + (ck.hidden ? 'h' : '') : '', [...bar.children].map(e => (e.id || e.className.replace(/ ?tbo/, '')) + (e.hidden ? 'h' : '')).join()].join('|'), key = bw + '|' + innerWidth + '|' + sig;
+  const bw = bar.clientWidth, sig = [ed, app.classList.contains('insetup') && !document.body.classList.contains('gd-on'), tt.textContent, ck ? ck.textContent.length + (ck.hidden ? 'h' : '') : '', [...bar.children].map(e => (e.id || e.className.replace(/ ?tbo/, '')) + (e.hidden ? 'h' : '')).join()].join('|'), key = bw + '|' + innerWidth + '|' + sig;
   if (key === tbKey) return;
   // (a frame of a drag: the bar a little wider or narrower than at the last fit, or, however far it went, the resize
   // before it under 100 ms ago; else a jump: maximized, put back, snapped to a side, edit mode in or out)
@@ -115,19 +115,22 @@ function titleFit() {
 const tmenu = document.createElement('div'); tmenu.className = 'smenu tmenu'; tmenu.id = 'moreMenu'; tmenu.setAttribute('role', 'menu'); tmenu.hidden = true;
 document.body.appendChild(tmenu);
 const TM_ITEMS = [['editBtn', 'Edit layout', 'E'], ['qsaveBtn', 'Save', 'Ctrl+S'], ['savesBtn', 'Saves'], ['czBtn', 'Customize'], ['guide:', 'Guide', 'F1'], null, ['rstBtn', 'Restart HWiNFO']];
-// (on top of it the three views, side by side: the title bar has no tabs of its own, the phone keeps its bar below. While
+// (on top of it the three views, side by side: the title bar has no tabs of its own. While
 // the guide stands on them the menu stays, so each can be tried)
 const TM_VIEWS = [['tiles', 'Tiles', '<rect x="3" y="4" width="10" height="7" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/><rect x="3" y="15" width="4" height="5" rx="1.5"/><rect x="11" y="15" width="10" height="5" rx="1.5"/>'],
   ['overview', 'Overview', '<rect x="3" y="4" width="7.5" height="16" rx="2"/><rect x="14.5" y="4" width="6.5" height="9" rx="2"/><path d="M14.5 17h6.5M14.5 20h6.5"/>'], ['grid', 'Grid', '<path d="M3 5h18M3 10h18M3 15h18M3 20h18"/>']];
-const tmViews = () => PHONE ? '' : '<div class="tmv" role="group" aria-label="View">' + TM_VIEWS.map((v, i) => '<button role="menuitemradio" data-v="' + v[0] + '" data-tip="Key ' + (i + 1) + '"><svg viewBox="0 0 24 24">' + v[2] + '</svg><span>' + v[1] + '</span></button>').join('') + '</div><i role="separator"></i>';
+const tmViews = () => '<div class="tmv" role="group" aria-label="View">' + TM_VIEWS.map((v, i) => '<button role="menuitemradio" data-v="' + v[0] + '" data-tip="Key ' + (i + 1) + '"><svg viewBox="0 0 24 24">' + v[2] + '</svg><span>' + v[1] + '</span></button>').join('') + '</div><i role="separator"></i>';
 const tmStays = () => !!gd && gd.sc.includes('menu');   // (the guide stands on the menu)
 const tmViewLit = s => { for (const b of tmenu.querySelectorAll('button[data-v]')) { const on = b.dataset.v === (s || wantScreen || S.screen); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); } };
 const tmPlace = () => { const r = $('moreBtn').getBoundingClientRect(), w = tmenu.offsetWidth; tmenu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; tmenu.style.top = (r.bottom + 6) + 'px'; };
 function tmenuOpen() {
   const b = $('moreBtn');
-  tmenu.innerHTML = tmViews() + TM_ITEMS.filter(it => !(it && it[0] === 'editBtn' && S.edit)).map(it => {
+  const RG = PHONE ? [] : PH.list.filter(p => p.ring).map(p => ['ring:' + p.id, 'Ring ' + p.name]);   // (the phones that may be rung, phone.js)
+  const UN = PHONE ? [['undo', 'Undo'], ['redo', 'Redo']].filter(x => !$(x[0]).disabled) : [];   // (the title bar has no room for them there)
+  tmenu.innerHTML = tmViews() + [...UN, ...TM_ITEMS, ...RG].filter(it => !(it && (PHONE && it.sw || it[0] === 'editBtn' && (S.edit || PHONE)))).map(it => {
     if (!it) return '<i role="separator"></i>';
     if (it.sw) return '<button role="menuitemcheckbox" data-sw="' + TM_ITEMS.indexOf(it) + '" aria-checked="' + it.sw() + '"><svg viewBox="0 0 24 24">' + it.ic + '</svg><span>' + it.t + '</span><b class="tog2' + (it.sw() ? ' on' : '') + '"></b></button>';
+    if (it[0].startsWith('ring:')) return '<button role="menuitem" data-for="' + esc(it[0]) + '"><svg viewBox="0 0 24 24"><rect x="8" y="3.5" width="8" height="17" rx="2.2"/><path d="M4.5 8.5v7M19.5 8.5v7M1.8 10.5v3M22.2 10.5v3"/></svg><span>' + esc(it[1]) + '</span></button>';
     const src = $(it[0]), ic = src && src.querySelector('svg') ? src.querySelector('svg').outerHTML : it[0] === 'guide:' ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M9.7 9.7a2.4 2.4 0 1 1 3.3 2.2c-.7.3-1 .8-1 1.6M12 16.3h.01"/></svg>' : '';
     const dis = src && src.disabled, tip = dis && src.title ? ' data-tip="' + esc(src.title) + '"' : '';
     return '<button role="menuitem" data-for="' + it[0] + '"' + (dis ? ' aria-disabled="true" class="off"' : '') + tip + '>' + ic + '<span>' + it[1] + '</span>' + (it[2] ? '<kbd>' + it[2] + '</kbd>' : '') + '</button>';
@@ -138,16 +141,17 @@ function tmenuOpen() {
 }
 function tmenuClose(focusBtn) {
   if (tmenu.hidden) return;
+  if (motionMode() !== 'off' && !document.hidden) { const g = tmenu.cloneNode(true); g.removeAttribute('id'); g.setAttribute('aria-hidden', 'true'); if (PHONE) { g.style.boxSizing = 'border-box'; g.style.width = tmenu.offsetWidth + 'px'; for (const k of g.querySelectorAll('button > kbd')) k.remove(); } tmenu.after(g); tkOut(g, -4); }   // (a copy fades where it stood; the menu itself is gone at once, for the keys and the next opening)
   tmenu.hidden = true; const b = $('moreBtn'); b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus();
 }
 $('moreBtn').onclick = e => { e.stopPropagation(); if (tmenu.hidden) { const a = document.activeElement; if (e.detail && a && a.matches('input, textarea, select')) a.blur();   // (a field lets go: 1 2 3 are the views' now)
   tmenuOpen(); if (e.detail === 0) { const f = tmenu.querySelector('button.on') || tmenu.querySelector('button:not(.off)'); if (f) f.focus(); } } else tmenuClose(); };
 tmenu.addEventListener('mousedown', e => e.preventDefault());   // (as the title bar's buttons: a click takes no focus, so a later Space or Enter doesn't press it again, and a cell keeps its own)
 tmenu.addEventListener('click', e => {
-  const v = e.target.closest('button[data-v]'); if (v) { if (!tmStays()) tmenuClose(!e.detail); requestScreen(v.dataset.v); return; }
+  const v = e.target.closest('button[data-v]'); if (v) { tmViewLit(v.dataset.v); if (!tmStays()) tmenuClose(!e.detail); requestScreen(v.dataset.v); return; }
   const s = e.target.closest('button[data-sw]'); if (s) { const x = TM_ITEMS[+s.dataset.sw]; x.act(); s.setAttribute('aria-checked', x.sw()); s.querySelector('.tog2').classList.toggle('on', x.sw()); return; }   // (a switch: the menu stays)
   const it = e.target.closest('button[data-for]'); if (!it || it.classList.contains('off')) return;
-  tmenuClose(!e.detail); if (it.dataset.for === 'guide:') { guideOpen(-2); return; } const src = $(it.dataset.for); if (src && !src.disabled) src.click();   // (by key, the focus on "..." first: a popup opened from it gives it back there)
+  tmenuClose(!e.detail); if (it.dataset.for === 'guide:') { guideOpen(-2); return; } if (it.dataset.for.startsWith('ring:')) { phoneRing(it.dataset.for.slice(5)); return; } const src = $(it.dataset.for); if (src && !src.disabled) src.click();   // (by key, the focus on "..." first: a popup opened from it gives it back there)
 });
 document.addEventListener('pointerdown', e => { if (!tmenu.hidden && !tmStays() && !tmenu.contains(e.target) && !e.target.closest('#moreBtn, .guide')) tmenuClose(); }, true);   // (the guide's card beside it: its step shuts the menu)
 tmenu.addEventListener('keydown', e => {
@@ -157,6 +161,6 @@ tmenu.addEventListener('keydown', e => {
   else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement.dataset.v) { e.preventDefault(); its[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3].focus(); }   // (among the three, which come first)
   else if (e.key === 'Tab') { if (tmStays()) { e.preventDefault(); $('gdGo').focus({ preventScroll: true }); } else tmenuClose(); }
 });
-addEventListener('keydown', e => { if (e.key !== 'Escape' || tmenu.hidden || gd) return; e.preventDefault(); e.stopImmediatePropagation(); tmenuClose(true); }, true);   // (opened with the mouse nothing in it has the focus)
-addEventListener('resize', () => { if (tmStays() && !tmenu.hidden) tmPlace(); else tmenuClose(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || tmenu.hidden || gd && !gd.away) return; e.preventDefault(); e.stopImmediatePropagation(); tmenuClose(true); }, true);   // (opened with the mouse nothing in it has the focus)
+addEventListener('resize', () => { if (tmStays() && !tmenu.hidden) tmPlace(); else if (!tmenu.hidden) { tmenuClose(); for (const g of document.querySelectorAll('.tmenu[aria-hidden]')) g.remove(); } });   // (another window size: its copy would stand at the old place)
 addEventListener('blur', () => { if (!tmStays()) tmenuClose(); });

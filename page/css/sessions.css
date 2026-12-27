@@ -30,6 +30,7 @@
 /* (the game list and the periods: the view tabs' look (Tiles / Overview / Grid), their greys, size and glide) */
 :is(#gmodal, #wmodal) .gx-dd { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; max-width: 230px; background: var(--g15, #151515); border: 1px solid var(--g24, #242424); border-radius: 9px; color: #8c8c8c; font: inherit; font-size: 13.5px; padding: 0 12px 0 14px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 200ms; }
 :is(#gmodal, #wmodal) .gx-dd .gx-chev { flex: none; transform: rotate(90deg); }
+:is(#gmodal, #wmodal) .gx-dd.on .gx-chev { transform: rotate(-90deg); }   /* (its list open: turned over, as every list's button) */
 :is(#gmodal, #wmodal) .gx-dd:hover, :is(#gmodal, #wmodal) .gx-dd.on { color: #e0e0e0; }
 :is(#gmodal, #wmodal) .gx-per { flex: none; position: relative; width: auto; background: var(--g15, #151515); border: 1px solid var(--g24, #242424); border-radius: 9px; padding: 2px; }
 :is(#gmodal, #wmodal) .gx-per button { position: relative; z-index: 1; background: none; color: #8c8c8c; font-size: 13.5px; padding: 5px 14px; border-radius: 7px; transition: color 200ms; }
@@ -78,16 +79,17 @@
 :is(#gmodal, #wmodal) .gx-cols { font-size: 10.5px; color: var(--g70, #707070); text-transform: uppercase; letter-spacing: 0.09em; padding-bottom: 9px; border-bottom: 1px solid var(--g1e, #1e1e1e); }
 :is(#gmodal, #wmodal) .gx-r { text-align: right; }
 :is(#gmodal, #wmodal) .gx-cols > :nth-child(6), :is(#gmodal, #wmodal) .gx-row > :nth-child(6) { padding-left: 16px; }
-:is(#gmodal, #wmodal) .gx-day { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.09em; margin: 26px 0 0; padding: 8px 12px 8px;
+:is(#gmodal, #wmodal) .gx-day { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; line-height: 15px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.09em; margin: 26px 0 0; padding: 8px 12px 8px;
                   position: sticky; top: -22px; z-index: 2; --dayc: var(--g15, #151515); background: var(--dayc); }   /* (-22 px: the card's top padding, so it sits at the card's very edge) */   /* (a day's header stays on top while its sessions scroll under it) */
 :is(#gmodal, #wmodal) .gx-cols + .gx-day { margin-top: 22px; }
 /* (stuck at the top: a fade under it, so what scrolls under it slides away instead of being cut by a line) */
-:is(#gmodal, #wmodal) .gx-day::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none; opacity: 0; transition: opacity 140ms; background: linear-gradient(var(--dayc, var(--pop)), transparent); }
-:is(#gmodal, #wmodal) .gx-day.stuck::after { opacity: 1; } :root[data-motion="off"] :is(#gmodal, #wmodal) .gx-day::after { transition: none; }
+:is(#gmodal, #wmodal) .gx-day.stuck:not(.flush)::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none; transition: opacity 140ms; background: linear-gradient(var(--dayc, var(--pop)), transparent); }   /* (only there while it is needed: one left at opacity 0 went on being painted over the row under it) */
+@starting-style { :is(#gmodal, #wmodal) .gx-day.stuck:not(.flush)::after { opacity: 0; } }
+:root[data-motion="off"] :is(#gmodal, #wmodal) .gx-day.stuck:not(.flush)::after { transition: none; }
 :is(#gmodal, #wmodal) .gx-day span { color: var(--g70, #707070); margin-left: 8px; }
 :is(#gmodal, #wmodal) .gx-day .gx-tot { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--g70, #707070); font-variant-numeric: tabular-nums; }
 /* every session is its own block with a gap around it (open or not), so rows never run into each other */
-:is(#gmodal, #wmodal) .gx-sess { background: var(--g17, #171717); border: 1px solid var(--g1f, #1f1f1f); border-radius: 10px; transition: background 200ms, border-color 200ms; }
+:is(#gmodal, #wmodal) .gx-sess { background: var(--g17, #171717); border: 1px solid var(--g1f, #1f1f1f); border-radius: 10px; transition: background 200ms, border-color 200ms, margin-top 300ms var(--e-move); }   /* (its margin with its details, .gx-det: no hop as it opens) */
 :is(#gmodal, #wmodal) .gx-sess + .gx-sess { margin-top: 6px; }
 :is(#gmodal, #wmodal) .gx-sess.open { background: var(--g19, #191919); border-color: var(--g28, #282828); }
 :is(#gmodal, #wmodal) .gx-sess.open + .gx-sess, :is(#gmodal, #wmodal) .gx-sess + .gx-sess.open { margin-top: 10px; }
@@ -187,6 +189,7 @@
 :is(#gmodal, #wmodal) .gx-in > .gx-tl:first-child { margin-top: 2px; }
 .ccard { width: min(420px, 92vw); padding: 18px 20px 16px; }
 .ccard .mdesc { margin: 10px 0 16px; }
+#ctitle { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.35; }   /* (a question names what it is about: a long name takes a second line, never cut) */
 .cbtns { display: flex; justify-content: flex-end; gap: 8px; }
 .cbtns button { background: none; border: 1px solid var(--g2c, #2c2c2c); color: #a0a0a0; font-size: 12.5px; padding: 6px 14px; border-radius: 8px; cursor: pointer; transition: background 120ms, color 120ms, border-color 120ms; }
 .cbtns button:hover { background: var(--g22, #222222); color: #fff; }
@@ -195,4 +198,7 @@
 .mhead > svg.ci-calm, .modal.calm .mhead > svg.ci-danger { display: none; } .modal.calm .mhead > svg.ci-calm { display: block; }
 /* (a question that isn't about deleting says so with its own icon: switching off, cleaning) */
 .mhead > svg.ci-power, .mhead > svg.ci-clean, .modal[data-ci] .mhead > svg.ci-danger, .modal[data-ci] .mhead > svg.ci-calm { display: none; } .modal[data-ci="power"] .mhead > svg.ci-power, .modal[data-ci="clean"] .mhead > svg.ci-clean { display: block; }
+/* Sessions' Customize: the picked category's mark crosses over, and what leaves a column fades out where it stood (gzLeave) */
+#gcz .gz-s { transition: background-color 140ms ease-out, border-color 140ms ease-out; }
+#gcz :is(.gz-secs, .gz-cells) { position: relative; }
 

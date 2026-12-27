@@ -1,5 +1,6 @@
 // ---------- a cell's value and state: gates (with their hold), fan curve, warming toward yellow ----------
 const moreOpen = new Map();   // (a cell's Hold, fade, also bad fold, opened or shut by hand this session)
+let dselAt = -1e9;   // (when something was last picked in a list: the second press of a double-click there isn't for what lies under it)
 let dselOpen = null;   // (a settings list's open menu: { s: the select, b: its button, m: the menu }; see dselShow)
 let sel = null, selCat = null, relinkFor = null;   // the selected cell, or the selected category (never both)
 let nmOnly = null;   // (Only <view> picked for a name, nothing typed yet: { cid, vn })

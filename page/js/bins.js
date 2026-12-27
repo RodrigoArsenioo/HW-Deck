@@ -22,17 +22,65 @@ const pkWhat = (k, n) => k === 'g' ? plural(n, 'session') : plural(n, 'row');
 // (to the bin and back: the list stays until the bin's rows come, grey stand-in rows only
 // if they take a while, then they slide in from the right; Back slides the log in from the left, as a period picked
 // does. Only on the switch: never on Show older rows or a list drawn again)
-const pkSlide = (k, dir, sum) => {   // (sum: the bar above it (and REC) come back with it, in the same move)
+const pkGoneUp = k => (k === 'g' ? ['gsum', 'grun'] : ['wsum']).map($).filter(s => s && !s.offsetParent);   // (what is out of sight above the list: the bar, REC)
+const pkSlide = (k, dir, sum) => {   // (sum: what was gone above it comes back with it, in the same move)
   if (motionMode() === 'off') return;
-  const kf = [{ transform: 'translateX(' + (dir * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], o = { duration: 380, easing: EASE };
+  const kf = [{ transform: 'translateX(' + (dir * 3) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], o = { duration: 380, easing: EASE, delay: LIST_IN, fill: 'backwards' };
   pkEls(k).list.animate(kf, o);
-  if (sum) for (const id of k === 'g' ? ['gsum', 'grun'] : ['wsum']) { const s = $(id); if (s && s.offsetParent) s.animate(kf, o); }
+  if (sum) for (const s of sum) if (s.offsetParent) s.animate(kf, o);
 };
+// (a popup's card on the PC is as tall as what is in it: called before its list is drawn anew, and what it gives back
+// after it: the lower edge eases to its new place. A bar on its way out counts as gone; what fits shows no scroll bar on
+// the way. Not while the popup itself is still opening: its flight measures the card)
+const popFlying = m => !!m._grow && m._grow.playState === 'running';
+function cardTurn(c) {
+  const m = c && c.closest('.modal'); if (!m || PHONE || motionMode() === 'off' || !m.classList.contains('open') || popFlying(m)) return () => {};
+  const h0 = c.offsetHeight;
+  return () => {
+    for (const a of c.getAnimations()) if (a.id === 'cardh') a.cancel();
+    const y = c.scrollTop, out = [...c.querySelectorAll('.gb-bar')].filter(b => b._out && !b.hidden);
+    for (const b of out) b.style.position = 'absolute';
+    const h1 = c.offsetHeight, fit = h1 < parseFloat(getComputedStyle(c).maxHeight) - 1 ? { overflowY: 'hidden' } : null;
+    if (out.length) { for (const b of out) b.style.position = ''; c.scrollTop = y; }
+    if (Math.abs(h1 - h0) <= 1) return;
+    const a = c.animate([Object.assign({ height: h0 + 'px' }, fit), Object.assign({ height: h1 + 'px' }, fit)], { duration: 300, easing: EASE, id: 'cardh' });
+    // (something in it opens on the way, Customize from the bin, a row, the REC strip: the card follows what is in it from
+    // there, else it would cut it off and jump at the end. The first look is only what is there now)
+    let n = 0; const ro = new ResizeObserver(es => { if (n++ && es.some(e => e.contentRect.height)) a.cancel(); });
+    for (const e of c.querySelectorAll(':scope > :is(#grun, #gcz, #gsum, #wsum, #glist, #wlist)')) ro.observe(e);
+    a.onfinish = a.oncancel = () => ro.disconnect();
+  };
+}
+// (into the bin or a comparison, and back: called before anything changes, what it gives back after the new list is in.
+// The bar above the list, when it went, leaves a copy that fades where it stood; the REC strip fades itself, as its looks
+// hang on its id; the card eases to its height)
+function pkTurn(k) {
+  const m = pkEls(k).modal, c = m.querySelector('.mcard'), rec = k === 'g' ? $('grun') : null; if (rec && rec._back) rec._back();
+  if (motionMode() === 'off' || !m.classList.contains('open') || popFlying(m)) return () => {};
+  const card = cardTurn(c), old = listOld(pkEls(k).list), y0 = c.scrollTop, cr = c.getBoundingClientRect(), top = cr.top + (PHONE ? c.querySelector('.mhead').offsetHeight : 0);
+  const was = [m.querySelector('#gsum > .gx-sum, #wsum > .gx-sum'), rec].filter(b => b && b.offsetParent && b.getBoundingClientRect().bottom > top).map(b => {   // (scrolled out of sight: nothing to see leave)
+    const r = b.getBoundingClientRect(); return [b, r.left - cr.left - c.clientLeft, r.top - cr.top - c.clientTop + y0, r.width, r.height, getComputedStyle(b).opacity * getComputedStyle(b.parentNode).opacity]; });
+  return dir => {   // (dir: the side the new list slides in from; none: only rows of it changed)
+    card(); if (dir) old(dir); const dy = c.scrollTop - y0;   // (the card scrolled up meanwhile: where it was seen)
+    for (const [b, x, y, w, h, o] of was) {
+      if (b.offsetParent) continue;
+      const css = 'position:absolute;margin:0;left:' + x + 'px;top:' + (y + dy) + 'px;width:' + w + 'px;height:' + h + 'px;box-sizing:border-box;opacity:' + o;
+      if (b !== rec) { const g = tkLeave(b, 0, { p: c, css }); if (g) for (const e of g.querySelectorAll('*')) { for (const d of Object.keys(e.dataset)) delete e.dataset[d]; if (e.matches('.gx-lcd')) e.style.animation = 'none'; } continue; }   // (the chart's dots fade in as they come: not again in the copy)
+      b.classList.add('going'); b.inert = true; b.style.cssText = css;
+      const a = b.animate([{ opacity: o }, { opacity: 0 }], { duration: 110, easing: 'ease-out' });
+      const back = () => { if (b._back !== back) return; b._back = null; a.cancel(); b.classList.remove('going'); b.inert = false; b.style.cssText = ''; };
+      b._back = back; a.onfinish = a.oncancel = back;   // (cancelled too: a recording that starts or stops meanwhile cancels what runs on the strip, recFold)
+    }
+  };
+}
 // (the bin's rows came: whether the list was waiting for them, the switch's one slide)
 const pkArrived = k => { const P = PK[k], w = !!P.wait; clearTimeout(P.waitT); P.wait = false; pkEls(k).list.classList.remove('pkwait'); return w; };
 function pkMode(k, mode, quiet) {
-  if (k === 'g' && gxCmp && mode) { gxCmp = null; gmodal.classList.remove('cmp'); if (mode !== 'bin') renderGames(gxText); }   // (picking or the bin: the comparison ends)
-  const P = PK[k], E = pkEls(k), was = P.mode;
+  const P = PK[k], was = P.mode, cmp = k === 'g' && gxCmp && mode && mode !== 'bin', back = !quiet && was === 'bin' && mode !== 'bin', turn = (back || cmp) && pkTurn(k), gone = (back || cmp) && pkGoneUp(k), edge = !turn && !quiet && mode !== 'bin' && cardTurn(pkEls(k).list.closest('.mcard'));   // (in this order: a REC strip still fading is put away first, so it comes back with the bar)
+  if (k === 'g' && gxCmp && mode) { gxCmp = null; if (cmp) { gmodal.classList.remove('cmp'); flipHold++; try { renderGames(gxText); } finally { flipHold--; } pkSlide(k, -1, gone); } }   // (picking or the bin: the comparison ends; the bin: its bar stays away, gbRender)
+  else if (k === 'g' && back) gmodal.classList.remove('cmp');
+  const E = pkEls(k);
+  if (k === 'g' && mode === 'bin' && GZ.on) { GZ.on = false; renderGz(); }   // (one of the two)
   P.mode = mode; P.pick.clear(); pkArrived(k);
   if (k === 'g' && (was === 'cmp') !== (mode === 'cmp')) pkRetireBar(E, k);   // (Pick's bar and Compare's: the one it leaves sinks)
   E.modal.classList.toggle('binning', mode === 'bin' && (quiet || was === 'bin'));   // (into the bin: the bar goes when its rows come, gbRender / wbRender)
@@ -44,15 +92,23 @@ function pkMode(k, mode, quiet) {
       // (the old rows stay, out of reach, until the bin's come)
       P.wait = true; E.list.classList.add('pkwait'); for (const el of E.list.querySelectorAll('.gx-sess.pk, .gx-sess.cqa, .gx-sess.cqb')) el.classList.remove('pk', 'cqa', 'cqb'); E.list.classList.remove('cqmode');   // (from Compare too: its A and B go with it)
       pkRetireBar(E, k);   // (judged by the mode as it is when it has sunk, so a quick second switch can't leave it up; its buttons too: they would act on the bin's rows before they are here; it rises in with them)
-      P.waitT = setTimeout(() => { if (P.wait) E.list.innerHTML = skelRows(); }, 150);
+      P.waitT = setTimeout(() => { if (!P.wait) return; const t = cardTurn(E.list.closest('.mcard')); E.list.innerHTML = skelRows(); t(); }, 150);
       send({ t: k === 'g' ? 'games:bin' : 'alerts:bin' });
     }
-    else if (was === 'bin') { flipHold++; try { if (k === 'g') renderGames(gxText); else renderWarnings(wxText); } finally { flipHold--; } pkSlide(k, -1, true); }   // (back: the list as it is now)
+    else if (was === 'bin') { flipHold++; try { if (k === 'g') renderGames(gxText); else renderWarnings(wxText); } finally { flipHold--; } pkSlide(k, -1, gone); }   // (back: the list as it is now)
   }
-  if (!P.wait) { pkMark(k); pkBar(k); }   // (waiting: the bin's rows mark them)
+  if (!P.wait) { pkMark(k, quiet || cmp); pkBar(k); }   // (waiting: the bin's rows mark them)
+  if (turn) turn(-1); else if (edge) edge();   // (edge: the picks' bar takes its room, or gives it back)
 }
-function pkMark(k) {
-  const P = PK[k], E = pkEls(k), cq = P.mode === 'cmp'; E.list.classList.toggle('picking', !!P.mode); E.list.classList.toggle('cqmode', cq);
+function pkMark(k, still) {   // (still: no fades, the list comes or goes as a whole, or the swap moves the slots)
+  const P = PK[k], E = pkEls(k), cq = P.mode === 'cmp', L = E.list;
+  // (picking begins or ends on the rows on show: for that moment the squares and the chevrons fade over; never on a list
+  // drawn again while picking, its squares would blink)
+  if (L.classList.contains('picking') !== !!P.mode) {
+    clearTimeout(L._pkT); L.classList.remove('pkin', 'pkout');
+    if (!still && !flipHold && motionMode() !== 'off') { L.classList.add(P.mode ? 'pkin' : 'pkout'); L._pkT = setTimeout(() => L.classList.remove('pkin', 'pkout'), spdMs(180)); }
+  }
+  L.classList.toggle('picking', !!P.mode); L.classList.toggle('cqmode', cq);
   if (!P.mode) { for (const el of E.list.querySelectorAll('.gx-sess.pk, .gx-sess.nopk, .gx-sess.cqa, .gx-sess.cqb, .gx-sess[aria-checked]')) { el.classList.remove('pk', 'nopk', 'cqa', 'cqb'); delete el.dataset.tip; el.removeAttribute('role'); el.removeAttribute('aria-checked'); el.removeAttribute('aria-disabled'); } return; }
   // (picks the list no longer shows go: a period or a game picked meanwhile, a session renamed; the bar follows)
   const ok = new Set(pkItems(k).map(x => pkKey(k, x))); for (const key of [...P.pick]) if (!ok.has(key)) P.pick.delete(key);
@@ -64,7 +120,7 @@ function pkMark(k) {
     el.setAttribute('role', 'checkbox'); el.setAttribute('aria-checked', on); if (can) el.removeAttribute('aria-disabled'); else el.setAttribute('aria-disabled', 'true');
     if (old && x && !can) el.dataset.tip = old; else if (el.dataset.tip) delete el.dataset.tip;
   }
-  pkBar(k);
+  pkBar(k, still);
 }
 function pkToggle(k, el) {
   const x = pkItemOf(k, el); if (!pkCan(k, x)) return;   // (the session in progress, a warning going on, a bin row too old: they stay)
@@ -81,7 +137,7 @@ function pkSink(bar, still) {
   bar.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 8px' }], { duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)' }).onfinish = () => { if (!bar._out) return; bar._out = false; bar.style.pointerEvents = ''; if (still()) bar.hidden = true; };
 }
 function pkRetireBar(E, k) { const o = E.bar; o._h = null; pkSink(o, () => pkEls(k).bar !== o || !PK[k].mode || PK[k].wait); }   // (the bar it leaves sinks, judged by the mode once it has sunk: a quick second switch can't leave it up)
-function pkBar(k) {
+function pkBar(k, still) {
   const P = PK[k], E = pkEls(k), n = P.pick.size, all = pkItems(k).length, bin = P.mode === 'bin', tot = bin ? pkAll(k).length : all;
   const shown = !E.bar.hidden && !E.bar._out;
   if (!P.mode) { E.bar._h = null; pkSink(E.bar, () => !PK[k].mode); return; }
@@ -89,24 +145,33 @@ function pkBar(k) {
   E.bar.hidden = false;
   // (it rises in as it shows, only then: a CSS animation keyed on the motion setting would replay it)
   if (!shown && motionMode() !== 'off') E.bar.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: EASE });
-  // (written only when it changed: a list drawn again under the pointer doesn't take a button from under a click)
+  // (written only when it changed: a list drawn again under the pointer doesn't take a button from under a click; on show
+  // already: in place, so its slots, squares and buttons change colour softly and keep the focus)
+  const put = html => { if (E.bar._h === html) return; E.bar._h = html; if (!shown) { E.bar.innerHTML = html; return; } const t = document.createElement('template'); t.innerHTML = html; sumKids(E.bar, t.content); };
   if (P.mode === 'cmp') {
     const A = CQ.a && gxSs.find(x => gxKey(x) === CQ.a), B = CQ.b && gxSs.find(x => gxKey(x) === CQ.b);
-    const slot = (x, s) => '<span class="cq-s ' + s + (x ? ' full' : '') + '"><i>' + s.toUpperCase() + '</i>' + (x ? '<b>' + esc(x.game) + '</b> ' + gxLab(x) : s === 'a' ? 'pick a session' : 'then another') + '</span>';
+    const slot = (x, s) => '<span class="cq-s ' + s + (x ? ' full' : '') + '"><i>' + s.toUpperCase() + '</i>' + (x ? '<b>' + esc(x.game) + '</b> ' + '<small>' + gxLab(x) + '</small>' : '<span>' + (s === 'a' ? 'pick a session' : 'then another') + '</span>') + '</span>';
     const hc = '<span class="gb-n">Compare</span>' + slot(A, 'a') + '<button class="cq-sw" data-pk="swap" title="Swap"' + (A || B ? '' : ' disabled') + '>' + GX_SWAPI + '</button>' + slot(B, 'b') + '<span class="sp"></span>' +
       '<button class="btn pk-q" data-pk="back">Cancel</button><button class="btn pk-go" data-pk="cmpgo"' + (A && B ? '' : ' disabled') + '>Compare</button>';
-    if (E.bar._h !== hc) { E.bar.innerHTML = hc; E.bar._h = hc; }
+    const said = shown && !still ? [...E.bar.querySelectorAll('.cq-s')].map(s => s.textContent) : []; put(hc);
+    if (said.length) [...E.bar.querySelectorAll('.cq-s')].forEach((s, i) => { if (s.textContent !== said[i]) for (const w of s.querySelectorAll('b, small, span')) tkFadeIn(w, 180); });   // (a slot's new words fade in)
     return;
   }
   const h = '<span class="gb-n">' + (bin ? 'The bin: <b>' + pkWhat(k, tot) + '</b>' + (tot > all ? ', ' + (tot - all) + ' older than the days you keep' : '') + (n ? ', ' + n + ' picked' : '') : n ? '<b>' + n + '</b> picked' : 'Pick the ' + (k === 'g' ? 'sessions' : 'rows') + ' to move to the bin') + '</span><span class="sp"></span>' +
     (all ? '<button class="btn pk-q" data-pk="all"><span class="hs-two"><span' + (n && n === all ? ' class="off" aria-hidden="true"' : '') + '>Pick all</span><span' + (n && n === all ? '' : ' class="off" aria-hidden="true"') + '>Pick none</span></span></button>' : '') +   // (one size for both words)
     '<button class="btn pk-q" data-pk="back">' + (bin ? 'Back' : 'Cancel') + '</button>' +
     '<button class="btn' + (bin ? ' pk-go' : ' warn') + '" data-pk="' + (bin ? 'restore' : 'del') + '"' + (n ? '' : ' disabled') + '>' + (bin ? 'Restore' : 'Move to the bin') + ' <span class="pk-n">' + (n || '') + '</span></button>';   // (the count in room kept for 3 digits: the buttons beside it never slide as it grows)
-  if (E.bar._h !== h) { E.bar.innerHTML = h; E.bar._h = h; }
+  const some = () => !!E.bar.querySelector('.gb-n b'), was = some(); put(h);
+  if (shown && was !== some()) tkFadeIn(E.bar.querySelector('.gb-n'), 180);   // (from "Pick the ..." to a count and back; not on every count)
 }
-function cmpSwap(k) {   // (A and B trade places; the swap button keeps a key's focus and spins)
+function cmpSwap(k) {   // (A and B trade places: each slot glides from the other's; the swap button keeps a key's focus and spins)
   const a = document.activeElement, had = !!a && !!a.closest && !!a.closest('#gcbar .cq-sw');
-  [CQ.a, CQ.b] = [CQ.b, CQ.a]; pkMark(k);
+  const sl = () => [...$('gcbar').querySelectorAll('.cq-s')], r0 = sl().map(s => s.getBoundingClientRect().left);
+  [CQ.a, CQ.b] = [CQ.b, CQ.a]; pkMark(k, true);
+  if (r0.length === 2 && motionMode() !== 'off') {
+    const ss = sl(); for (const s of ss) for (const a of s.getAnimations({ subtree: true })) a.finish();   // (a glide or a fade still on its way, and the colours: a slot travels as it is)
+    ss.map(s => s.getBoundingClientRect().left).forEach((x, i) => ss[i].animate([{ transform: 'translateX(' + (r0[1 - i] - x).toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 300, easing: SUM_E, id: 'cqs' }));
+  }
   if (had) { const w = $('gcbar').querySelector('.cq-sw'); if (w) w.focus({ preventScroll: true }); }
   const s = $('gcbar').querySelector('.cq-sw svg');
   if (s && motionMode() !== 'off') s.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 300, easing: SUM_E });
@@ -150,7 +215,7 @@ function pkForget(gone) {
 // the bins on show: sessions', warnings' (the same rows; a crossing the bin has without its end shows no "now")
 function gbRender(text) {
   if (PK.g.mode !== 'bin' || !$('gmodal').classList.contains('open')) return;   // (shut: it let go of its list)
-  const slide = pkArrived('g'); $('gmodal').classList.add('binning');   // (the bar goes now, as the bin's rows slide in)
+  const slide = pkArrived('g'), turn = pkTurn('g'); $('gmodal').classList.add('binning'); $('gmodal').classList.remove('cmp');   // (the bar goes now, as the bin's rows slide in)
   const ss = [];
   for (const line of (text || '').split(/\r?\n/)) { try { const x = line.trim() ? JSON.parse(line) : null; if (x && typeof x === 'object' && Number.isFinite(x.start) && Number.isFinite(x.end) && x.end >= x.start) { x._raw = line; ss.push(x); } } catch (e) { } }
   ss.sort((a, b) => b.start - a.start); PK.g.bin = ss;
@@ -160,12 +225,12 @@ function gbRender(text) {
   ss.forEach((x, i) => { const d = dk(x.start); if (d !== last) { last = d; h += wxDayHd(d, per[d], today, yest, 'session'); } h += gxSessHtml(x, i, false, true); });
   const fl = slide ? null : listTops($('glist'));
   $('glist').innerHTML = h ? '<div class="gx-cols"><span></span><span>session</span><span class="gx-r">length</span><span class="gx-r">fps</span><span class="gx-r">1% low</span><span>limited by</span><span class="gx-r">warnings</span></div>' + h
-    : '<div class="wempty ico pad">The bin is empty: what Delete, Keep or a move sets aside waits here.</div>';
-  listGlide($('glist'), fl); pkMark('g'); pkBar('g'); if (slide) pkSlide('g', 1);
+    : '<div class="wempty ico bin">The bin is empty: what Delete, Keep or a move sets aside waits here.</div>';
+  listGlide($('glist'), fl); pkMark('g', slide); pkBar('g'); if (slide) pkSlide('g', 1); if (slide || fl) turn(slide ? 1 : 0);
 }
 function wbRender(text) {
   if (PK.w.mode !== 'bin' || !wmodal.classList.contains('open')) return;   // (shut: it let go of its list)
-  const slide = pkArrived('w'); wmodal.classList.add('binning');
+  const slide = pkArrived('w'), turn = pkTurn('w'); wmodal.classList.add('binning');
   wbText = text || '';
   // (in time order: the bin gets its lines as they were set aside; with the log's marks, an app's exit or start, HWiNFO
   // stopping, which stay in the log: a crossing one ended ends there as in the log, and doesn't take in the next one of
@@ -183,8 +248,8 @@ function wbRender(text) {
   if (groups.length > wbShow) h += '<button class="linkbtn wmore" id="wbMore">Show ' + plural(groups.length - wbShow, 'older row') + '</button>';
   const fl = slide ? null : listTops($('wlist'));
   $('wlist').innerHTML = h ? '<div class="gx-cols"><span></span><span>warning</span><span class="gx-r">peak</span><span class="gx-r">lasted</span><span class="gx-r">times</span><span>its lines</span><span class="gx-r">level</span></div>' + h
-    : '<div class="wempty ico pad">The bin is empty: what Keep or a move sets aside waits here.</div>';
-  listGlide($('wlist'), fl); pkMark('w'); pkBar('w'); if (slide) pkSlide('w', 1);
+    : '<div class="wempty ico bin">The bin is empty: what Keep or a move sets aside waits here.</div>';
+  listGlide($('wlist'), fl); pkMark('w', slide); pkBar('w'); if (slide) pkSlide('w', 1); if (slide || fl) turn(slide ? 1 : 0);
 }
 const onBar = k => e => { const b = e.target.closest('[data-pk]'); if (b && !b.disabled) pkAct(k, b.dataset.pk); };
 for (const k of ['g', 'w']) {
